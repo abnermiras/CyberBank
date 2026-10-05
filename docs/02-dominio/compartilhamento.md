@@ -1,7 +1,7 @@
 ---
 id: 02-dominio/compartilhamento
 titulo: Compartilhamento de conta e cartão
-dono: o vinculo que da uso de uma conta ou cartao a outro ambiente, o mascaramento de categoria e as partes da fatura
+dono: o vinculo que da uso de uma conta ou cartao a outro ambiente, a oferta de cartao por e-mail, o mascaramento de categoria e as partes da fatura
 ler-junto: [02-dominio/ambiente-financeiro, 02-dominio/conta, 02-dominio/fatura-cartao]
 status: ativo
 ---
@@ -9,9 +9,9 @@ status: ativo
 # Compartilhamento de conta e cartão
 
 > **Quando.** O **modelo** deste doc entrou na Fase 1 — ele contamina schema e política de
-> acesso. A **funcionalidade da conta** (criar e revogar o vínculo, categoria mascarada) saiu em
-> 2026-09-28, e entre pessoas diferentes em 2026-10-03. O que continua congelado é o **cartão**: partes da fatura, patrimônio parcial e
-> quem fecha a fatura (`docs/00-produto/roadmap.md`).
+> acesso. A **conta** se compartilha desde 2026-09-28, e entre pessoas desde 2026-10-03. O
+> **cartão** saiu em 2026-10-04: direto para outro ambiente seu, ou **oferecido por e-mail** a
+> outra pessoa, que escolhe em qual ambiente dela ele será aceito.
 
 Três coisas diferentes usam a palavra "compartilhar" e **não são a mesma**:
 
@@ -55,8 +55,9 @@ revoga: **o dono de qualquer uma das duas pontas** (ver *Revogar*).
 
 | Recorte | Valor | Por quê |
 |---|---|---|
-| Objeto | **Conta**, com os meios dela. Conta `CARTAO` é recusada (`CONTA_CARTAO_NAO_SE_COMPARTILHA`) | O vínculo é da conta e os meios vão junto — não há vínculo de meio. Cartão traz partes da fatura e patrimônio parcial, em aberto |
-| Destino | **Um ambiente em que quem compartilha altera o dado**: dono ou editor. Pode ser de outra pessoa — é o convite que dá o acesso (`AMBIENTE_DESTINO_INVALIDO` para qualquer outro) | Trazer uma conta muda as contas, o saldo e o patrimônio do destino: é escrita, e quem só lê o ambiente não escreve nele. O erro não distingue "não tenho acesso" de "só leio" nem de "é o mesmo ambiente" |
+| Objeto | **Conta**, com os meios dela, ou **um cartão** — um meio `CREDITO`. Conta `CARTAO` inteira é recusada (`CONTA_CARTAO_NAO_SE_COMPARTILHA`), e meio que não é cartão também (`SO_CARTAO_SE_COMPARTILHA`) | Pix, débito e boleto **são** a conta: vão com ela e não têm sentido sem ela. O cartão é o único meio que se usa sem a conta, porque a conta dele é o contrato |
+| Destino da conta, e do cartão direto | **Um ambiente em que quem compartilha altera o dado**: dono ou editor. Pode ser de outra pessoa — é o convite que dá o acesso (`AMBIENTE_DESTINO_INVALIDO` para qualquer outro) | Trazer uma conta muda as contas, o saldo e o patrimônio do destino: é escrita, e quem só lê o ambiente não escreve nele. O erro não distingue "não tenho acesso" de "só leio" nem de "é o mesmo ambiente" |
+| Destino do cartão oferecido | **Quem recebe escolhe**, entre os ambientes em que ela é dono ou editor (ver *Oferecer um cartão*) | Quem empresta não precisa ter acesso ao ambiente de quem recebe — e não ganha acesso nenhum por ter emprestado |
 | `APLICACAO` | Pode ser compartilhada, mas **só a origem a vê na Reserva** | Informar o valor de uma aplicação é ato do dono; a Reserva do destino não teria o que oferecer. O saldo dela entra no patrimônio dos dois |
 
 ## Conta compartilhada
@@ -100,6 +101,27 @@ do Abner porque ela está na Casa; quando ela sai da Casa, deixa de lançar.
 Ninguém lê o ambiente de origem da outra pessoa — só o **nome** dele, para a conta poder dizer
 de onde veio.
 
+## Oferecer um cartão a outra pessoa
+
+O caminho do cartão entre pessoas que **não dividem ambiente**. Abner oferece o `FREELANCE` do
+UltraVioleta à Bia pelo e-mail dela; a Bia aceita e escolhe a **Casa** dela.
+
+| Regra | Valor |
+|---|---|
+| Quem oferece | **Só o dono do ambiente de origem**, a mesma regra de quem compartilha |
+| Como | Pelo **e-mail** de quem vai usar. Para os próprios ambientes o caminho é o direto, e oferecer ao próprio e-mail é recusado (`OFERTA_PARA_SI_MESMO`) |
+| Por onde chega | **Dentro do sistema**, no Perfil de quem recebe — como o convite, e pela mesma razão: informação do sistema chega pelo sistema (`ADR-0007`). E-mail sem cadastro espera, e a resposta a quem oferece é a mesma |
+| Antes do aceite | Quem recebe vê o **nome do cartão como estava na hora da oferta** (`UltraVioleta · FREELANCE ****0987`), o **nome** do ambiente de origem e **quem** ofereceu. Nada do contrato, nada de fatura, nada de limite: oferta não é uso |
+| Quantas | **Uma pendente** por cartão e e-mail (`OFERTA_JA_PENDENTE`). Para mudar algo, cancela-se e oferece-se de novo |
+| Resposta | **Uma só**: `PENDENTE` vira `ACEITA` ou `RECUSADA` (quem recebe) ou `CANCELADA` (o dono da origem), e não volta (`OFERTA_NAO_PENDENTE`). A linha fica, como histórico |
+| Aceitar | Escolhendo **um ambiente em que ela é dono ou editor** — a regra de quem traz conta. O vínculo nasce no mesmo ato, e o `VINCULO_CRIADO` grava no ambiente escolhido |
+| Um cartão, quantos ambientes da mesma pessoa | Um por oferta. Para pôr o cartão num segundo ambiente, o dono oferece de novo |
+
+O vínculo guarda **duas pessoas**, e elas deixam de ser a mesma: **quem empresta** (Abner, quem
+ofereceu) e **quem trouxe** o cartão para o destino (Bia, quem aceitou). A tela diz de quem é o
+cartão — *Ambiente Pessoal · Abner* —, e a saída do ambiente leva o cartão de quem o trouxe (ver
+*Revogar*). No compartilhamento direto e no da conta, as duas são a mesma pessoa.
+
 ## Cartão compartilhado
 
 Mesmo exemplo. A conta `CARTAO` chamada **UltraVioleta** nasce no CLT, com dois cartões: o
@@ -108,12 +130,15 @@ compartilhado com o PJ.
 
 | No ambiente PJ | O que acontece |
 |---|---|
-| Meios de pagamento | Aparece `Nubank · UltraVioleta · FREELANCE ****-0987 — compartilhado de CLT` |
-| Fatura | Vê a fatura **inteira daquele cartão**, com todos os lançamentos dele, de qualquer ambiente |
-| Os outros cartões do contrato | **Não vê.** O físico `****-1234` não existe para o PJ |
+| Meios de pagamento | Aparece `UltraVioleta · FREELANCE ****-0987 — compartilhado de CLT` |
+| Contas | O contrato `UltraVioleta` aparece marcado *cartão compartilhado de CLT*, com **a parte do PJ** no lugar do saldo, e sem nada que mexa no contrato |
+| Fatura | Vê **as linhas daquele cartão**, de qualquer ambiente, e **os números do contrato inteiro** — total, pago, a pagar. O número atravessa, a linha não (`ADR-0016`) |
+| Os outros cartões do contrato | **Não vê** as compras deles. O físico `****-1234` não existe para o PJ; só entra na soma |
 | A parte dele | A soma dos lançamentos que o **PJ** fez naquele cartão, destacada na fatura |
 | Limite | Vê o limite do contrato e quanto está consumido — o limite é global e não se divide |
-| Pagar | Pode pagar, de qualquer conta que ele acesse, qualquer valor |
+| Comprar e parcelar | Sim. A parcela que cai num mês ainda sem fatura cria a `FUTURA` **no contrato**, que é da origem |
+| Pagar | Pode pagar qualquer valor, de uma conta **do próprio ambiente** |
+| Fechar, abrir, informar o limite, somar cartão | **Não.** São atos sobre o contrato, e o contrato é de quem o criou |
 
 **A assimetria com a conta é de propósito.** Conta conjunta é conjunta: os dois veem tudo,
 senão o saldo não fecha. Cartão compartilhado é **um** cartão dentro de um contrato — quem
@@ -135,7 +160,7 @@ ninguém — e a soma da fatura é a mesma de qualquer jeito.
 | Lançamento de outro ambiente, na conta ou fatura compartilhada | **Mascarada**: no lugar dela a tela mostra **o nome do ambiente que lançou** |
 
 A máscara é feita **no servidor**: o `categoriaId` de outro ambiente nunca sai na resposta, e
-a resposta traz `deOutroAmbiente` e `ambienteNome`. O RLS de `categoria` já esconde a árvore de
+a resposta traz `deOutroAmbiente` e `ambienteNome` — no extrato e nas linhas da fatura. O RLS de `categoria` já esconde a árvore de
 fora, e a máscara é o que impede a tela de confundir *"categoria que não posso ver"* com
 *"pendência"*.
 
@@ -153,6 +178,10 @@ uma:
 | Lançamentos de um ambiente num **cartão compartilhado** | Aquele ambiente |
 | O resto | O dono do contrato |
 
+A parte é **soma das linhas que se vêem**, agrupadas pelo ambiente que lançou. O saldo anterior
+de uma rolagem entra na parte do dono do contrato: quem rolou foi o contrato. Na origem aparecem
+todas as partes; no destino, as do cartão que ele recebeu.
+
 **A parte orienta, não trava.** Qualquer um paga qualquer valor, de qualquer conta que
 acesse: quem paga pelo outro é metade da vida real. A soma dos pagamentos quita a fatura, e
 o que sobrar continua como saldo devedor da conta `CARTAO` (`docs/02-dominio/fatura-cartao.md`).
@@ -166,17 +195,33 @@ o que sobrar continua como saldo devedor da conta `CARTAO` (`docs/02-dominio/fat
 | Objeto compartilhado | No patrimônio do ambiente de destino |
 |---|---|
 | Conta | O **saldo inteiro** — é conta conjunta |
-| Cartão | Só a **parte dele**: os lançamentos que ele fez e ainda não foram pagos |
+| Cartão | Só a **parte dele**: a soma do que **ele** lançou no contrato — as compras, menos os pagamentos que ele fez |
 
 A diferença tem a mesma razão da visibilidade: da conta ele é cotitular; do cartão ele é
 usuário de um cartão, e o que ele deve é o que ele gastou.
+
+A conta é a mesma do saldo — soma de lançamento —, só que restrita ao ambiente. É por isso que
+**pagar mais que a própria parte vira crédito do destino** no contrato: o PJ que quita a fatura
+inteira, de R$ 800, tendo comprado R$ 300, fica com R$ 500 a favor. É o que aconteceu, e o
+acerto entre as pessoas é delas.
+
+## Encerrar a fatura de um contrato emprestado
+
+**O encerramento liquida todos os lançamentos da fatura, de qualquer ambiente.** Quem paga é
+quem quer, e a quitação de um encerra a fatura de todos: se o PJ quita, a compra que a origem
+fez no físico deixa de ser `PROVISIONADO` no mesmo ato, e o contrário também.
+
+O RLS não deixa um ambiente alterar o lançamento do outro, e isso continua valendo: a mudança
+de situação passa por uma função do banco que **só liquida fatura `FECHADA` com `a pagar`
+zerado** e só para quem enxerga a fatura (`ADR-0016`). Sem ela a compra do destino ficaria
+provisionada para sempre — e a rotina gravaria `FATURA_ENCERRADA` todo dia tentando liquidá-la.
 
 ## Revogar
 
 | Regra | Valor |
 |---|---|
 | Quem revoga | O dono do ambiente de **origem** — parou de emprestar — **ou** o do ambiente de **destino** — **devolveu** a conta. O editor de nenhuma das pontas revoga |
-| Revogação automática | Quem emprestou a conta **sai** do ambiente de destino, ou é removido dele: os vínculos que ele criou para aquele ambiente caem no mesmo ato. Conta de quem não está mais no ambiente não fica nele |
+| Revogação automática | Quem **trouxe** a conta ou o cartão **sai** do ambiente de destino, ou é removido dele: os vínculos que ele criou para aquele ambiente caem no mesmo ato. Conta de quem não está mais no ambiente não fica nele. No cartão oferecido, quem trouxe é quem **aceitou** — a Bia que sai da Casa leva o cartão do Abner junto |
 | O que acontece com o que já foi lançado | **Fica tudo.** Os lançamentos são do ambiente que os fez, e o saldo da conta depende deles |
 | O que o destino perde | O objeto some da lista de meios e contas disponíveis: não recebe lançamento novo |
 | O que o destino mantém | Seus lançamentos, seus relatórios e seu histórico. Nada é apagado nem movido |
@@ -194,9 +239,15 @@ emprestou a conta.** Apagar quebraria o saldo de todo mundo que ficou.
 - Um objeto tem no máximo **um vínculo por ambiente de destino**.
 - Um objeto não é compartilhado com o próprio ambiente de origem.
 - Revogar vínculo nunca apaga, move ou recategoriza lançamento.
-- Só o dono do ambiente de origem compartilha, e só para um ambiente em que é dono ou editor.
+- Só o dono do ambiente de origem compartilha ou oferece. O destino é sempre um ambiente em que
+  **quem traz** é dono ou editor — quem compartilha, no direto; quem aceita, na oferta.
+- Só o cartão de crédito se compartilha sem a conta.
+- Uma oferta de cartão tem uma resposta só, e no máximo uma pendente por cartão e e-mail.
 - Revoga o dono da origem ou o dono do destino; ninguém mais.
-- Quem emprestou e saiu do destino não deixa a conta lá.
+- Quem trouxe e saiu do destino não deixa a conta nem o cartão lá.
+- A linha de outro cartão do contrato **nunca** chega ao destino; só a soma dela.
+- O encerramento de uma fatura liquida os lançamentos de todos os ambientes, e só quando ela
+  encerrou.
 - **Cada ambiente altera e exclui só o que lançou.** O destino lê o lançamento da origem — e a
   origem lê o do destino —, mas nenhum dos dois o corrige, estorna ou exclui. É o RLS que
   garante: o `OR` da leitura não chega ao `UPDATE` nem ao `DELETE`.
@@ -219,4 +270,10 @@ emprestou a conta.** Apagar quebraria o saldo de todo mundo que ficou.
       compartilha, e a Reserva do destino não a lista
 - [ ] Pagar fatura **de uma conta emprestada**: hoje a conta pagadora é só do próprio ambiente
 - [ ] O que cada ponta vê do **Diário** da outra: hoje o compartilhar fica na origem e o
-      devolver, no destino, e nenhum dos dois aparece do outro lado
+      devolver e o aceitar, no destino, e nenhum dos dois aparece do outro lado
+- [ ] A **Home do destino** não mostra a fatura do cartão emprestado, e a *sobra até o fim do
+      mês* não desconta a parte dele
+- [ ] O **Extrato** filtrado pelo contrato emprestado lista as compras do cartão de todos os
+      ambientes, enquanto a faixa de totais mostra a parte do destino: a soma da tela não é o
+      número dela
+- [ ] **Recorrência** no cartão emprestado: hoje só no cartão do próprio ambiente

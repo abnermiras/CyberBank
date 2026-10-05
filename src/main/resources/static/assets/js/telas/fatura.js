@@ -148,6 +148,18 @@ const Fatura = {
                 ${cartao.itens.map(Fatura.linha).join('')}
               </div>`).join('')}
 
+            ${l.partes && l.partes.length ? `
+              <div class="grupo-cartao">
+                <div class="grupo-head"><span>Partes da fatura</span></div>
+                ${l.partes.map((parte) => `
+                  <div class="grupo-head">
+                    <span>${Formato.texto(parte.ambienteNome)}${parte.doAmbienteAtivo ? ' · sua parte' : ''}</span>
+                    <b>${Formato.dinheiro(parte.totalCentavos)}</b>
+                  </div>`).join('')}
+                <p class="dica">Cada ambiente responde pelo que comprou. <b>A parte orienta, não
+                  trava</b>: qualquer um paga qualquer valor, e a soma dos pagamentos quita a fatura.</p>
+              </div>` : ''}
+
             ${l.roladoParaASeguinte ? `
               <div class="grupo-cartao">
                 <div class="grupo-head">
@@ -178,9 +190,11 @@ const Fatura = {
           <div class="hstack gap6 wrap">
             ${l.parcela ? `<span class="tag">PARCELA ${l.parcela}/${l.parcelas}</span>` : ''}
             <span class="tag ${marca}">${l.situacao}</span>
-            ${l.categoria
-              ? `<span class="tele">${Formato.texto(l.categoria)}</span>`
-              : '<span class="tag pend">SEM CATEGORIA</span>'}
+            ${l.deOutroAmbiente
+              ? `<span class="tele">DE ${Formato.texto(l.ambienteNome).toUpperCase()}</span>`
+              : l.categoria
+                ? `<span class="tele">${Formato.texto(l.categoria)}</span>`
+                : '<span class="tag pend">SEM CATEGORIA</span>'}
             ${l.doCiclo ? '<span class="tag">DO SISTEMA</span>' : ''}
           </div>
         </div>
@@ -207,18 +221,26 @@ const Fatura = {
 
     return `
       <div class="grid2">
+        ${c.emprestado ? `
+        <div class="panel hot metric"><span class="corner tr"></span>
+          <span class="lbl">Sua parte · agora</span>
+          <span class="val ${c.suaParteCentavos > 0 ? 'pk' : ''}">${Formato.dinheiro(c.suaParteCentavos)}</span>
+          <span class="sub">O QUE ESTE AMBIENTE COMPROU E AINDA NÃO PAGOU · O CONTRATO DEVE
+            ${Formato.dinheiro(c.dividaCentavos)}</span>
+        </div>` : `
         <div class="panel hot metric"><span class="corner tr"></span>
           <span class="lbl">Dívida · agora</span>
           <span class="val ${c.dividaCentavos > 0 ? 'pk' : ''}">${Formato.dinheiro(c.dividaCentavos)}</span>
           <span class="sub">O SALDO DA CONTA CARTÃO, SEM CÁLCULO PRÓPRIO</span>
-        </div>
+        </div>`}
         <div class="panel metric">
           <span class="lbl">Limite disponível</span>
           <span class="val ${disponivel != null && disponivel < 0 ? 'pk' : 'cy'}">${
             disponivel == null ? '—' : Formato.dinheiro(disponivel)}</span>
           <span class="sub">${c.limiteCentavos == null
             ? 'SEM LIMITE INFORMADO'
-            : `LIMITE ${Formato.dinheiro(c.limiteCentavos)} · DE ${Formato.dia(c.limiteInformadoEm)}`}</span>
+            : `LIMITE ${Formato.dinheiro(c.limiteCentavos)} · DE ${Formato.dia(c.limiteInformadoEm)}`}${
+            c.emprestado ? ' · DO CONTRATO INTEIRO' : ''}</span>
         </div>
       </div>
 
@@ -235,6 +257,9 @@ const Fatura = {
         </div>
         <p class="dica">O sistema nunca corrige este número sozinho, e ele passa a carregar a
           data de hoje: é a idade dele que a tela mostra.</p>`
+      : c.emprestado ? `<p class="dica">Este cartão é emprestado: você compra com ele e paga a
+          fatura de qualquer conta sua. Fechar, abrir e informar o limite ficam com quem é dono do
+          contrato. Das compras dos outros cartões dele você vê só a soma.</p>`
       : `<div class="conta-acoes">
           <button class="btn sm acao" type="button" data-fatura="informar-limite">Informar limite</button>
         </div>`}`;
@@ -295,8 +320,9 @@ const Fatura = {
           ${f.recebePagamento && !Fatura.pagando
             ? `<button class="btn sm primary" type="button" data-fatura="pagar">Pagar</button>` : ''}
           ${f.recebePagamento && Fatura.ehAUltimaFechada(f) && !Fatura.pagando
+            && !Fatura.dados.cartao.emprestado
             ? `<button class="btn sm acao" type="button" data-fatura="abrir">Abrir</button>` : ''}
-          ${f.status === 'ABERTA' && !Fatura.pagando
+          ${f.status === 'ABERTA' && !Fatura.pagando && !Fatura.dados.cartao.emprestado
             ? `<button class="btn sm acao" type="button" data-fatura="fechar">Fechar à mão</button>` : ''}
         </div>
 
@@ -354,7 +380,8 @@ const Fatura = {
   },
 
   formularioDePagamento(f) {
-    const pagadoras = Fatura.contas.filter((c) => c.entraEmCaixa && !c.inativa);
+    const pagadoras = Fatura.contas.filter((c) => c.entraEmCaixa && !c.inativa
+      && !c.compartilhadaDe);
     const padrao = Fatura.dados.cartao.contaPagadoraPadraoId;
 
     if (!pagadoras.length) {

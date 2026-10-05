@@ -21,8 +21,7 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
     List<LancamentoEntity> findByTransferenciaIdAndAmbienteIdOrderByIdAsc(
             Long transferenciaId, Long ambienteId);
 
-    List<LancamentoEntity> findByFaturaIdAndAmbienteIdOrderByDataEventoAscIdAsc(Long faturaId,
-            Long ambienteId);
+    List<LancamentoEntity> findByFaturaIdOrderByDataEventoAscIdAsc(Long faturaId);
 
     List<LancamentoEntity> findByRecorrenciaIdAndAmbienteIdOrderByIdAsc(Long recorrenciaId,
             Long ambienteId);
@@ -98,6 +97,52 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
             @Param("ate") LocalDate ate,
             @Param("entrada") Sentido entrada,
             @Param("previsto") Situacao previsto);
+
+    @Query("""
+            select l.contaId, coalesce(sum(case when l.sentido = :entrada
+                                                then l.valorCentavos else -l.valorCentavos end), 0)
+              from LancamentoEntity l
+             where l.ambienteId = :ambienteId
+               and l.contaId in :contas
+               and l.situacao <> :previsto
+               and l.dataEfeito <= :ate
+             group by l.contaId
+            """)
+    List<Object[]> somarRealizadoDoAmbientePorConta(@Param("ambienteId") Long ambienteId,
+            @Param("contas") Collection<Long> contas,
+            @Param("ate") LocalDate ate,
+            @Param("entrada") Sentido entrada,
+            @Param("previsto") Situacao previsto);
+
+    @Query("""
+            select l.contaId, coalesce(sum(case when l.sentido = :entrada
+                                                then l.valorCentavos else -l.valorCentavos end), 0)
+              from LancamentoEntity l
+             where l.ambienteId = :ambienteId
+               and l.contaId in :contas
+               and l.situacao = :previsto
+               and l.dataEfeito between :de and :ate
+             group by l.contaId
+            """)
+    List<Object[]> somarPrevistoDoAmbientePorConta(@Param("ambienteId") Long ambienteId,
+            @Param("contas") Collection<Long> contas,
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("entrada") Sentido entrada,
+            @Param("previsto") Situacao previsto);
+
+    @Query(value = """
+            select fatura_id, total_centavos, pago_centavos, rolado_centavos, agendado_centavos,
+                   provisionados
+              from totais_das_faturas(cast(:faturas as bigint[]))
+            """, nativeQuery = true)
+    List<Object[]> totaisDasFaturas(@Param("faturas") Long[] faturas);
+
+    @Query(value = "select saldo_do_contrato_de_cartao(:contaId, :ate)", nativeQuery = true)
+    long saldoDoContratoDeCartao(@Param("contaId") Long contaId, @Param("ate") LocalDate ate);
+
+    @Query(value = "select liquidar_provisionados_da_fatura(:faturaId)", nativeQuery = true)
+    int liquidarProvisionadosDaFatura(@Param("faturaId") Long faturaId);
 
     @Query("""
             select l.contaId, coalesce(sum(case when l.sentido = :entrada
@@ -211,37 +256,6 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
             @Param("previsto") Situacao previsto,
             Pageable pagina);
 
-    @Query("""
-            select l.faturaId,
-                   coalesce(sum(case when l.rolagemDeFatura is not null and l.sentido = :entrada
-                                     then 0
-                                     when l.sentido = :entrada then -l.valorCentavos
-                                     else l.valorCentavos end), 0),
-                   coalesce(sum(case when l.rolagemDeFatura is not null and l.sentido = :entrada
-                                     then l.valorCentavos else 0 end), 0),
-                   coalesce(sum(case when l.situacao = :provisionado then 1 else 0 end), 0)
-              from LancamentoEntity l
-             where l.faturaId in :faturas
-             group by l.faturaId
-            """)
-    List<Object[]> somarPorFatura(@Param("faturas") Collection<Long> faturas,
-            @Param("entrada") Sentido entrada,
-            @Param("provisionado") Situacao provisionado);
-
-    @Query("""
-            select l.pagamentoDeFaturaId,
-                   coalesce(sum(case when l.situacao = :realizado
-                                     then l.valorCentavos else 0 end), 0),
-                   coalesce(sum(case when l.situacao = :previsto
-                                     then l.valorCentavos else 0 end), 0)
-              from LancamentoEntity l
-             where l.pagamentoDeFaturaId in :faturas
-             group by l.pagamentoDeFaturaId
-            """)
-    List<Object[]> somarPagamentosPorFatura(@Param("faturas") Collection<Long> faturas,
-            @Param("realizado") Situacao realizado,
-            @Param("previsto") Situacao previsto);
-
     long countByAmbienteIdAndCategoriaIdIsNull(Long ambienteId);
 
     @Query(value = "select nextval('transferencia_id_seq')", nativeQuery = true)
@@ -249,14 +263,4 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
 
     @Query(value = "select nextval('rolagem_de_fatura_seq')", nativeQuery = true)
     long proximoIdDeRolagem();
-
-    @Modifying
-    @Query("""
-            update LancamentoEntity l
-               set l.situacao = :realizado
-             where l.faturaId = :faturaId and l.situacao = :provisionado
-            """)
-    int liquidarProvisionadosDaFatura(@Param("faturaId") Long faturaId,
-            @Param("provisionado") Situacao provisionado,
-            @Param("realizado") Situacao realizado);
 }

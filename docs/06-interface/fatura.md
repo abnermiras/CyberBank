@@ -139,11 +139,27 @@ tela da Fatura daquele contrato.
 lugares mostrando o mesmo fato não podem calculá-lo duas vezes**
 (`docs/06-interface/dashboard.md`).
 
+## Cartão emprestado
+
+O contrato de que o ambiente recebeu um cartão aparece entre os contratos da tela, e muda em
+três pontos (`docs/02-dominio/compartilhamento.md`):
+
+- O primeiro número do cabeçalho é **SUA PARTE · AGORA** — o que este ambiente comprou e ainda
+  não pagou —, com a dívida do contrato na linha de baixo. O limite é o do contrato inteiro.
+- **Fechar à mão, Abrir e Informar limite somem**, e uma dica diz por quê: são de quem é dono do
+  contrato. **Pagar** fica.
+- As linhas são as do cartão recebido. A compra de outro ambiente aparece com **DE
+  &lt;AMBIENTE&gt;** no lugar da categoria, e as dos outros cartões do contrato não aparecem —
+  entram só nos números.
+
+Quando mais de um ambiente comprou na fatura, a lista de lançamentos ganha o bloco **Partes da
+fatura**: uma linha por ambiente, com a dele marcada *sua parte*. A dica embaixo diz que a parte
+orienta e não trava.
+
 ## O que ainda não existe
 
-- **A parte de cada um** num cartão compartilhado (`docs/02-dominio/compartilhamento.md`). Os
-  grupos de hoje separam por **cartão do contrato**, que é outra pergunta: adicional é um cartão
-  deste contrato; compartilhado é o mesmo cartão em dois ambientes.
+- **A parte do adicional** com dono: os grupos separam por **cartão do contrato**, e as partes,
+  por **ambiente** que comprou (ver *Cartão emprestado*). Adicional é a terceira pergunta.
 - **Filtrar o Extrato por fatura.** A lista daqui é a da fatura em foco; quem quer cruzar
   períodos ainda vai ao Extrato e filtra pela conta.
 - **Trocar o ciclo** de um contrato depois de criado — a regra existe, o `PATCH` não expõe.

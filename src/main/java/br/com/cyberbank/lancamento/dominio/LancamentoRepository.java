@@ -17,7 +17,7 @@ public interface LancamentoRepository {
 
     List<Lancamento> listarDaTransferencia(Long transferenciaId, Long ambienteId);
 
-    List<Lancamento> listarDaFatura(Long faturaId, Long ambienteId);
+    List<Lancamento> listarDaFatura(Long faturaId);
 
     List<Lancamento> listarDoParcelamento(Long parcelamentoId, Long ambienteId);
 
@@ -53,6 +53,14 @@ public interface LancamentoRepository {
     List<SaldoDeConta> saldoRealizadoDasContas(Collection<Long> contas, LocalDate ate);
 
     List<SaldoDeConta> previstoDasContas(Collection<Long> contas, JanelaDoPrevisto janela);
+
+    List<SaldoDeConta> saldoRealizadoDoAmbienteNasContas(Long ambienteId, Collection<Long> contas,
+            LocalDate ate);
+
+    List<SaldoDeConta> previstoDoAmbienteNasContas(Long ambienteId, Collection<Long> contas,
+            JanelaDoPrevisto janela);
+
+    long saldoDoContratoDeCartao(Long contaId, LocalDate ate);
 
     List<DiaDeConta> ultimoValorInformadoPorConta(Long ambienteId, Collection<Long> categorias);
 

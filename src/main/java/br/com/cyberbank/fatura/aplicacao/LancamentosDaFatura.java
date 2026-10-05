@@ -7,7 +7,8 @@ public record LancamentosDaFatura(
         long totalCentavos,
         LancamentoDaFatura saldoAnterior,
         List<CartaoComLancamentos> cartoes,
-        LancamentoDaFatura roladoParaASeguinte) {
+        LancamentoDaFatura roladoParaASeguinte,
+        List<Parte> partes) {
 
     public record CartaoComLancamentos(
             Long meioId,
@@ -26,6 +27,14 @@ public record LancamentosDaFatura(
             String categoria,
             boolean doCiclo,
             Integer parcela,
-            Integer parcelas) {
+            Integer parcelas,
+            String deOutroAmbiente) {
+    }
+
+    public record Parte(
+            Long ambienteId,
+            String ambienteNome,
+            boolean doAmbienteAtivo,
+            long totalCentavos) {
     }
 }

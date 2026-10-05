@@ -5,6 +5,7 @@ const Perfil = {
   renomeando: null,
   sessoes: [],
   convites: [],
+  ofertas: [],
   pessoasDe: null,
   membros: [],
   convitesEnviados: [],
@@ -25,6 +26,7 @@ const Perfil = {
     Perfil.pintar();
     await Promise.all([
       Perfil.carregarAmbientes(), Perfil.carregarSessoes(), Perfil.carregarConvites(),
+      Perfil.carregarOfertas(),
     ]);
   },
 
@@ -64,6 +66,68 @@ const Perfil = {
           <p class="explica-papel">${Perfil.EXPLICA_PAPEL[convite.papel]}</p>
         </article>`).join('')
       : '<div class="vazio">Nenhum convite esperando por você.</div>';
+  },
+
+  async carregarOfertas() {
+    try {
+      Perfil.ofertas = (await API.ofertasDeCartaoRecebidas()).itens;
+    } catch (erro) {
+      if (tratarFalha(erro)) return;
+      Perfil.avisar('avisoOfertas', erro.paraGente(), 'err');
+      return;
+    }
+    Perfil.pintarOfertas();
+  },
+
+  pintarOfertas() {
+    const total = Perfil.ofertas.length;
+    document.getElementById('perfilOfertasConta').textContent =
+      total ? `${total} ESPERANDO` : 'NENHUM';
+
+    const destinos = Perfil.ambientes.filter((a) => a.papel !== 'LEITOR');
+    document.getElementById('perfilOfertas').innerHTML = total
+      ? Perfil.ofertas.map((oferta) => `
+        <article class="conta">
+          <div class="conta-head">
+            <div class="conta-nome">
+              <strong>${Formato.texto(oferta.cartao)}</strong>
+              <span class="tag">CARTÃO DE CRÉDITO</span>
+            </div>
+          </div>
+          <div class="conta-ciclo">
+            <span class="tele">DE ${Formato.texto(oferta.ambienteOrigemNome).toUpperCase()} · ${Formato.texto(oferta.oferecidaPor).toUpperCase()}</span>
+            <span class="tele">EM ${Perfil.instante(oferta.criadaEm)}</span>
+          </div>
+          <div class="conta-somar">
+            <span class="tele">ACEITAR EM</span>
+            <select id="ofertaDestino${oferta.id}" class="filtro">
+              ${destinos.map((a) => `<option value="${a.id}">${Formato.texto(a.nome)}</option>`).join('')}
+            </select>
+            <button class="btn sm primary" type="button" data-oferta="${oferta.id}" data-resposta="aceitar"
+                    ${destinos.length ? '' : 'disabled'}>Aceitar</button>
+            <button class="btn sm ghost" type="button" data-oferta="${oferta.id}" data-resposta="recusar">Recusar</button>
+          </div>
+        </article>`).join('')
+      : '<div class="vazio">Nenhum cartão oferecido a você.</div>';
+  },
+
+  async responderOferta(id, resposta) {
+    const oferta = Perfil.ofertas.find((o) => o.id === id);
+    if (resposta === 'aceitar') {
+      const escolha = document.getElementById(`ofertaDestino${id}`);
+      const destino = Perfil.ambientes.find((a) => a.id === Number(escolha.value));
+      await Perfil.tentar('avisoOfertas',
+        `${oferta ? oferta.cartao : 'O cartão'} agora é aceito em ${destino ? destino.nome : 'um ambiente seu'}.`,
+        async () => {
+          await API.aceitarOfertaDeCartao(id, Number(escolha.value));
+          await Perfil.carregarOfertas();
+        });
+      return;
+    }
+    await Perfil.tentar('avisoOfertas', 'Oferta recusada.', async () => {
+      await API.recusarOfertaDeCartao(id);
+      await Perfil.carregarOfertas();
+    });
   },
 
   EXPLICA_PAPEL: {
@@ -332,6 +396,7 @@ const Perfil = {
       return;
     }
     Perfil.pintarAmbientes();
+    Perfil.pintarOfertas();
   },
 
   pintarAmbientes() {
@@ -479,6 +544,10 @@ const Perfil = {
     document.getElementById('perfilConvites').addEventListener('click', (evento) => {
       const botao = evento.target.closest('[data-resposta]');
       if (botao) Perfil.responderConvite(Number(botao.dataset.convite), botao.dataset.resposta);
+    });
+    document.getElementById('perfilOfertas').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-resposta]');
+      if (botao) Perfil.responderOferta(Number(botao.dataset.oferta), botao.dataset.resposta);
     });
     document.getElementById('perfilAmbientes').addEventListener('keydown', (evento) => {
       if (evento.key === 'Enter' && evento.target.id.startsWith('ambienteNome')) {

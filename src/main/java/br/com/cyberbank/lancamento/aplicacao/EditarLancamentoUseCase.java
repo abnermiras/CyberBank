@@ -129,7 +129,7 @@ public class EditarLancamentoUseCase {
             return null;
         }
         if (novaFaturaId != null) {
-            Fatura escolhida = faturas.buscarDoAmbiente(novaFaturaId, ambienteId)
+            Fatura escolhida = faturas.buscarAcessivel(novaFaturaId)
                     .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
             if (!escolhida.contaId().equals(meio.contaId())) {
                 throw new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO);

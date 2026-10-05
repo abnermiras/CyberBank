@@ -65,7 +65,7 @@ public class ParcelarCompraUseCase {
             Long categoriaId, Long valorDaCompraCentavos, Integer parcelas, LocalDate dataDaCompra,
             String descricao) {
 
-        Meio cartao = meios.buscarDoAmbiente(meioId, ambienteId)
+        Meio cartao = meios.buscarAcessivel(meioId, ambienteId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
         cartao.exigirAtivoParaLancar();
 
@@ -73,7 +73,7 @@ public class ParcelarCompraUseCase {
             throw new RegraDeDominioException(CodigoDeErro.MEIO_NAO_PARCELA);
         }
 
-        Conta conta = contas.buscarDoAmbiente(cartao.contaId(), ambienteId)
+        Conta conta = contas.buscarAcessivel(cartao.contaId(), ambienteId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
         conta.exigirAtivaParaLancar();
 

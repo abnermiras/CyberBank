@@ -17,6 +17,8 @@ import br.com.cyberbank.evento.dominio.Alvo;
 import br.com.cyberbank.evento.dominio.Evento;
 import br.com.cyberbank.evento.dominio.EventoRepository;
 import br.com.cyberbank.evento.dominio.TipoDeEvento;
+import br.com.cyberbank.meio.dominio.Meio;
+import br.com.cyberbank.meio.dominio.MeioRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,7 @@ public class RevogarCompartilhamentoUseCase {
 
     private final CompartilhamentoRepository compartilhamentos;
     private final ContaRepository contas;
+    private final MeioRepository meios;
     private final AcessoRepository acessos;
     private final AmbienteRepository ambientes;
     private final EventoRepository eventos;
@@ -33,10 +36,12 @@ public class RevogarCompartilhamentoUseCase {
     private final Clock relogio;
 
     public RevogarCompartilhamentoUseCase(CompartilhamentoRepository compartilhamentos,
-            ContaRepository contas, AcessoRepository acessos, AmbienteRepository ambientes,
-            EventoRepository eventos, DiaLocal diaLocal, Clock relogio) {
+            ContaRepository contas, MeioRepository meios, AcessoRepository acessos,
+            AmbienteRepository ambientes, EventoRepository eventos, DiaLocal diaLocal,
+            Clock relogio) {
         this.compartilhamentos = compartilhamentos;
         this.contas = contas;
+        this.meios = meios;
         this.acessos = acessos;
         this.ambientes = ambientes;
         this.eventos = eventos;
@@ -52,33 +57,59 @@ public class RevogarCompartilhamentoUseCase {
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
 
         vinculo.exigirRevogavelPor(ambienteId, acesso.papel().podeCompartilhar());
-        Conta conta = contas.buscarAcessivel(contaId, ambienteId)
-                .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
-
-        registrar(vinculo, conta, ambienteId, usuarioId);
-        compartilhamentos.revogar(contaId, ambienteDestinoId);
+        revogar(vinculo, ambienteId, usuarioId);
     }
 
     @Transactional
-    public void devolverOsEmprestadosPor(Long emprestadorId, Long ambienteDestinoId,
+    public void doCartao(Long usuarioId, Long ambienteId, Long meioId, Long ambienteDestinoId) {
+        Acesso acesso = acessos.buscar(usuarioId, ambienteId)
+                .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
+        Compartilhamento vinculo = compartilhamentos.buscarDoCartao(meioId, ambienteDestinoId)
+                .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
+
+        vinculo.exigirRevogavelPor(ambienteId, acesso.papel().podeCompartilhar());
+        revogar(vinculo, ambienteId, usuarioId);
+    }
+
+    @Transactional
+    public void devolverOsEmprestadosPor(Long quemSaiId, Long ambienteDestinoId,
             Long quemAgiuId) {
         for (Compartilhamento vinculo : compartilhamentos.listarRecebidos(ambienteDestinoId)) {
-            if (!vinculo.emprestadoPor(emprestadorId)) {
-                continue;
+            if (vinculo.trazidoPor(quemSaiId)) {
+                revogar(vinculo, ambienteDestinoId, quemAgiuId);
             }
-            Conta conta = contas.buscarAcessivel(vinculo.contaId(), ambienteDestinoId)
-                    .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
-            registrar(vinculo, conta, ambienteDestinoId, quemAgiuId);
-            compartilhamentos.revogar(vinculo.contaId(), ambienteDestinoId);
         }
     }
 
-    private void registrar(Compartilhamento vinculo, Conta conta, Long ambienteId,
-            Long autorId) {
+    private void revogar(Compartilhamento vinculo, Long ambienteId, Long autorId) {
+        registrar(vinculo, ambienteId, autorId);
+        compartilhamentos.revogar(vinculo);
+    }
+
+    private void registrar(Compartilhamento vinculo, Long ambienteId, Long autorId) {
         boolean devolvida = vinculo.devolvidoPor(ambienteId);
+        Alvo alvo;
+        String chave;
+        String nome;
+        if (vinculo.ehDeCartao()) {
+            Meio cartao = meios.buscarAcessivel(vinculo.meioId(), ambienteId)
+                    .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
+            Conta contrato = contas.buscarAcessivel(cartao.contaId(), ambienteId)
+                    .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
+            alvo = Alvo.meio(cartao.id());
+            chave = "cartao";
+            nome = RotuloDoCartao.de(contrato, cartao);
+        } else {
+            Conta conta = contas.buscarAcessivel(vinculo.contaId(), ambienteId)
+                    .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
+            alvo = Alvo.conta(conta.id());
+            chave = "conta";
+            nome = conta.nome();
+        }
+
         eventos.registrar(Evento.doUsuario(ambienteId, autorId, TipoDeEvento.VINCULO_REVOGADO,
-                Alvo.conta(conta.id()),
-                Evento.dados("conta", conta.nome(),
+                alvo,
+                Evento.dados(chave, nome,
                         "destinoId", vinculo.ambienteDestinoId(),
                         "destino", nome(vinculo.ambienteDestinoId()),
                         "origem", devolvida ? nome(vinculo.ambienteOrigemId()) : null,

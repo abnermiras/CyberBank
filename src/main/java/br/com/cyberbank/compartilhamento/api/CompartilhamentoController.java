@@ -5,10 +5,13 @@ import java.time.Instant;
 import java.util.List;
 
 import br.com.cyberbank.compartilhamento.aplicacao.CompartilharContaUseCase;
+import br.com.cyberbank.compartilhamento.aplicacao.DestinoDoCompartilhamento;
 import br.com.cyberbank.compartilhamento.aplicacao.ListarCompartilhamentosUseCase;
 import br.com.cyberbank.compartilhamento.aplicacao.RevogarCompartilhamentoUseCase;
 import br.com.cyberbank.compartilhamento.dominio.Compartilhamento;
 import br.com.cyberbank.comum.contexto.ContextoDaRequisicao;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,7 +30,12 @@ public class CompartilhamentoController {
     }
 
     public record CompartilhamentoResponse(Long ambienteDestinoId, String ambienteDestinoNome,
-            Instant criadoEm) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) String recebidoPor, Instant criadoEm) {
+
+        static CompartilhamentoResponse de(DestinoDoCompartilhamento destino) {
+            return new CompartilhamentoResponse(destino.ambienteDestinoId(),
+                    destino.ambienteDestinoNome(), destino.recebidoPor(), destino.criadoEm());
+        }
     }
 
     public record ListaResponse(List<CompartilhamentoResponse> itens) {
@@ -47,8 +55,7 @@ public class CompartilhamentoController {
     @GetMapping
     public ListaResponse listar(@PathVariable Long ambienteId, @PathVariable Long contaId) {
         return new ListaResponse(listar.executar(ambienteId, contaId).stream()
-                .map(c -> new CompartilhamentoResponse(c.ambienteDestinoId(),
-                        c.ambienteDestinoNome(), c.criadoEm()))
+                .map(CompartilhamentoResponse::de)
                 .toList());
     }
 
@@ -62,7 +69,7 @@ public class CompartilhamentoController {
         return ResponseEntity
                 .created(URI.create("/api/v1/ambientes/" + ambienteId + "/contas/" + contaId
                         + "/compartilhamentos"))
-                .body(new CompartilhamentoResponse(criado.ambienteDestinoId(), null,
+                .body(new CompartilhamentoResponse(criado.ambienteDestinoId(), null, null,
                         criado.criadoEm()));
     }
 

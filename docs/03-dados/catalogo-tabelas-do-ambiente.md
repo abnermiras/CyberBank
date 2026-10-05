@@ -177,7 +177,7 @@ origem no banco, mesmo que a aplicação nunca o deixasse.
 
 | Comando | `conta` | `meio` | `lancamento` |
 |---|---|---|---|
-| `SELECT` | `ambiente_id = app_ambiente_id()` **ou** existe `vinculo` da conta para o ambiente ativo | idem, pela **conta** do meio (ou pelo `meio_id`) | `ambiente_id = app_ambiente_id()` **ou** a conta é **do ambiente ativo** **ou** existe vínculo da conta/meio para ele |
+| `SELECT` | `ambiente_id = app_ambiente_id()` **ou** existe `vinculo` da conta para o ambiente ativo **ou** de um cartão dela (`V018`: o contrato de um cartão emprestado) | idem, pela **conta** do meio (ou pelo `meio_id`) | `ambiente_id = app_ambiente_id()` **ou** a conta é **do ambiente ativo** **ou** existe vínculo da conta/meio para ele |
 | `INSERT` · `UPDATE` · `DELETE` | `ambiente_id = app_ambiente_id()` | idem | idem |
 
 **Escrita nunca leva o `OR`, e é a metade que importa:** o destino **usa** a conta e nunca a
@@ -193,7 +193,9 @@ lança na conta de um ambiente — o ramo só devolve algo a mais quando existe 
 |---|---|---|
 | `vinculo_das_duas_pontas` | `SELECT` | O usuário tem acesso ao ambiente de origem **ou** ao de destino |
 | `vinculo_criado_pelo_dono_da_origem` | `INSERT` | `criado_por` é o usuário, ele é **`DONO`** do ambiente de origem **e** `DONO` ou `EDITOR` do de destino (`V015`, apertada na `V017`) |
+| `vinculo_criado_por_quem_aceita_a_oferta` | `INSERT` | Só `MEIO`: `criado_por` é o usuário, ele é `DONO` ou `EDITOR` do destino, e existe oferta **pendente** daquele cartão para o e-mail dele, feita por `emprestado_por` (`V018`). A de cima passou a exigir também `emprestado_por` = o usuário |
 | `vinculo_revogado_por_uma_das_pontas` | `DELETE` | O usuário é **`DONO`** do ambiente de origem **ou** do de destino (`V017`; substituiu a `vinculo_revogado_pelo_dono_da_origem`) |
+| `vinculo_levado_por_quem_o_trouxe` | `DELETE` | `criado_por` é o usuário (`V018`). É a saída do ambiente: quem aceitou um cartão como editor não é dono de ponta nenhuma, e sem ela o cartão ficaria. **O banco é mais largo que o domínio aqui** — o domínio só deixa revogar o dono de uma das pontas, e o editor que trouxe só leva o cartão saindo |
 
 Elas leem **só `acesso`**. Ler `conta` aqui recursionaria, porque a política de `conta` lê
 `vinculo` — e é por isso que `ambiente_origem_id` é coluna. **Não há `UPDATE`**: vínculo não se

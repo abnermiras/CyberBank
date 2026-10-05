@@ -315,8 +315,9 @@ button.amb:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
 .arv-sent{font:9px var(--mono);letter-spacing:.14em;color:var(--muted);white-space:nowrap}
 
 .arv-corpo{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0;min-height:24px}
-.sub-chip{display:inline-flex;align-items:center;gap:5px;font:11px var(--mono);letter-spacing:.04em;
-  padding:4px 7px;border:1px solid var(--line);color:var(--ink);background:rgba(0,0,0,.25)}
+.sub-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:100%;
+  font:11px var(--mono);letter-spacing:.04em;padding:4px 7px;border:1px solid var(--line);
+  color:var(--ink);background:rgba(0,0,0,.25);overflow-wrap:anywhere}
 .sub-chip.ina{opacity:.55;border-style:dashed;color:var(--muted)}
 .chip-b{padding:0 2px;background:none;border:0;cursor:pointer;color:var(--dim);
   font:11px var(--mono);line-height:1}

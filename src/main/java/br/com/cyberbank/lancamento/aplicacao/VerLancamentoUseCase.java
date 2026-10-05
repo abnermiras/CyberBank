@@ -140,7 +140,7 @@ public class VerLancamentoUseCase {
         if (lancamento.faturaId() == null) {
             return null;
         }
-        return faturas.buscarDoAmbiente(lancamento.faturaId(), ambienteId)
+        return faturas.buscarAcessivel(lancamento.faturaId())
                 .map(fatura -> new DetalheDoLancamento.FaturaDoLancamento(fatura.id(),
                         fatura.competencia().toString(), fatura.status().name(),
                         fatura.dataFechamento().toString(), fatura.dataVencimento().toString()))

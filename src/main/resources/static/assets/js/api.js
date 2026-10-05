@@ -52,8 +52,15 @@ const API = {
     SENHA_ATUAL_INVALIDA: 'A senha atual não confere.',
     TELEGRAM_JA_VINCULADO: 'Este chat do Telegram já está vinculado a outro usuário.',
     AMBIENTE_DESTINO_INVALIDO:
-      'Este ambiente não recebe a conta: escolha outro em que você tenha autorização completa.',
-    COMPARTILHAMENTO_JA_EXISTE: 'Esta conta já está compartilhada com este ambiente.',
+      'Este ambiente não pode receber: escolha outro em que você tenha autorização completa.',
+    COMPARTILHAMENTO_JA_EXISTE: 'Este ambiente já recebeu isso.',
+    SO_CARTAO_SE_COMPARTILHA:
+      'Só o cartão de crédito se compartilha sozinho. Os outros meios vão junto com a conta.',
+    OFERTA_JA_PENDENTE:
+      'Este e-mail já tem uma oferta deste cartão esperando resposta. Cancele a pendente para oferecer de novo.',
+    OFERTA_NAO_PENDENTE: 'Esta oferta já foi respondida ou cancelada.',
+    OFERTA_PARA_SI_MESMO:
+      'Este é o seu e-mail. Para os seus ambientes, compartilhe direto, sem oferta.',
     CONVITE_JA_PENDENTE:
       'Este e-mail já tem um convite esperando neste ambiente. Para trocar a autorização, cancele o pendente e convide de novo.',
     JA_TEM_ACESSO: 'Este e-mail já tem acesso a este ambiente.',
@@ -152,6 +159,31 @@ const API = {
   revogarCompartilhamento: (ambienteId, contaId, ambienteDestinoId) =>
     API.remover(API.doAmbiente(ambienteId,
       `/contas/${contaId}/compartilhamentos/${ambienteDestinoId}`)),
+
+  listarCompartilhamentosDoCartao: (ambienteId, meioId) =>
+    API.get(API.doAmbiente(ambienteId, `/meios-de-pagamento/${meioId}/compartilhamentos`)),
+
+  compartilharCartao: (ambienteId, meioId, ambienteDestinoId) =>
+    API.post(API.doAmbiente(ambienteId, `/meios-de-pagamento/${meioId}/compartilhamentos`),
+      { ambienteDestinoId }),
+
+  revogarCompartilhamentoDoCartao: (ambienteId, meioId, ambienteDestinoId) =>
+    API.remover(API.doAmbiente(ambienteId,
+      `/meios-de-pagamento/${meioId}/compartilhamentos/${ambienteDestinoId}`)),
+
+  ofertasDoCartao: (ambienteId, meioId) =>
+    API.get(API.doAmbiente(ambienteId, `/meios-de-pagamento/${meioId}/ofertas`)),
+
+  oferecerCartao: (ambienteId, meioId, email) =>
+    API.post(API.doAmbiente(ambienteId, `/meios-de-pagamento/${meioId}/ofertas`), { email }),
+
+  cancelarOfertaDeCartao: (ambienteId, meioId, ofertaId) =>
+    API.remover(API.doAmbiente(ambienteId, `/meios-de-pagamento/${meioId}/ofertas/${ofertaId}`)),
+
+  ofertasDeCartaoRecebidas: () => API.get('/api/v1/ofertas-de-cartao'),
+  aceitarOfertaDeCartao: (id, ambienteDestinoId) =>
+    API.post(`/api/v1/ofertas-de-cartao/${id}/aceite`, { ambienteDestinoId }),
+  recusarOfertaDeCartao: (id) => API.post(`/api/v1/ofertas-de-cartao/${id}/recusa`),
 
   informarLimite: (ambienteId, contaId, limite) =>
     API.put(API.doAmbiente(ambienteId, `/contas/${contaId}/limite`), { limite }),

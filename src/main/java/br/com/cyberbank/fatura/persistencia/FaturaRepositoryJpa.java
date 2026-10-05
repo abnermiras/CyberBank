@@ -31,6 +31,11 @@ public class FaturaRepositoryJpa implements FaturaRepository {
     }
 
     @Override
+    public Optional<Fatura> buscarAcessivel(Long id) {
+        return jpa.findById(id).map(FaturaRepositoryJpa::paraDominio);
+    }
+
+    @Override
     public Optional<Fatura> buscarDaCompetencia(Long contaId, YearMonth competencia) {
         return jpa.findByContaIdAndCompetencia(contaId, competencia.atDay(1))
                 .map(FaturaRepositoryJpa::paraDominio);

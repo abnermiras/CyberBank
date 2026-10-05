@@ -113,8 +113,9 @@ Preparar para o futuro sem o futuro definido é o custo que mata projeto de um d
 
 O que se congela é a **funcionalidade**. Quando uma decisão de modelo já foi tomada e ela
 contamina schema ou política de acesso, o modelo entra na fase em que o schema nasce —
-deixar para depois é migration em cima de dado real. É o caso do `ADR-0004`, e a linha
-correspondente abaixo diz isso.
+deixar para depois é migration em cima de dado real. Foi o caso do `ADR-0004`: o modelo entrou
+na Fase 1, e a funcionalidade descongelou depois dela — a conta em 2026-09-28, o cartão em
+2026-10-04 (`docs/02-dominio/compartilhamento.md`).
 
 | Item | Liberado a partir de |
 |---|---|
@@ -124,7 +125,6 @@ correspondente abaixo diz isso.
 | App mobile nativo | Sem fase. Web responsiva + bot resolvem |
 | Multi-moeda | Sem fase. Real inteiro em centavos, e ponto |
 | Relatório customizável pelo usuário | Sem fase. Dashboard fixo até alguém reclamar |
-| **Compartilhar um cartão** entre ambientes — partes da fatura, patrimônio parcial, quem fecha a fatura | **Fase 1 concluída.** A **conta** já se compartilha (2026-09-28); o cartão continua congelado |
 
 "Sem fase" não é "nunca" — é: ninguém abre isso sem antes mover a linha aqui.
 

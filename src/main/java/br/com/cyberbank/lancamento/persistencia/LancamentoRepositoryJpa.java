@@ -85,8 +85,8 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
     }
 
     @Override
-    public List<Lancamento> listarDaFatura(Long faturaId, Long ambienteId) {
-        return jpa.findByFaturaIdAndAmbienteIdOrderByDataEventoAscIdAsc(faturaId, ambienteId)
+    public List<Lancamento> listarDaFatura(Long faturaId) {
+        return jpa.findByFaturaIdOrderByDataEventoAscIdAsc(faturaId)
                 .stream()
                 .map(LancamentoRepositoryJpa::paraDominio)
                 .toList();
@@ -175,27 +175,18 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
             return List.of();
         }
 
-        Map<Long, Long> pagoPorFatura = new HashMap<>();
-        Map<Long, Long> agendadoPorFatura = new HashMap<>();
-        for (Object[] linha : jpa.somarPagamentosPorFatura(faturaIds, Situacao.REALIZADO,
-                Situacao.PREVISTO)) {
-            pagoPorFatura.put((Long) linha[0], (Long) linha[1]);
-            agendadoPorFatura.put((Long) linha[0], (Long) linha[2]);
-        }
-
         Map<Long, TotaisDeFatura> porFatura = new HashMap<>();
-        for (Object[] linha : jpa.somarPorFatura(faturaIds, Sentido.ENTRADA,
-                Situacao.PROVISIONADO)) {
-            Long faturaId = (Long) linha[0];
-            porFatura.put(faturaId, new TotaisDeFatura(faturaId, (Long) linha[1],
-                    pagoPorFatura.getOrDefault(faturaId, 0L), (Long) linha[2],
-                    agendadoPorFatura.getOrDefault(faturaId, 0L), ((Long) linha[3]) > 0));
+        for (Object[] linha : jpa.totaisDasFaturas(faturaIds.toArray(Long[]::new))) {
+            Long faturaId = ((Number) linha[0]).longValue();
+            porFatura.put(faturaId, new TotaisDeFatura(faturaId,
+                    ((Number) linha[1]).longValue(), ((Number) linha[2]).longValue(),
+                    ((Number) linha[3]).longValue(), ((Number) linha[4]).longValue(),
+                    ((Number) linha[5]).longValue() > 0));
         }
 
         return faturaIds.stream()
-                .map(faturaId -> porFatura.getOrDefault(faturaId, new TotaisDeFatura(faturaId, 0,
-                        pagoPorFatura.getOrDefault(faturaId, 0L), 0,
-                        agendadoPorFatura.getOrDefault(faturaId, 0L), false)))
+                .map(faturaId -> porFatura.getOrDefault(faturaId,
+                        new TotaisDeFatura(faturaId, 0, 0, 0, 0, false)))
                 .toList();
     }
 
@@ -218,6 +209,37 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
                 .stream()
                 .map(linha -> new SaldoDeConta((Long) linha[0], ((Number) linha[1]).longValue()))
                 .toList();
+    }
+
+    @Override
+    public List<SaldoDeConta> saldoRealizadoDoAmbienteNasContas(Long ambienteId,
+            Collection<Long> contas, LocalDate ate) {
+        if (contas.isEmpty()) {
+            return List.of();
+        }
+        return jpa.somarRealizadoDoAmbientePorConta(ambienteId, contas, ate, Sentido.ENTRADA,
+                        Situacao.PREVISTO)
+                .stream()
+                .map(linha -> new SaldoDeConta((Long) linha[0], ((Number) linha[1]).longValue()))
+                .toList();
+    }
+
+    @Override
+    public List<SaldoDeConta> previstoDoAmbienteNasContas(Long ambienteId,
+            Collection<Long> contas, JanelaDoPrevisto janela) {
+        if (janela.vazia() || contas.isEmpty()) {
+            return List.of();
+        }
+        return jpa.somarPrevistoDoAmbientePorConta(ambienteId, contas, janela.de(), janela.ate(),
+                        Sentido.ENTRADA, Situacao.PREVISTO)
+                .stream()
+                .map(linha -> new SaldoDeConta((Long) linha[0], ((Number) linha[1]).longValue()))
+                .toList();
+    }
+
+    @Override
+    public long saldoDoContratoDeCartao(Long contaId, LocalDate ate) {
+        return jpa.saldoDoContratoDeCartao(contaId, ate);
     }
 
     @Override
@@ -285,8 +307,7 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
 
     @Override
     public int liquidarProvisionadosDaFatura(Long faturaId) {
-        return jpa.liquidarProvisionadosDaFatura(faturaId, Situacao.PROVISIONADO,
-                Situacao.REALIZADO);
+        return jpa.liquidarProvisionadosDaFatura(faturaId);
     }
 
     private static LancamentoEntity paraEntidade(Lancamento l) {

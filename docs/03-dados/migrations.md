@@ -65,6 +65,18 @@ Os passos 1 e 5 são migrations diferentes, e entre elas o sistema roda com os d
 nova em tabela com dados** é `NULL` permitido **ou** default explícito — `NOT NULL` sem default
 numa tabela populada falha na hora, e falha no Pi, em produção, no meio de um deploy.
 
+## Preencher dado em tabela com RLS forçado
+
+**A migration roda como o papel dono, e o `FORCE ROW LEVEL SECURITY` o sujeita às políticas.**
+Sem `app.usuario_id` nem `app.ambiente_id`, nenhuma política devolve linha — e um `UPDATE` de
+preenchimento **afeta zero linhas sem erro nenhum**. Foi o que a `V018` fez com
+`vinculo.emprestado_por` até ser aplicada numa cópia da base real: em base limpa a tabela estava
+vazia, e o teste não tinha o que pegar.
+
+O preenchimento vai entre `ALTER TABLE ... NO FORCE ROW LEVEL SECURITY` e `FORCE` de novo, na
+mesma migration. É a única janela em que o dono enxerga a tabela inteira, e ela não sai da
+transação da migration.
+
 ## Dado de referência
 
 Entra **por migration**, nunca por script solto.
