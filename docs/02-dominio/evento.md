@@ -159,6 +159,10 @@ A conta de pagar dois lados não é dois eventos.
 - **Abrir conta com meios escolhidos no mesmo formulário grava `CONTA_CRIADA` mais um
   `MEIO_CRIADO` por meio.** Aqui são fatos separados de propósito: cada meio tem alvo próprio,
   vira link próprio, e some sozinho quando alguém o exclui.
+- **Salvar um lote da importação grava um `LANCAMENTO_CRIADO` por lançamento**, e não um
+  evento para o lote. Cada linha salva é um lançamento que se corrige e se exclui sozinho, e
+  precisa de link próprio no Diário — o mesmo critério do `MEIO_CRIADO` por meio. Sem tipo
+  novo (`docs/02-dominio/importacao-conciliacao.md`).
 - **As categorias de sistema que nascem com o ambiente não geram evento.** Sete operações ×
   dois sentidos encheriam o Diário do primeiro dia com quatorze linhas que ninguém pediu, e
   nenhuma delas responde a uma pergunta que alguém vá fazer.
@@ -181,7 +185,8 @@ por onde a invariante *"passo de ciclo que não fez nada não grava evento"* se 
 
 Esta seção existe para o Diário não virar um log de aplicação.
 
-- **Leitura não é evento.** Abrir uma tela, filtrar, exportar. O Diário responde *"o que
+- **Leitura não é evento.** Abrir uma tela, filtrar, exportar, ler um arquivo para importar —
+  inclusive quando a leitura é recusada. O Diário responde *"o que
   mudou"*, e olhar não muda nada.
 - **Login e sessão não são evento de domínio.** São segurança, e o dono é
   `docs/01-arquitetura/seguranca.md`.

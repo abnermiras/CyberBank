@@ -69,14 +69,13 @@ novo, ela volta"*.
 | Nada enviado | Convite para escolher o tipo e a conta e subir o boleto |
 | Leitura recusada | O motivo, em uma frase. Nenhum grid; nada foi lançado |
 | Boleto com todas as linhas já lançadas | "Todas as linhas deste boleto já foram lançadas" |
-| Grid vazio depois de salvar | "Tudo resolvido", e a volta para um novo envio |
+| Grid vazio depois de salvar | "Tudo resolvido", e dois caminhos: novo envio ou o Extrato |
 | Sair com linhas no grid | Aviso: o que foi salvo está salvo; as linhas restantes voltam se o boleto for enviado de novo |
 
-## Decisões em aberto
+## Onde a tela vive
 
-| Pergunta | Depende de |
-|---|---|
-| Onde a tela entra na navegação: item próprio, ou ação a partir do Extrato | `06-interface/navegacao.md` |
+Rota própria, sem item no rail. A porta é o botão **Importar** no Extrato
+(`docs/06-interface/navegacao.md`).
 
 ## Fronteiras com outros docs
 
