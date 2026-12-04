@@ -2,7 +2,7 @@
 id: 02-dominio/importacao-conciliacao
 titulo: Importacao e conciliacao
 dono: como fontes externas viram lancamentos sem duplicar
-ler-junto: [05-integracoes/boleto-condominio, 05-integracoes/ofx, 02-dominio/lancamento, 06-interface/importacao]
+ler-junto: [05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx, 02-dominio/lancamento, 06-interface/importacao]
 status: rascunho
 ---
 
@@ -14,14 +14,15 @@ e salva**. É diferente de **capturar** (notificação, voz), que não passa por
 (`docs/00-produto/glossario.md`).
 
 **O boleto existe de ponta a ponta**: leitura, origem e salvar (pacote `importacao`, `V019`,
-`docs/04-api/endpoints-importacoes.md`) e a tela (`docs/06-interface/importacao.md`). O OFX não
-começou.
+`docs/04-api/endpoints-importacoes.md`) e a tela (`docs/06-interface/importacao.md`). O
+holerite está em construção; o OFX não começou.
 
 ## Fontes
 
 | Fonte | Formato | O que vira lançamento | Doc da borda | Estado |
 |---|---|---|---|---|
-| Boleto de condomínio | PDF digital (texto selecionável) | cada linha da **composição da cobrança** que o usuário escolher | `05-integracoes/boleto-condominio` | **primeira a construir** |
+| Boleto de condomínio | PDF digital (texto selecionável) | cada linha da **composição da cobrança** que o usuário escolher | `05-integracoes/boleto-condominio` | construída |
+| Holerite | PDF digital (texto selecionável) | cada linha do **quadro de vencimentos e descontos** que o usuário escolher | `05-integracoes/holerite` | em construção |
 | Extrato do banco | OFX | cada transação, **menos** o pagamento de boleto já lançado | `05-integracoes/ofx` | stub — depois do boleto |
 
 ## O que existe, e o que não existe
@@ -60,6 +61,9 @@ Lembrar o ignorado exigiria guardar estado de importação, e reler é raro.
 | **Lido** | Documento do tipo escolhido, layout reconhecido, toda linha lida inteira e a soma das linhas igual ao valor do documento | Os itens ainda sem origem naquele ambiente |
 | **Recusado** | Qualquer outra coisa: arquivo inválido, tipo errado, layout desconhecido, linha incompleta, soma que não bate | O motivo. **Nenhum item, nada lançado** |
 
+O "valor do documento" é de cada fonte: no boleto, o da linha digitável; no holerite, a soma dos
+totais de vencimentos e descontos (`05-integracoes/holerite`).
+
 Não existe leitura parcial nem "lido com diferença". *(Grid incompleto vira lançamento que
 parece certo. A conferência da soma é o que torna seguro confiar numa extração frágil.)*
 
@@ -75,11 +79,11 @@ lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
 | `ambiente` | o ambiente ativo de quem salvou | regra comum (`lancamento.md`) |
 | `autor` | quem clicou em salvar | regra comum |
 | `conta` | a escolhida antes do envio | usuário |
-| `meioDePagamento` | o meio **`BOLETO`** daquela conta | `docs/02-dominio/meio-de-pagamento.md` |
-| `sentido` | `SAIDA`; item de valor **negativo** vira `ENTRADA` | fonte |
+| `meioDePagamento` | boleto: o meio **`BOLETO`** daquela conta. Holerite: o escolhido **no lote**, entre os meios ativos da conta | fonte ou usuário |
+| `sentido` | boleto: `SAIDA`, e item de valor **negativo** vira `ENTRADA`. Holerite: o escolhido **no lote** | fonte ou usuário |
 | `valor` | o do item, em centavos, sem sinal | fonte — **não editável** |
 | `descricao` | o texto do grid, **editável**; por padrão, o lido no documento | usuário |
-| `dataEvento` | a data proposta do item: no boleto, o **vencimento** | fonte |
+| `dataEvento` | a data proposta do item: no boleto, o **vencimento**; no holerite, a **data de pagamento** | fonte |
 | `dataEfeito` e `situacao` | pela regra do meio. Boleto: vencimento futuro → `PREVISTO`; vencimento passado → `REALIZADO` na data do vencimento | `meio-de-pagamento.md` |
 | `categoria` | a escolhida no salvar, **obrigatória** nesta tela; a subcategoria segue `docs/02-dominio/categoria.md` | usuário |
 
@@ -90,10 +94,16 @@ A categoria do lote tem de servir ao sentido de **cada** item. Um lote que mistu
 positiva e negativa é recusado pela categoria, e a tela lança os dois sentidos em lotes
 separados.
 
+**No holerite o documento não diz o sentido.** Vencimento e desconto chegam iguais, como
+descrição e valor positivo, e o usuário escolhe sentido, categoria e meio para o lote. O salário
+entra bruto e cada desconto sai da mesma conta (`meio-de-pagamento.md`), mas quem aplica a regra
+é o usuário: o sistema não sugere. O meio tem de mover conta `CORRENTE`.
+
 Como o servidor não guarda a leitura, o salvar recebe de volta da tela a linha, a descrição e o
 valor de cada item. O servidor confia nesses dados: o que eles deixam fazer é só o que o
 lançamento manual já deixa, e a origem continua impedindo a mesma linha duas vezes. A
-`dataEvento` é a exceção: o servidor a tira da própria linha digitável.
+`dataEvento` é a exceção: o servidor a tira da própria identidade do documento — a linha
+digitável do boleto, a data de pagamento dentro da identidade do holerite.
 
 **De quem é o boleto não importa.** O lançamento é do ambiente e do usuário que salvaram — dá
 para pagar o boleto de outra pessoa. A leitura não confere pagador nem CPF.
@@ -112,7 +122,8 @@ lançamento (`meio-de-pagamento.md`).
 | **Identidade do documento + posição da linha** | por ambiente | A linha com origem não volta ao grid, e o banco recusa um segundo lançamento com a mesma origem |
 
 A identidade do documento é de cada fonte — no boleto, a linha digitável
-(`05-integracoes/boleto-condominio`). A **descrição não entra** na chave: editá-la não fura a
+(`05-integracoes/boleto-condominio`); no holerite, datas e totais, sem empregador
+(`05-integracoes/holerite`). A **descrição não entra** na chave: editá-la não fura a
 proteção. Documento com todas as linhas lançadas abre com o grid vazio.
 
 | O que acontece ao lançamento | A origem |
@@ -130,8 +141,8 @@ Numa **tabela própria do pacote de importação**, e não em coluna do lançame
 | Coluna | Regra |
 |---|---|
 | `ambiente` | O do lançamento. RLS como todo dado (`ADR-0002`) |
-| `fonte` | O tipo do documento: `BOLETO_CONDOMINIO_NEON` hoje, a fonte do OFX depois |
-| `documento` | A identidade do documento na fonte. No boleto, a linha digitável só com dígitos |
+| `fonte` | O tipo do documento: `BOLETO_CONDOMINIO_NEON` ou `HOLERITE`; a fonte do OFX depois |
+| `documento` | A identidade do documento na fonte, só dígitos. No boleto, a linha digitável |
 | `linha` | A posição da linha no documento |
 | `lancamentoId` | O lançamento que nasceu dela. Chave estrangeira com `ON DELETE CASCADE` |
 
@@ -171,19 +182,15 @@ Como não há importação guardada, o casamento parte da origem: os lançamento
 
 ## O que ainda não existe
 
-Tudo. Não há tabela, migration, pacote, endpoint nem tela. Ao construir:
-
-- a origem → `docs/08-fluxos/nova-migration.md`, e entra no catálogo;
-- endpoints (ler o arquivo; salvar o lote) → `docs/08-fluxos/novo-endpoint.md`, num
-  `04-api/endpoints-importacoes.md`;
-- a leitura do PDF exige **dependência nova**, e com ela um **ADR** antes do código (regra 3 do
-  `CLAUDE.md`) — ver `05-integracoes/boleto-condominio.md`.
+O OFX e a conciliação com o boleto. O holerite é construído em três fatias: leitor, banco e
+API, tela (`05-integracoes/holerite`, *Pronto quando*).
 
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
 | Como o PDF do boleto é lido, e por que não é guardado | `05-integracoes/boleto-condominio` |
+| Como o PDF do holerite é lido | `05-integracoes/holerite` |
 | Como o OFX é lido | `05-integracoes/ofx` |
 | A tela do tipo, da conta, do envio e do grid | `06-interface/importacao` |
 | Campos e invariantes do lançamento | `02-dominio/lancamento` |

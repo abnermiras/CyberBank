@@ -2,7 +2,7 @@
 id: 04-api/endpoints-importacoes
 titulo: Endpoints de importacoes
 dono: contrato dos endpoints de leitura de documento e de lancamento dos itens lidos
-ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 04-api/convencoes]
+ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite, 04-api/convencoes]
 status: ativo
 ---
 
@@ -120,10 +120,82 @@ ambiente. A chave de origem continua impedindo a mesma linha duas vezes.
 | `LINHA_JA_LANCADA` (409) | Alguma das linhas já tem origem neste ambiente. **Nada do lote entra** |
 | `MEIO_INATIVO`, `CONTA_INATIVA`, `CATEGORIA_NAO_ESCOLHIVEL`, `CATEGORIA_DE_OUTRO_SENTIDO` | Os do lançamento (`docs/04-api/endpoints-lancamentos.md`) |
 
+## Holerite
+
+O holerite tem endpoints próprios, sob `.../importacoes/holerites`, e não passa pelos do boleto
+(`docs/05-integracoes/holerite.md`). Os dois passos são os mesmos: ler devolve os itens, lançar
+cria os lançamentos com origem, e o servidor não guarda nada entre eles.
+
+### `POST /api/v1/ambientes/{ambienteId}/importacoes/holerites/leituras`
+
+`multipart/form-data`, com uma parte só: `arquivo`, o PDF, até **2 MB**.
+
+```
+200 OK
+{ "documento": "20270331202703000000500000000000275000",
+  "referencia": "03/2027",
+  "dataPagamento": "2027-03-31",
+  "totalVencimentos": 500000,
+  "totalDescontos": 275000,
+  "liquido": 225000,
+  "valorJaLancado": 200000,
+  "itens": [
+    { "linha": 1, "descricao": "Salário Base", "valor": 500000 },
+    { "linha": 3, "descricao": "IR Retido", "valor": 30000 },
+    { "linha": 4, "descricao": "INSS", "valor": 45000 }
+  ] }
+```
+
+*(Exemplo fictício: a linha 2 já foi lançada neste ambiente.)*
+
+| Campo | Nota |
+|---|---|
+| `documento` | A identidade do holerite: datas e totais, só dígitos. A tela a devolve no lançar |
+| `dataPagamento` | É a `dataEvento` de todo lançamento que sair deste holerite |
+| `totalVencimentos`, `totalDescontos`, `liquido` | Os da linha `TOTAIS`, já conferidos. Só para a tela comparar |
+| `valorJaLancado` | A soma das linhas que já têm origem neste ambiente |
+| `itens[].valor` | Em centavos, **sempre positivo**. O documento não diz se é entrada ou saída |
+
+**Erros:** `ARQUIVO_INVALIDO`, `PDF_ILEGIVEL`, `DOCUMENTO_DE_OUTRO_TIPO` (não é o layout do
+holerite) e `COMPOSICAO_NAO_CONFERE`, com o mesmo significado da leitura do boleto.
+
+### `POST /api/v1/ambientes/{ambienteId}/importacoes/holerites/lancamentos`
+
+Lança os itens marcados com o **sentido, a categoria e o meio do lote**: um lançamento por item,
+numa transação só.
+
+```
+POST /api/v1/ambientes/1/importacoes/holerites/lancamentos
+{ "documento": "20270331202703000000500000000000275000",
+  "sentido": "SAIDA",
+  "meioId": 7,
+  "categoriaId": 12,
+  "itens": [
+    { "linha": 3, "descricao": "IR Retido", "valor": 30000 },
+    { "linha": 4, "descricao": "INSS", "valor": 45000 }
+  ] }
+
+201 Created
+```
+
+A resposta tem o formato da do boleto. A `dataEvento` não vem na requisição: sai da data de
+pagamento dentro do `documento`.
+
+**Erros:**
+
+| Código | Quando |
+|---|---|
+| `VALIDACAO` (422) | Todos de uma vez: `documento` (fora do formato), `sentido`, `meioId`, `categoriaId`, `itens` vazio, e por item `linha`, `descricao`, `valor` (zero ou negativo) |
+| `CORPO_INVALIDO` (400) | `sentido` fora de `ENTRADA`/`SAIDA` |
+| `NAO_ENCONTRADO` (404) | O meio não existe ou não é acessível |
+| `MEIO_FORA_DA_CONTA_CORRENTE` (409) | O meio não move conta `CORRENTE` |
+| `LINHA_JA_LANCADA` (409) | Alguma das linhas já tem origem neste ambiente. **Nada do lote entra** |
+| `MEIO_INATIVO`, `CONTA_INATIVA`, `CATEGORIA_NAO_ESCOLHIVEL`, `CATEGORIA_DE_OUTRO_SENTIDO` | Os do lançamento |
+
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
 | Item, origem e o que impede duplicar | `02-dominio/importacao-conciliacao` |
-| Como o PDF é lido e o que vai para o log | `05-integracoes/boleto-condominio` |
+| Como o PDF é lido e o que vai para o log | `05-integracoes/boleto-condominio`, `05-integracoes/holerite` |
 | O lançamento que nasce de cada item | `04-api/endpoints-lancamentos` |

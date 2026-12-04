@@ -1,6 +1,6 @@
 const Importacao = {
   TAMANHO_MAXIMO: 2 * 1024 * 1024,
-  TIPOS: { BOLETO_CONDOMINIO_NEON: 'Boleto Condomínio - Neon' },
+  TIPOS: { BOLETO_CONDOMINIO_NEON: 'Boleto Condomínio - Neon', HOLERITE: 'Holerite' },
 
   contas: [],
   meios: [],
@@ -24,6 +24,7 @@ const Importacao = {
     Importacao.tipo = '';
     Importacao.meioId = '';
     Importacao.recomecar();
+    ImportacaoHolerite.zerar();
 
     const soLeitura = Contexto.ambiente.papel === 'LEITOR';
     document.getElementById('impSoLeitura').classList.toggle('hidden', !soLeitura);
@@ -70,11 +71,19 @@ const Importacao = {
 
   desenharEtapas() {
     const comDocumento = Importacao.leitura !== null;
-    const travado = comDocumento || Importacao.ocupado;
+    const travado = comDocumento || Importacao.ocupado || ImportacaoHolerite.travado();
 
     const tipo = document.getElementById('impTipo');
     tipo.value = Importacao.tipo;
     tipo.disabled = travado;
+
+    if (Importacao.tipo === 'HOLERITE') {
+      document.getElementById('impCampoConta').classList.add('hidden');
+      document.getElementById('impEnvio').classList.add('hidden');
+      ImportacaoHolerite.desenharEtapas();
+      return;
+    }
+    ImportacaoHolerite.esconder();
 
     const boletos = Importacao.contasComBoleto();
     if (!boletos.some((m) => String(m.id) === Importacao.meioId)) Importacao.meioId = '';

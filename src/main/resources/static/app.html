@@ -263,6 +263,7 @@
             <select id="impTipo">
               <option value="">— escolha o tipo —</option>
               <option value="BOLETO_CONDOMINIO_NEON">Boleto Condomínio - Neon</option>
+              <option value="HOLERITE">Holerite</option>
             </select>
           </div>
           <div class="field hidden" id="impCampoConta">
@@ -270,6 +271,13 @@
             <select id="impConta"></select>
             <p class="dica hidden mt10" id="impSemConta">Nenhuma conta tem o meio <b>Boleto</b>
               ativo. Abra uma conta ou acrescente o meio em
+              <a href="#/cadastro">Cadastro → Contas e meios</a>.</p>
+          </div>
+          <div class="field hidden" id="holCampoConta">
+            <label for="holConta">2 · Conta que recebe o salário</label>
+            <select id="holConta"></select>
+            <p class="dica hidden mt10" id="holSemConta">Nenhuma conta corrente ativa tem meio
+              ativo. Abra uma conta ou acrescente um meio em
               <a href="#/cadastro">Cadastro → Contas e meios</a>.</p>
           </div>
         </div>
@@ -280,9 +288,15 @@
           <span class="tele" id="impEnvioDica">ESCOLHA O TIPO E A CONTA ANTES</span>
         </label>
 
+        <label class="imp-envio hidden" id="holEnvio" aria-disabled="true">
+          <input id="holArquivo" type="file" accept="application/pdf,.pdf">
+          <span class="imp-envio-titulo" id="holEnvioTitulo">3 · Solte o PDF aqui, ou clique para escolher</span>
+          <span class="tele" id="holEnvioDica">ESCOLHA A CONTA ANTES</span>
+        </label>
+
         <p class="rodape-regra">O arquivo é <b>lido e descartado</b>: não fica no banco, nem em
-          disco, nem no log. O boleto traz CPF, endereço e a senha do portal da administradora,
-          e guardar o arquivo seria guardar tudo isso.</p>
+          disco, nem no log. O boleto traz CPF, endereço e a senha do portal da administradora; o
+          holerite, salário, matrícula e conta. Guardar o arquivo seria guardar tudo isso.</p>
       </section>
 
       <section class="panel hidden" id="impLeitura">
@@ -300,6 +314,24 @@
           vencimento, na conta escolhida. Linha negativa é crédito e entra como <b>entrada</b>.
           Se você sair agora, o que foi salvo está salvo; as linhas que sobraram voltam quando
           este boleto for enviado de novo.</p>
+      </section>
+
+      <section class="panel hidden" id="holLeitura">
+        <div class="panel-head">
+          <h3>Holerite</h3>
+          <button class="btn sm ghost" type="button" id="holOutro">Enviar outro</button>
+        </div>
+        <div class="tele" id="holResumo"></div>
+
+        <div id="holGrid" class="mt18"></div>
+        <div id="holRodape"></div>
+        <div id="holBarra"></div>
+
+        <p class="rodape-regra">O holerite não diz o que é entrada e o que é desconto: <b>você
+          escolhe</b>, junto com a categoria e o meio, para as linhas marcadas. Cada uma vira
+          <b>um lançamento</b>, com a data de pagamento, na conta escolhida. O salário entra bruto
+          e cada desconto sai da mesma conta. Se você sair agora, o que foi salvo está salvo; as
+          linhas que sobraram voltam quando este holerite for enviado de novo.</p>
       </section>
     </section>
 
@@ -842,6 +874,7 @@
 <script src="assets/js/telas/detalhe.js"></script>
 <script src="assets/js/telas/perfil.js"></script>
 <script src="assets/js/telas/importacao.js"></script>
+<script src="assets/js/telas/importacao-holerite.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

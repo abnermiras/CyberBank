@@ -269,7 +269,7 @@ O `TO` sai de `current_user` num bloco `DO`, porque o nome do papel vem do ambie
 assume, numa consulta que devolve dois números.** Da função para fora, a rotina abre uma
 transação por ambiente com o contexto do dono, e o RLS vale como numa requisição.
 
-## `origem_de_importacao` — família do ambiente (`V019`)
+## `origem_de_importacao` — família do ambiente (`V019`, `V020`)
 
 O registro de que um lançamento nasceu de uma linha de um documento importado
 (`docs/02-dominio/importacao-conciliacao.md`). **Não guarda valor, descrição nem nada do arquivo**.
@@ -278,8 +278,8 @@ O registro de que um lançamento nasceu de uma linha de um documento importado
 |---|---|---|---|---|
 | `id` | `bigint` identity | não | — | PK |
 | `ambiente_id` | `bigint` | não | — | FK → `ambiente`, `ON DELETE CASCADE`. O ambiente do lançamento |
-| `fonte` | `varchar(40)` | não | — | O tipo do documento: `BOLETO_CONDOMINIO_NEON` |
-| `documento` | `varchar(64)` | não | — | A identidade do documento na fonte. No boleto, a linha digitável só com dígitos |
+| `fonte` | `varchar(40)` | não | — | O tipo do documento: `BOLETO_CONDOMINIO_NEON` ou `HOLERITE` (`V020`) |
+| `documento` | `varchar(64)` | não | — | A identidade do documento na fonte, só dígitos. No boleto, a linha digitável; no holerite, datas e totais |
 | `linha` | `smallint` | não | — | A posição da linha no documento, a partir de 1 |
 | `lancamento_id` | `bigint` | não | — | FK → `lancamento`, **`ON DELETE CASCADE`** |
 | `criado_em` | `timestamptz` | não | `now()` | |

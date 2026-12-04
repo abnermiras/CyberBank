@@ -43,6 +43,8 @@ public class DocumentoGatewayPdfBox implements DocumentoGateway {
             linhas = textoDePdf.linhas(arquivo);
             return switch (tipo) {
                 case BOLETO_CONDOMINIO_NEON -> ComposicaoNeon.ler(linhas, diaLocal.hoje());
+                case HOLERITE -> throw new RegraDeDominioException(
+                        CodigoDeErro.DOCUMENTO_DE_OUTRO_TIPO);
             };
         } catch (RegraDeDominioException recusa) {
             ComposicaoNeon.nossoNumeroEm(linhas).ifPresentOrElse(
@@ -52,7 +54,7 @@ public class DocumentoGatewayPdfBox implements DocumentoGateway {
         }
     }
 
-    private static boolean pareceUmPdfAceitavel(byte[] arquivo) {
+    static boolean pareceUmPdfAceitavel(byte[] arquivo) {
         return arquivo != null
                 && arquivo.length >= ASSINATURA_DE_PDF.length
                 && arquivo.length <= TAMANHO_MAXIMO
