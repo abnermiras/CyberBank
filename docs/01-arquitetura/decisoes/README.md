@@ -59,4 +59,6 @@ nome de variável, ou coisa que cabe no doc do módulo.
 
 | 0016 | [O agregado do contrato de cartão atravessa por função, a linha não](ADR-0016-agregado-do-contrato-atravessa-por-funcao.md) | aceita · exceção estreita na 0013 | 2026-10-04 |
 
+| 0017 | [O texto do PDF se extrai com Apache PDFBox, só em memória](ADR-0017-pdfbox-para-ler-pdf.md) | aceita | 2026-12-04 |
+
 _(adicione uma linha por ADR)_
