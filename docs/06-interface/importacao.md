@@ -2,26 +2,27 @@
 id: 06-interface/importacao
 titulo: Importação
 dono: a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento
-ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio]
+ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite]
 status: ativo
 ---
 
 # Importação
 
-A tela em que o usuário **sobe um arquivo** (por enquanto, boleto de condomínio) e transforma
+A tela em que o usuário **sobe um arquivo** (boleto de condomínio ou holerite) e transforma
 as linhas lidas em lançamentos, **um lote de cada vez**, até não sobrar nada.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
 tela.
 
 **Existe**, na rota `#/importacao` (`static/assets/js/telas/importacao.js`), sobre os endpoints
-de `docs/04-api/endpoints-importacoes.md`.
+de `docs/04-api/endpoints-importacoes.md`. O holerite tem módulo próprio
+(`importacao-holerite.js`) — ver *O holerite*. Daqui para baixo, até lá, a tela é a do boleto.
 
 ## As quatro etapas, nesta ordem
 
 | Etapa | O que mostra | Regra |
 |---|---|---|
-| **1. Tipo** | Combo dos tipos de documento | Hoje, só **Boleto Condomínio - Neon** |
+| **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon** ou **Holerite** |
 | **2. Conta** | Combo das contas em que o usuário pode lançar **e que têm meio `BOLETO` ativo** | Só aparece depois do tipo. Vazio → diz por quê e aponta onde se cria o meio na conta. Com **uma conta só**, ela já vem escolhida |
 | **3. Envio** | Área de soltar arquivo e botão de escolher | **Um PDF.** Só habilita com tipo e conta escolhidos. Escolher o arquivo já envia: não há botão de ler. Arquivo vazio ou acima de 2 MB é recusado antes de sair do navegador |
 | **4. Grid** | Os itens lidos que ainda não viraram lançamento | Marcar, categorizar, salvar ou ignorar |
@@ -86,6 +87,40 @@ novo, ela volta"*.
 | Sair com linhas no grid | Aviso: o que foi salvo está salvo; as linhas restantes voltam se o boleto for enviado de novo. A frase fica fixa no rodapé do grid, e fechar ou recarregar a aba pede confirmação ao navegador. Trocar de tela dentro do app não pergunta: a rota não tem como ser segurada, e a frase já disse o que acontece |
 | Papel só leitura | O botão Importar não aparece no Extrato; a rota aberta direto diz que importar lança, e por isso não está disponível |
 
+## O holerite
+
+Escolher **Holerite** no tipo troca as etapas 2 a 4 pelas do holerite; o tipo, o aviso e a regra
+do arquivo descartado são os mesmos. Ele não reaproveita o grid do boleto, porque o documento
+não diz o sentido de nenhuma linha.
+
+| Etapa | Regra |
+|---|---|
+| **2. Conta** | Contas `CORRENTE` ativas com **algum meio ativo**. Vazio → diz por quê e aponta o Cadastro. Com uma só, já vem escolhida |
+| **3. Envio** | Igual ao do boleto: um PDF, escolher já envia, vazio ou acima de 2 MB recusado no navegador |
+| **4. Grid** | Descrição editável, data de pagamento e valor **sem sinal**. Nenhuma linha vem com sentido sugerido |
+
+Acima do grid: a conta, a referência, a data de pagamento e os três totais do holerite
+(vencimentos, descontos, líquido), para o usuário conferir o que lança.
+
+**A barra do lote tem três campos**, nesta ordem:
+
+| Campo | Regra |
+|---|---|
+| Sentido | Entrada ou saída, **sem padrão**. Sem ele, a categoria fica desabilitada e a dica diz que o holerite não informa |
+| Categoria | A mesma lista com `optgroup` do boleto, filtrada pelo sentido escolhido |
+| Meio | Os meios ativos da conta. Com um só, vem escolhido; na **saída**, vem **Desconto em folha** se a conta tiver. Na entrada não há sugestão |
+
+**Salvar (n)** exige linha marcada, os três campos e descrição em toda marcada. Salvo, as linhas
+saem do grid e os três campos voltam vazios: o próximo lote costuma ser de outro sentido.
+
+O rodapé é o do boleto, com **Total das linhas** (vencimentos + descontos) no lugar do total do
+documento. Debaixo do **Lançado**, depois do primeiro salvar, a tela mostra quanto entrou e quanto
+saiu nesta tela — o que já estava lançado antes do envio não tem sentido conhecido, e fica só no
+número.
+
+Estados vazios, recusa, ignorar, sair com linhas no grid e papel só leitura: como no boleto,
+com "holerite" no texto. As mensagens de recusa que falam do documento têm versão do holerite.
+
 ## Onde a tela vive
 
 Rota própria, sem item no rail. A porta é o botão **Importar** no Extrato
@@ -96,6 +131,6 @@ Rota própria, sem item no rail. A porta é o botão **Importar** no Extrato
 | Pergunta | Doc dono |
 |---|---|
 | Item, regra do salvar, origem, o que impede duplicar | `02-dominio/importacao-conciliacao` |
-| Como o PDF é lido e por que não é guardado | `05-integracoes/boleto-condominio` |
+| Como o PDF é lido e por que não é guardado | `05-integracoes/boleto-condominio`, `05-integracoes/holerite` |
 | A linguagem visual | `06-interface/direcao-visual` |
 | Onde a tela vive na navegação | `06-interface/navegacao` |

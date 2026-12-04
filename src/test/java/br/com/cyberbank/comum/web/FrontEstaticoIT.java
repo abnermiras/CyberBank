@@ -27,6 +27,7 @@ class FrontEstaticoIT {
             "/assets/js/telas/detalhe.js",
             "/assets/js/telas/series.js",
             "/assets/js/telas/importacao.js",
+            "/assets/js/telas/importacao-holerite.js",
             "/assets/js/lancar.js",
             "/assets/css/app.css");
 

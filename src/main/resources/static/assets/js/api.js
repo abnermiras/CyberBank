@@ -73,6 +73,7 @@ const API = {
     COMPOSICAO_NAO_CONFERE:
       'A soma das linhas deste boleto não fecha com o valor dele. Nada foi lido, e nada foi lançado.',
     MEIO_NAO_E_BOLETO: 'Esta conta não tem o meio Boleto. Escolha outra.',
+    MEIO_FORA_DA_CONTA_CORRENTE: 'Este meio não é de conta corrente. Escolha outro.',
     LINHA_JA_LANCADA:
       'Alguma das linhas marcadas já foi lançada, talvez em outra aba. Nada deste lote entrou: envie o boleto de novo para ver o que falta.',
     CATEGORIA_DE_OUTRO_SENTIDO: 'Esta categoria é do outro sentido.',
@@ -285,6 +286,15 @@ const API = {
 
   lancarItensImportados: (ambienteId, corpo) =>
     API.post(API.doAmbiente(ambienteId, '/importacoes/lancamentos'), corpo),
+
+  lerHolerite(ambienteId, arquivo) {
+    const formulario = new FormData();
+    formulario.append('arquivo', arquivo);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/holerites/leituras'), formulario);
+  },
+
+  lancarItensDeHolerite: (ambienteId, corpo) =>
+    API.post(API.doAmbiente(ambienteId, '/importacoes/holerites/lancamentos'), corpo),
 
   diario: (ambienteId, dia) => API.get(API.doAmbiente(ambienteId, `/eventos?dia=${dia}`)),
 

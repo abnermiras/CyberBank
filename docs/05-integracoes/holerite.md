@@ -14,9 +14,9 @@ vencimentos e descontos em memória e devolve um **item** por linha: **descriç�
 nada mais. **Quem decide o que cada linha é** — entrada ou saída, categoria e meio — **é o
 usuário.** O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
-**O leitor e os endpoints existem** (`QuadroDeHolerite`, pacote `importacao`, `V020`,
-`docs/04-api/endpoints-importacoes.md`, seção *Holerite*); o leitor leu os 14 holerites reais
-de teste. A tela ainda não.
+**O leitor, os endpoints e a tela existem** (`QuadroDeHolerite`, pacote `importacao`, `V020`,
+`docs/04-api/endpoints-importacoes.md`, `docs/06-interface/importacao.md`); o leitor leu os 14
+holerites reais de teste. Falta o teste manual pela tela.
 
 **Não é um boleto, e não reaproveita a leitura dele.** O holerite tem leitor, identidade,
 endpoints e tela próprios. Do boleto só compartilha a extração do texto (`ADR-0017`), a borda do
