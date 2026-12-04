@@ -11,7 +11,7 @@ Situação em **2026-12-04**: **o cartão de crédito se compartilha está em `m
 `compartilhar-cartao` entrou pelo PR #5 (`6925e6d`, 03/12), `main` está igual a `origin/main`, e a
 `V018` já está aplicada no banco de desenvolvimento (03/12). **Tudo está em produção.**
 
-**Última feature entregue: importar boleto de condomínio — em `main` desde 04/12 (merge
+**Feature anterior: importar boleto de condomínio — em `main` desde 04/12 (merge
 `2d8a384` da branch `importacao-boleto-codigo`).** Três fatias, um commit cada: o **leitor**
 (`1624cde`: PDFBox só em memória, linha digitável FEBRABAN, composição da Neon), **banco e API**
 (`0f6aa3b`: `V019` com a origem, `POST .../importacoes/leituras` e `.../lancamentos`, multipart
@@ -26,15 +26,16 @@ próprio teste). A tela foi dirigida no navegador contra um Postgres descartáve
 a `V019` já está no banco de desenvolvimento. Pergunta aberta: a linha em
 `05-integracoes/visao-geral.md`, que é stub. Depois: OFX.
 
-**Feature em curso (04/12): importar holerite — branch `importacao-holerite`.** Inteligência
+**Última feature entregue: importar holerite — em `main` desde 04/12 (merge `60127e9` da branch
+`importacao-holerite`, já em `origin/main`).** Inteligência
 própria, sem mexer no boleto: o leitor só tira **descrição e valor** de cada linha do quadro, e o
 usuário escolhe sentido, categoria e meio por lote; de `BASE / OUTROS` para baixo é ignorado; a
 leitura confere soma = vencimentos + descontos. Doc: `docs/05-integracoes/holerite.md` (identidade
-sem CNPJ nem matrícula). Fatias 1 (leitor, `39eb5b6`), 2 (banco e API, `73f8d2a`: `V020`, `.../importacoes/holerites/leituras` e `/lancamentos`) e 3 (tela, `importacao-holerite.js`) prontas; a tela foi dirigida no navegador contra Postgres descartável (`~/.cache/cyberbank-driver/dirigir-holerite.js`). O Abner testou com um holerite real em 04/12, e funcionou; a `V020` já está no banco de desenvolvimento. **Falta, e é do Abner:** o merge e o push. Plano em
+sem CNPJ nem matrícula). Fatias 1 (leitor, `39eb5b6`), 2 (banco e API, `73f8d2a`: `V020`, `.../importacoes/holerites/leituras` e `/lancamentos`) e 3 (tela, `importacao-holerite.js`) prontas; a tela foi dirigida no navegador contra Postgres descartável (`~/.cache/cyberbank-driver/dirigir-holerite.js`). O Abner testou com um holerite real em 04/12, e funcionou; a `V020` já está no banco de desenvolvimento. Plano em
 `~/.claude/plans/valiant-drifting-duckling-of-346dea30-4cfd-4f25-bc52-902e6c1a7e04.md`.
 
 Última sessão de trabalho: **2026-12-04**, na máquina Linux, com o Claude Code no terminal — **a
-importação do boleto de condomínio** (`V019`, `ADR-0017`).
+importação do boleto de condomínio** (`V019`, `ADR-0017`) **e a do holerite** (`V020`).
 
 Sessão anterior a ela: **2026-10-04** — o cartão de crédito se compartilha (`V018`, `ADR-0016`).
 
