@@ -30,7 +30,7 @@ a `V019` já está no banco de desenvolvimento. Pergunta aberta: a linha em
 própria, sem mexer no boleto: o leitor só tira **descrição e valor** de cada linha do quadro, e o
 usuário escolhe sentido, categoria e meio por lote; de `BASE / OUTROS` para baixo é ignorado; a
 leitura confere soma = vencimentos + descontos. Doc: `docs/05-integracoes/holerite.md` (identidade
-sem CNPJ nem matrícula). Fatias 1 (leitor, `39eb5b6`), 2 (banco e API, `73f8d2a`: `V020`, `.../importacoes/holerites/leituras` e `/lancamentos`) e 3 (tela, `importacao-holerite.js`) prontas; a tela foi dirigida no navegador contra Postgres descartável (`~/.cache/cyberbank-driver/dirigir-holerite.js`). Falta o teste do Abner com um holerite real; a `V020` entra no banco de desenvolvimento quando a aplicação subir. Plano em
+sem CNPJ nem matrícula). Fatias 1 (leitor, `39eb5b6`), 2 (banco e API, `73f8d2a`: `V020`, `.../importacoes/holerites/leituras` e `/lancamentos`) e 3 (tela, `importacao-holerite.js`) prontas; a tela foi dirigida no navegador contra Postgres descartável (`~/.cache/cyberbank-driver/dirigir-holerite.js`). O Abner testou com um holerite real em 04/12, e funcionou; a `V020` já está no banco de desenvolvimento. **Falta, e é do Abner:** o merge e o push. Plano em
 `~/.claude/plans/valiant-drifting-duckling-of-346dea30-4cfd-4f25-bc52-902e6c1a7e04.md`.
 
 Última sessão de trabalho: **2026-12-04**, na máquina Linux, com o Claude Code no terminal — **a

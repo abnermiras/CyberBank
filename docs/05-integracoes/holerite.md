@@ -16,7 +16,7 @@ usuário.** O que acontece com os itens é de `docs/02-dominio/importacao-concil
 
 **O leitor, os endpoints e a tela existem** (`QuadroDeHolerite`, pacote `importacao`, `V020`,
 `docs/04-api/endpoints-importacoes.md`, `docs/06-interface/importacao.md`); o leitor leu os 14
-holerites reais de teste. Falta o teste manual pela tela.
+holerites reais de teste, e o teste manual com um holerite real pela tela passou em 04/12.
 
 **Não é um boleto, e não reaproveita a leitura dele.** O holerite tem leitor, identidade,
 endpoints e tela próprios. Do boleto só compartilha a extração do texto (`ADR-0017`), a borda do
@@ -173,7 +173,7 @@ mensagem de exceção.
       `BASE / OUTROS`, soma que não bate, líquido que não bate, linha estranha
 - [x] A mesma linha lida duas vezes não gera dois lançamentos, com teste
 - [x] PDF malformado, sem texto e de outro tipo não derrubam nada e são recusados
-- [ ] Teste manual com um holerite real pela tela
+- [x] Teste manual com um holerite real pela tela (04/12)
 
 ## Fronteiras com outros docs
 
