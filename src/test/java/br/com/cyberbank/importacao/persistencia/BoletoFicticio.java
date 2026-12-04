@@ -3,9 +3,9 @@ package br.com.cyberbank.importacao.persistencia;
 import java.util.ArrayList;
 import java.util.List;
 
-final class BoletoFicticio {
+public final class BoletoFicticio {
 
-    static final String LINHA_DIGITAVEL =
+    public static final String LINHA_DIGITAVEL =
             "23791.23454  67890.123457  67890.123457  5  13000000058000";
 
     private List<String> descricoes = new ArrayList<>(List.of(
@@ -26,63 +26,63 @@ final class BoletoFicticio {
     private boolean comFimDoQuadro = true;
     private List<String> depoisDoQuadro = List.of();
 
-    static BoletoFicticio padrao() {
+    public static BoletoFicticio padrao() {
         return new BoletoFicticio();
     }
 
-    BoletoFicticio comLinhas(List<String> descricoes, List<String> valores, String total) {
+    public BoletoFicticio comLinhas(List<String> descricoes, List<String> valores, String total) {
         this.descricoes = new ArrayList<>(descricoes);
         this.valores = new ArrayList<>(valores);
         this.totalDoQuadro = total;
         return this;
     }
 
-    BoletoFicticio comSegundaCopia(List<String> segundaCopia) {
+    public BoletoFicticio comSegundaCopia(List<String> segundaCopia) {
         this.segundaCopia = segundaCopia;
         return this;
     }
 
-    BoletoFicticio semSegundaCopia() {
+    public BoletoFicticio semSegundaCopia() {
         this.segundaCopia = List.of();
         return this;
     }
 
-    BoletoFicticio comValorDoCabecalho(String valor) {
+    public BoletoFicticio comValorDoCabecalho(String valor) {
         this.valorDoCabecalho = valor;
         return this;
     }
 
-    BoletoFicticio comValorDoDocumento(String valor) {
+    public BoletoFicticio comValorDoDocumento(String valor) {
         this.valorDoDocumento = valor;
         return this;
     }
 
-    BoletoFicticio comLinhaDigitavel(String linha) {
+    public BoletoFicticio comLinhaDigitavel(String linha) {
         this.linhaDigitavel = linha;
         return this;
     }
 
-    BoletoFicticio semMarca() {
+    public BoletoFicticio semMarca() {
         this.comMarca = false;
         return this;
     }
 
-    BoletoFicticio semQuadro() {
+    public BoletoFicticio semQuadro() {
         this.comQuadro = false;
         return this;
     }
 
-    BoletoFicticio semFimDoQuadro() {
+    public BoletoFicticio semFimDoQuadro() {
         this.comFimDoQuadro = false;
         return this;
     }
 
-    BoletoFicticio comBlocoDepoisDoQuadro(List<String> bloco) {
+    public BoletoFicticio comBlocoDepoisDoQuadro(List<String> bloco) {
         this.depoisDoQuadro = bloco;
         return this;
     }
 
-    List<String> linhas() {
+    public List<String> linhas() {
         List<String> linhas = new ArrayList<>();
         linhas.add("COND. FICTICIO Recibo do Pagador Beneficiário");
         linhas.add("12 2025 " + valorDoCabecalho + " 19/12/25Nosso Numero 09/00000000001-0");

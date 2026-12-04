@@ -12,8 +12,8 @@ Integração **de entrada**, por arquivo. O usuário escolhe o tipo, a conta e s
 boleto; o sistema lê a **composição da cobrança** em memória e devolve um **item importado**
 por linha. O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
-**O leitor existe** (`importacao/dominio` e `importacao/persistencia`); o endpoint, a origem e a
-tela ainda não.
+**O leitor, a origem e os endpoints existem** (pacote `importacao`, `V019`,
+`docs/04-api/endpoints-importacoes.md`); a tela ainda não.
 
 ## O que entra
 
@@ -37,7 +37,7 @@ requisição que o lê.
 | Onde poderia ficar | Como se impede |
 |---|---|
 | Banco | Não há coluna para ele. A importação não é guardada (`importacao-conciliacao`) |
-| Temporário do upload | O multipart guarda em memória todo arquivo até o tamanho máximo do endpoint |
+| Temporário do upload | O multipart guarda em memória todo arquivo abaixo de `file-size-threshold`, e esse limiar (3 MB) fica acima do maior pedido aceito (`max-request-size`, 2100 KB). Um teste trava a relação |
 | Rascunho do leitor | O PDFBox abre o documento só em memória (`ADR-0017`) |
 | Log e exceção | Ver *O que vai para o log* |
 
@@ -183,9 +183,9 @@ só o motivo.
 - [x] `ADR-0017` aceito
 - [x] Leitor da Neon testado com texto fictício: ordem trocada, blocos opcionais, gás truncado,
       soma que não bate
-- [ ] A mesma linha lida duas vezes não gera dois lançamentos, com teste
+- [x] A mesma linha lida duas vezes não gera dois lançamentos, com teste
 - [x] PDF malformado, PDF sem texto e arquivo que não é PDF não derrubam nada e são recusados
-- [ ] Nada do upload é gravado em disco
+- [x] Nada do upload é gravado em disco
 - [ ] Teste manual com um boleto real pela tela
 - [ ] Linha em `05-integracoes/visao-geral.md`
 

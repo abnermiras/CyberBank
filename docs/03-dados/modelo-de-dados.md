@@ -42,6 +42,7 @@ erDiagram
     PARCELAMENTO ||--o{ LANCAMENTO : "gera"
     RECORRENCIA  ||--o{ LANCAMENTO : "gera"
     LANCAMENTO   ||--o| LANCAMENTO : "estorna"
+    LANCAMENTO   ||--o| ORIGEM_DE_IMPORTACAO : "nasceu de"
 
     CONTA ||--o{ VINCULO : "e emprestada por"
     MEIO  ||--o{ VINCULO : "e emprestado por"
@@ -49,6 +50,10 @@ erDiagram
 
 `VINCULO` é o compartilhamento do `ADR-0004`: ele empresta **o uso** de uma conta ou de um
 cartão a outro ambiente, e nunca a posse.
+
+`ORIGEM_DE_IMPORTACAO` aponta para o lançamento, e não o contrário: o lançamento não sabe que a
+importação existe (`docs/02-dominio/importacao-conciliacao.md`), e a exclusão dele leva a origem
+junto pelo `CASCADE`.
 
 ## Três famílias de tabela, três proteções
 

@@ -13,24 +13,24 @@ import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 
-final class PdfSintetico {
+public final class PdfSintetico {
 
     private PdfSintetico() {
     }
 
-    static byte[] comTexto(List<String> linhas) {
+    public static byte[] comTexto(List<String> linhas) {
         return gerar(linhas, 1, null);
     }
 
-    static byte[] comPaginas(int paginas) {
+    public static byte[] comPaginas(int paginas) {
         return gerar(List.of("pagina"), paginas, null);
     }
 
-    static byte[] semTexto() {
+    public static byte[] semTexto() {
         return gerar(List.of(), 1, null);
     }
 
-    static byte[] protegido(String senhaDoDono, String senhaDoUsuario) {
+    public static byte[] protegido(String senhaDoDono, String senhaDoUsuario) {
         return gerar(List.of("protegido"), 1,
                 new StandardProtectionPolicy(senhaDoDono, senhaDoUsuario, new AccessPermission()));
     }

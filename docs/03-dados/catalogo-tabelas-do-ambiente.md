@@ -268,3 +268,36 @@ O `TO` sai de `current_user` num bloco `DO`, porque o nome do papel vem do ambie
 **O privilégio não é uma variável que qualquer código seta — é um papel que só a função
 assume, numa consulta que devolve dois números.** Da função para fora, a rotina abre uma
 transação por ambiente com o contexto do dono, e o RLS vale como numa requisição.
+
+## `origem_de_importacao` — família do ambiente (`V019`)
+
+O registro de que um lançamento nasceu de uma linha de um documento importado. A regra é de
+`docs/02-dominio/importacao-conciliacao.md`; **não guarda valor, total, descrição nem nada do
+arquivo** — o arquivo não é guardado em lugar nenhum (`docs/05-integracoes/boleto-condominio.md`).
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `id` | `bigint` identity | não | — | PK |
+| `ambiente_id` | `bigint` | não | — | FK → `ambiente`, `ON DELETE CASCADE`. O ambiente do lançamento |
+| `fonte` | `varchar(40)` | não | — | O tipo do documento: `BOLETO_CONDOMINIO_NEON` |
+| `documento` | `varchar(64)` | não | — | A identidade do documento na fonte. No boleto, a linha digitável só com dígitos |
+| `linha` | `smallint` | não | — | A posição da linha no documento, a partir de 1 |
+| `lancamento_id` | `bigint` | não | — | FK → `lancamento`, **`ON DELETE CASCADE`** |
+| `criado_em` | `timestamptz` | não | `now()` | |
+
+| Constraint | Protege |
+|---|---|
+| `uq_origem_de_importacao_linha` | `(ambiente_id, fonte, documento, linha)`. **É o que impede a mesma linha de virar dois lançamentos**, inclusive com dois cliques ao mesmo tempo. Serve também de índice para a leitura, que pergunta pelas linhas de um documento |
+| `uq_origem_de_importacao_lancamento` | Um lançamento nasce de no máximo uma linha. Serve de índice para o `CASCADE` |
+| `ck_origem_de_importacao_fonte` | A lista fechada das fontes |
+| `ck_origem_de_importacao_documento` | Só dígitos: a identidade chega normalizada, e a mesma linha digitável escrita com pontos não fura a chave |
+| `ck_origem_de_importacao_linha` | `linha > 0` |
+
+**O `CASCADE` é o que devolve a linha ao grid quando o lançamento é excluído**, sem uma linha de
+código no pacote do lançamento. A ação referencial roda fora do RLS, como toda verificação de
+integridade no Postgres, então funciona mesmo com a política forçada.
+
+**RLS:** habilitado e forçado, com uma política só, `ambiente_id = app_ambiente_id()`, **sem o
+`OR` do `ADR-0004`**. A origem é do ambiente que importou: quem recebe a conta compartilhada vê o
+lançamento, mas não precisa saber de que documento ele veio, e o mesmo boleto lido em outro
+ambiente propõe todas as linhas de novo.

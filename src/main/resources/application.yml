@@ -14,6 +14,12 @@ spring:
           # com nova (docs/07-operacao/build-e-run.md).
           no-cache: true
 
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2100KB
+      file-size-threshold: 3MB
+
   datasource:
     # O papel da aplicacao: nao e dono das tabelas e nao tem BYPASSRLS (ADR-0002).
     url: ${DB_URL}

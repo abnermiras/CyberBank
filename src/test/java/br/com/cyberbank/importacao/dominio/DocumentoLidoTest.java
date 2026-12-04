@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
@@ -61,6 +62,16 @@ class DocumentoLidoTest {
         assertThat(lido.itens().get(1).credito()).isTrue();
         assertThat(lido.itens().get(1).valorSemSinal()).isEqualTo(1000L);
         assertThat(lido.itens().get(0).credito()).isFalse();
+    }
+
+    @Test
+    void a_tela_recebe_so_os_itens_sem_origem_e_o_valor_ja_lancado() {
+        DocumentoLido lido = conferir(ITENS, List.of(58000L));
+
+        assertThat(lido.itensForaDe(Set.of(1))).containsExactly(ITENS.get(1));
+        assertThat(lido.valorLancado(Set.of(1))).isEqualTo(50000L);
+        assertThat(lido.itensForaDe(Set.of())).isEqualTo(ITENS);
+        assertThat(lido.valorLancado(Set.of())).isZero();
     }
 
     private static DocumentoLido conferir(List<ItemImportado> itens, List<Long> totais) {

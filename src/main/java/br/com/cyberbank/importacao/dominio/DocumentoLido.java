@@ -2,6 +2,7 @@ package br.com.cyberbank.importacao.dominio;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
@@ -38,5 +39,16 @@ public record DocumentoLido(
 
     public long valorCentavos() {
         return linhaDigitavel.valorCentavos();
+    }
+
+    public List<ItemImportado> itensForaDe(Set<Integer> linhasLancadas) {
+        return itens.stream().filter(item -> !linhasLancadas.contains(item.linha())).toList();
+    }
+
+    public long valorLancado(Set<Integer> linhasLancadas) {
+        return itens.stream()
+                .filter(item -> linhasLancadas.contains(item.linha()))
+                .mapToLong(ItemImportado::valorCentavos)
+                .sum();
     }
 }

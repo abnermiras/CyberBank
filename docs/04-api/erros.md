@@ -125,7 +125,7 @@ Erro previsível tem código, e **o código entra aqui antes de existir no códi
 | `JA_TEM_ACESSO` | 409 | Convidar quem já tem acesso ao ambiente — o próprio dono incluído —, ou aceitar convite de um ambiente em que já se está. **Só o dono o recebe na hora de convidar**, e o dono já vê a lista de quem tem acesso: o erro não conta nada que a tela dele não mostre |
 | `CONVITE_NAO_PENDENTE` | 409 | Aceitar, recusar ou cancelar um convite que já foi respondido ou cancelado. Convite é resposta única |
 | `DONO_NAO_SAI` | 409 | O dono tentando sair do ambiente, ou alguém tentando removê-lo. **Não há saída que deixe o ambiente órfão**: o caminho é transferir a propriedade antes, e isso ainda não existe |
-| `ARQUIVO_INVALIDO` | 422 | O arquivo enviado para importar não começa com `%PDF`, ou passa de 2 MB. Recusado na borda, antes de qualquer leitura (`docs/05-integracoes/boleto-condominio.md`) |
+| `ARQUIVO_INVALIDO` | 422 | O arquivo enviado para importar não veio, veio vazio, não começa com `%PDF`, ou passa de 2 MB. Recusado na borda, antes de qualquer leitura (`docs/05-integracoes/boleto-condominio.md`) |
 | `PDF_ILEGIVEL` | 422 | O PDF não se deixa ler: malformado, protegido por senha, com mais de 5 páginas ou sem texto selecionável — o escaneado cai aqui (`ADR-0017`) |
 | `DOCUMENTO_DE_OUTRO_TIPO` | 422 | O PDF se leu, mas não é um documento do tipo escolhido: falta a marca da administradora, o quadro da composição ou uma linha digitável com dígitos verificadores válidos |
 | `COMPOSICAO_NAO_CONFERE` | 422 | O documento é do tipo, mas a leitura não fecha: quadro fora do formato, linha incompleta, ou a soma das linhas diferente do total, do valor impresso ou da linha digitável. **A leitura é tudo ou nada** (`docs/02-dominio/importacao-conciliacao.md`) |

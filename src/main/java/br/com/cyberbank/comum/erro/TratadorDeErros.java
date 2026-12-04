@@ -11,6 +11,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -34,6 +37,16 @@ public class TratadorDeErros {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail corpoInvalido(HttpMessageNotReadableException e) {
         return problema(CodigoDeErro.CORPO_INVALIDO, null);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail valorForaDoTipo(MethodArgumentTypeMismatchException e) {
+        return problema(CodigoDeErro.CORPO_INVALIDO, null);
+    }
+
+    @ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
+    public ProblemDetail arquivoInvalido(Exception e) {
+        return problema(CodigoDeErro.ARQUIVO_INVALIDO, null);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

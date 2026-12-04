@@ -14,16 +14,24 @@ public record LinhaDigitavel(String digitos) {
     private static final int FATOR_DO_INICIO_DO_SEGUNDO_CICLO = 1000;
 
     public static LinhaDigitavel de(String texto) {
-        String digitos = texto == null ? "" : texto.replaceAll("\\D", "");
-        if (digitos.length() != TAMANHO
-                || modulo10(digitos.substring(0, 9)) != digito(digitos, 9)
-                || modulo10(digitos.substring(10, 20)) != digito(digitos, 20)
-                || modulo10(digitos.substring(21, 31)) != digito(digitos, 31)
-                || modulo11(codigoDeBarrasSemDigito(digitos)) != digito(digitos, 32)
-                || fator(digitos) == 0) {
+        if (!valida(texto)) {
             throw new RegraDeDominioException(CodigoDeErro.DOCUMENTO_DE_OUTRO_TIPO);
         }
-        return new LinhaDigitavel(digitos);
+        return new LinhaDigitavel(soDigitos(texto));
+    }
+
+    public static boolean valida(String texto) {
+        String digitos = soDigitos(texto);
+        return digitos.length() == TAMANHO
+                && modulo10(digitos.substring(0, 9)) == digito(digitos, 9)
+                && modulo10(digitos.substring(10, 20)) == digito(digitos, 20)
+                && modulo10(digitos.substring(21, 31)) == digito(digitos, 31)
+                && modulo11(codigoDeBarrasSemDigito(digitos)) == digito(digitos, 32)
+                && fator(digitos) != 0;
+    }
+
+    private static String soDigitos(String texto) {
+        return texto == null ? "" : texto.replaceAll("\\D", "");
     }
 
     public long valorCentavos() {
