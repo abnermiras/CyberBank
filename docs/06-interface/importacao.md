@@ -1,14 +1,14 @@
 ---
 id: 06-interface/importacao
 titulo: Importação
-dono: a tela de importar arquivo: o upload, a lista de importações e o grid em que se escolhe o que vira lançamento
+dono: a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento
 ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio]
 status: rascunho
 ---
 
 # Importação
 
-A tela em que o usuário **sobe arquivos** (por enquanto, boleto de condomínio) e transforma
+A tela em que o usuário **sobe um arquivo** (por enquanto, boleto de condomínio) e transforma
 as linhas lidas em lançamentos, **um lote de cada vez**, até não sobrar nada.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
@@ -16,70 +16,73 @@ tela.
 
 **Ainda não existe.**
 
-## As três partes
+## As quatro etapas, nesta ordem
 
-| Parte | O que mostra | O que se faz |
+| Etapa | O que mostra | Regra |
 |---|---|---|
-| **Envio** | Área de soltar arquivo e botão de escolher; aceita vários de uma vez | Subir um ou mais PDFs |
-| **Importações** | Uma linha por arquivo: competência ou vencimento, valor do documento, resultado da leitura, quantos itens faltam lançar | Abrir uma importação; ver o motivo de um `NAO_RECONHECIDO` |
-| **Grid** | Os itens `A_LANCAR` da importação aberta | Marcar, categorizar e salvar |
+| **1. Tipo** | Combo dos tipos de documento | Hoje, só **Boleto Condomínio - Neon** |
+| **2. Conta** | Combo das contas em que o usuário pode lançar **e que têm meio `BOLETO` ativo** | Só aparece depois do tipo. Vazio → diz por quê e aponta onde se cria o meio na conta |
+| **3. Envio** | Área de soltar arquivo e botão de escolher | **Um PDF.** Só habilita com tipo e conta escolhidos |
+| **4. Grid** | Os itens lidos que ainda não viraram lançamento | Marcar, categorizar, salvar ou ignorar |
 
-A lista de importações mostra primeiro as que têm item a lançar. As concluídas ficam abaixo:
-o arquivo continua guardado e consultável.
+Combo de contas vazio sem explicação parece tela quebrada — por isso a frase e o caminho.
 
 ## O grid
 
 | Coluna | Conteúdo |
 |---|---|
 | ☐ | Checkbox de seleção; o cabeçalho marca e desmarca todos |
-| Descrição | Como lida no boleto |
+| Descrição | Como lida no boleto, **editável na própria linha**. O que ficar escrito vai para o lançamento |
 | Data | O vencimento — igual em todas as linhas do mesmo boleto |
-| Valor | Em reais, alinhado à direita |
+| Valor | Em reais, alinhado à direita. Negativo aparece com sinal e vira **entrada** ao ser lançado |
 
-Acima do grid: o valor do documento e a soma das linhas. Em `LIDO_COM_DIFERENCA`, a diferença
-aparece em destaque, **antes** de qualquer salvar. O usuário pode lançar mesmo assim; o
-sistema não esconde que a leitura ficou incompleta.
+Acima do grid: o tipo, a conta escolhida e o valor do documento.
 
-## Salvar
+Abaixo do grid, o rodapé:
 
-Abaixo do grid, uma barra com:
+| Total do documento | Lançado | Ignorado | Falta |
+|---|---|---|---|
+
+O grid termina quando **Falta** chega a zero.
+
+## Salvar e ignorar
+
+Uma barra abaixo do grid:
 
 | Campo | Regra |
 |---|---|
-| Conta | Contas em que o usuário pode lançar; o salvar usa o meio `BOLETO` dela |
 | Categoria | Obrigatória; escolhe a categoria e a subcategoria |
-| **Salvar (n)** | Desabilitado com zero itens marcados ou sem categoria; o número diz quantos lançamentos vão nascer |
+| **Salvar (n)** | Desabilitado com zero itens marcados ou sem categoria; o número diz quantos lançamentos vão nascer — **um por linha** |
+| **Ignorar (n)** | Tira as linhas marcadas do grid sem lançar nada. Pede confirmação |
 
-Ao salvar, os itens lançados **saem do grid**, e conta e categoria voltam vazias. O
-usuário repete com o próximo grupo (água e gás numa categoria, taxa e fundo de reserva em
-outra) até o grid esvaziar.
+Ao salvar, os itens lançados **saem do grid** e a categoria volta vazia. A conta não muda: é
+do documento. O usuário repete com o próximo grupo (água e gás numa categoria, condomínio e
+fundo de reserva em outra) até o grid esvaziar.
 
-**Descartar (n)** fica ao lado do salvar, para as linhas que não devem virar lançamento.
-Pede confirmação, porque o item some do grid.
+A confirmação do ignorar diz a verdade: *"a linha some daqui; se você enviar este boleto de
+novo, ela volta"*.
 
 ## Estados vazios e de erro
 
 | Situação | O que a tela diz |
 |---|---|
-| Nenhuma importação | Convite para subir o primeiro boleto |
-| Arquivo repetido | "Este arquivo já foi importado em <data>" e o link para a importação |
-| Mesmo boleto em outro arquivo | "Este boleto (vencimento <data>, <valor>) já foi importado" |
-| `NAO_RECONHECIDO` | O motivo, e que o arquivo ficou guardado |
-| Grid vazio | "Tudo lançado" e a volta para a lista |
+| Nada enviado | Convite para escolher o tipo e a conta e subir o boleto |
+| Leitura recusada | O motivo, em uma frase. Nenhum grid; nada foi lançado |
+| Boleto com todas as linhas já lançadas | "Todas as linhas deste boleto já foram lançadas" |
+| Grid vazio depois de salvar | "Tudo resolvido", e a volta para um novo envio |
+| Sair com linhas no grid | Aviso: o que foi salvo está salvo; as linhas restantes voltam se o boleto for enviado de novo |
 
 ## Decisões em aberto
 
 | Pergunta | Depende de |
 |---|---|
 | Onde a tela entra na navegação: item próprio, ou ação a partir do Extrato | `06-interface/navegacao.md` |
-| Edição da descrição no grid | decisão em aberto do `importacao-conciliacao.md` |
-| Visualizar o PDF guardado dentro da tela, ou só baixar | custo no Pi e na tela |
 
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
-| Item, situação, regra do salvar, idempotência | `02-dominio/importacao-conciliacao` |
-| Como o PDF é lido | `05-integracoes/boleto-condominio` |
+| Item, regra do salvar, origem, o que impede duplicar | `02-dominio/importacao-conciliacao` |
+| Como o PDF é lido e por que não é guardado | `05-integracoes/boleto-condominio` |
 | A linguagem visual | `06-interface/direcao-visual` |
 | Onde a tela vive na navegação | `06-interface/navegacao` |
