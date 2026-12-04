@@ -14,8 +14,9 @@ vencimentos e descontos em memória e devolve um **item** por linha: **descriç�
 nada mais. **Quem decide o que cada linha é** — entrada ou saída, categoria e meio — **é o
 usuário.** O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
-**O leitor existe** (`QuadroDeHolerite`, pacote `importacao`) e leu os 14 holerites reais de
-teste; endpoints e tela ainda não.
+**O leitor e os endpoints existem** (`QuadroDeHolerite`, pacote `importacao`, `V020`,
+`docs/04-api/endpoints-importacoes.md`, seção *Holerite*); o leitor leu os 14 holerites reais
+de teste. A tela ainda não.
 
 **Não é um boleto, e não reaproveita a leitura dele.** O holerite tem leitor, identidade,
 endpoints e tela próprios. Do boleto só compartilha a extração do texto (`ADR-0017`), a borda do
@@ -170,8 +171,8 @@ mensagem de exceção.
 
 - [x] Leitor testado com texto fictício: mensal, férias, 13º, quantidade decimal, com e sem
       `BASE / OUTROS`, soma que não bate, líquido que não bate, linha estranha
-- [ ] A mesma linha lida duas vezes não gera dois lançamentos, com teste
-- [ ] PDF malformado, sem texto e de outro tipo não derrubam nada e são recusados
+- [x] A mesma linha lida duas vezes não gera dois lançamentos, com teste
+- [x] PDF malformado, sem texto e de outro tipo não derrubam nada e são recusados
 - [ ] Teste manual com um holerite real pela tela
 
 ## Fronteiras com outros docs

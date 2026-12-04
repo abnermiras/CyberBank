@@ -55,7 +55,8 @@ public enum CodigoDeErro {
     DOCUMENTO_DE_OUTRO_TIPO(422, "Este arquivo não é um documento do tipo escolhido"),
     COMPOSICAO_NAO_CONFERE(422, "A leitura deste documento não fecha com o valor dele"),
     MEIO_NAO_E_BOLETO(409, "Este meio não é um boleto"),
-    LINHA_JA_LANCADA(409, "Esta linha do documento já foi lançada");
+    LINHA_JA_LANCADA(409, "Esta linha do documento já foi lançada"),
+    MEIO_FORA_DA_CONTA_CORRENTE(409, "Este meio não move uma conta corrente");
 
     private final int status;
     private final String titulo;

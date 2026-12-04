@@ -131,6 +131,7 @@ Erro previsível tem código, e **o código entra aqui antes de existir no códi
 | `COMPOSICAO_NAO_CONFERE` | 422 | O documento é do tipo, mas a leitura não fecha: quadro fora do formato, linha incompleta, ou a soma das linhas diferente do total, do valor impresso ou da linha digitável. **A leitura é tudo ou nada** (`docs/02-dominio/importacao-conciliacao.md`) |
 | `MEIO_NAO_E_BOLETO` | 409 | Salvar itens de um boleto num meio que não é `BOLETO`. O sistema não cria o meio sozinho |
 | `LINHA_JA_LANCADA` | 409 | Salvar uma linha de documento que já virou lançamento neste ambiente. A origem é única por ambiente, documento e linha |
+| `MEIO_FORA_DA_CONTA_CORRENTE` | 409 | Salvar itens de um holerite num meio que não move conta `CORRENTE` (cartão, dinheiro, benefício) |
 
 **Cada linha aponta para uma invariante já escrita no domínio.** Código novo sem invariante
 por trás é sinal de regra inventada no controller — e regra no controller é proibida
