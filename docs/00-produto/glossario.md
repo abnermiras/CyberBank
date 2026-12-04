@@ -82,6 +82,8 @@ O glossário define **o que a palavra significa**. Quem define **as regras** é 
 | **Regra de categorização** | O mapeamento que faz um estabelecimento virar categoria automaticamente. | `02-dominio/regras-categorizacao` |
 | **Estabelecimento** | Contraparte da compra, como veio da fonte externa: **texto bruto, antes de normalizar**. | `02-dominio/regras-categorizacao` |
 | **Conciliação** | Casar um lançamento capturado com o registro oficial do banco, sem duplicar. | `02-dominio/importacao-conciliacao` |
+| **Importação** | O usuário entregar um **arquivo** (boleto de condomínio, OFX) para o sistema ler e propor lançamentos. Nada vira lançamento sem o usuário salvar. | `02-dominio/importacao-conciliacao` |
+| **Item importado** | Uma linha lida num arquivo importado, antes de virar lançamento. Não entra em saldo, relatório nem pendência. | `02-dominio/importacao-conciliacao` |
 
 ## Sobre "ambiente"
 
@@ -121,7 +123,8 @@ Palavra ambígua vira modelo ambíguo. Não use:
 | "cartão" para se referir ao meio | **meio de pagamento** |
 | "tag" | **categoria** |
 | "débito automático" como meio de pagamento | **débito** + recorrência automática |
-| "importar" para captura automática | **capturar** (importar é só arquivo/OFX) |
+| "importar" para captura automática | **capturar** (importar é só arquivo: OFX, boleto) |
+| "pendente" para item importado não lançado | **a lançar** (pendência é lançamento sem categoria) |
 | "ambiente" para dev/homologação/produção | **ambiente de execução** |
 | "investimento" como sinônimo solto | **aplicação** (investir é o ato, aplicação é a coisa) |
 | "aplicação" para se referir ao software | **o sistema** (aplicação é dinheiro investido) |
