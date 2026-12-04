@@ -38,7 +38,7 @@ requisição que o lê.
 |---|---|
 | Banco | Não há coluna para ele. A importação não é guardada (`importacao-conciliacao`) |
 | Temporário do upload | O multipart guarda em memória todo arquivo até o tamanho máximo do endpoint |
-| Rascunho do leitor | O PDFBox é aberto em modo só memória |
+| Rascunho do leitor | O PDFBox abre o documento só em memória (`ADR-0017`) |
 | Log e exceção | Ver *O que vai para o log* |
 
 **Por quê:** o boleto traz nome e CPF de quem paga, endereço, e o **usuário e a senha do portal
@@ -167,14 +167,11 @@ só o motivo.
 
 ## Dependência nova
 
-Extrair texto de PDF em Java exige biblioteca. A candidata é **Apache PDFBox**: licença
-Apache 2.0, Java puro, roda no Pi, sem serviço externo, e abre o documento só em memória. Pela
-regra 3 do `CLAUDE.md`, ela **só entra com ADR**, escrito antes do primeiro código desta
-integração.
+**Apache PDFBox**, com as condições em que ele pode abrir um arquivo: `ADR-0017`.
 
 ## Pronto quando
 
-- [ ] ADR da biblioteca de PDF aceito
+- [ ] `ADR-0017` aceito
 - [ ] Leitor da Neon testado com texto fictício: ordem trocada, blocos opcionais, gás truncado,
       soma que não bate
 - [ ] A mesma linha lida duas vezes não gera dois lançamentos, com teste
