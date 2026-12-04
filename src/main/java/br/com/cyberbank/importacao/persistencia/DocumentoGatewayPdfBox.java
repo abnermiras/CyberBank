@@ -52,7 +52,7 @@ public class DocumentoGatewayPdfBox implements DocumentoGateway {
         }
     }
 
-    private static boolean pareceUmPdfAceitavel(byte[] arquivo) {
+    static boolean pareceUmPdfAceitavel(byte[] arquivo) {
         return arquivo != null
                 && arquivo.length >= ASSINATURA_DE_PDF.length
                 && arquivo.length <= TAMANHO_MAXIMO
