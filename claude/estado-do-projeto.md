@@ -11,8 +11,8 @@ Situação em **2026-12-04**: **o cartão de crédito se compartilha está em `m
 `compartilhar-cartao` entrou pelo PR #5 (`6925e6d`, 03/12), `main` está igual a `origin/main`, e a
 `V018` já está aplicada no banco de desenvolvimento (03/12). **Tudo está em produção.**
 
-**Feature em curso (04/12): importar boleto de condomínio — código pronto na branch
-`importacao-boleto-codigo`, ainda fora de `main`.** Três fatias, um commit cada: o **leitor**
+**Última feature entregue: importar boleto de condomínio — em `main` desde 04/12 (merge
+`2d8a384` da branch `importacao-boleto-codigo`).** Três fatias, um commit cada: o **leitor**
 (`1624cde`: PDFBox só em memória, linha digitável FEBRABAN, composição da Neon), **banco e API**
 (`0f6aa3b`: `V019` com a origem, `POST .../importacoes/leituras` e `.../lancamentos`, multipart
 só em memória) e a **tela** (`#/importacao`, porta no botão Importar do Extrato). Entrada:
@@ -23,7 +23,7 @@ o grid vive na tela e a origem impede duplicar; a leitura é tudo ou nada; **nen
 no projeto** (`*.pdf` no `.gitignore`; testes com texto fictício e PDF sintético gerado no
 próprio teste). A tela foi dirigida no navegador contra um Postgres descartável, com PDF sintético
 (`~/.cache/cyberbank-driver/dirigir-importacao.js`). O Abner testou com um boleto real em 04/12, e funcionou;
-a `V019` já está no banco de desenvolvimento. **Falta, e é do Abner:** o merge e o push. Pergunta aberta: a linha em
+a `V019` já está no banco de desenvolvimento. Pergunta aberta: a linha em
 `05-integracoes/visao-geral.md`, que é stub. Depois: OFX.
 
 Última sessão de trabalho: **2026-12-04**, na máquina Linux, com o Claude Code no terminal — **a
