@@ -8,7 +8,7 @@ status: ativo
 
 # ADR-0017: o texto do PDF se extrai com Apache PDFBox, só em memória
 
-- **Status:** proposta
+- **Status:** aceita
 - **Data:** 2026-12-04
 - **Afeta:** `pom.xml`, `05-integracoes/boleto-condominio`, `01-arquitetura/seguranca`
 

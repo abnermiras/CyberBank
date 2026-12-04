@@ -17,8 +17,8 @@ Nenhum código. Entrada: `docs/02-dominio/importacao-conciliacao.md`, com
 com o Abner:** o PDF **não é guardado** (nem banco, nem disco), o servidor não guarda importação
 nem item — o grid vive na tela e a origem no lançamento impede duplicar —, a leitura é tudo ou
 nada, e **nenhum PDF real entra no projeto** (`*.pdf` no `.gitignore`; teste manual pela tela,
-texto fictício nos testes). Antes de codar: aceitar o `ADR-0017` (PDFBox 3.0.8,
-só em memória, proposto em 04/12) e as decisões em aberto dos três docs.
+texto fictício nos testes). O `ADR-0017` (PDFBox 3.0.8, só em memória) foi
+aceito em 04/12. Antes de codar: as decisões em aberto dos três docs.
 
 Última sessão de trabalho: **2026-10-04**, na máquina Linux, com o Claude Code no terminal — **o
 cartão de crédito se compartilha** (`V018`, `ADR-0016`).

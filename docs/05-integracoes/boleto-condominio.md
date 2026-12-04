@@ -171,7 +171,7 @@ só o motivo.
 
 ## Pronto quando
 
-- [ ] `ADR-0017` aceito
+- [x] `ADR-0017` aceito
 - [ ] Leitor da Neon testado com texto fictício: ordem trocada, blocos opcionais, gás truncado,
       soma que não bate
 - [ ] A mesma linha lida duas vezes não gera dois lançamentos, com teste
