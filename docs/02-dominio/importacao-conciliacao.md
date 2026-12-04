@@ -13,7 +13,9 @@ nele. Nada vira lançamento sozinho: o sistema **lê e propõe**, o usuário **e
 e salva**. É diferente de **capturar** (notificação, voz), que não passa por arquivo
 (`docs/00-produto/glossario.md`).
 
-**O boleto já tem leitura, origem e salvar** (pacote `importacao`, `V019`, `docs/04-api/endpoints-importacoes.md`); a tela ainda não. O OFX não começou.
+**O boleto existe de ponta a ponta**: leitura, origem e salvar (pacote `importacao`, `V019`,
+`docs/04-api/endpoints-importacoes.md`) e a tela (`docs/06-interface/importacao.md`). O OFX não
+começou.
 
 ## Fontes
 

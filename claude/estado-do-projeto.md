@@ -11,20 +11,25 @@ Situação em **2026-12-04**: **o cartão de crédito se compartilha está em `m
 `compartilhar-cartao` entrou pelo PR #5 (`6925e6d`, 03/12), `main` está igual a `origin/main`, e a
 `V018` já está aplicada no banco de desenvolvimento (03/12). **Tudo está em produção.**
 
-**Próxima feature, só documentada (04/12): importar boleto de condomínio, e depois OFX.**
-Nenhum código. Entrada: `docs/02-dominio/importacao-conciliacao.md`, com
-`05-integracoes/boleto-condominio.md` e `06-interface/importacao.md`. **Revisto no mesmo dia
-com o Abner:** o PDF **não é guardado** (nem banco, nem disco), o servidor não guarda importação
-nem item — o grid vive na tela e a origem no lançamento impede duplicar —, a leitura é tudo ou
-nada, e **nenhum PDF real entra no projeto** (`*.pdf` no `.gitignore`; teste manual pela tela,
-texto fictício nos testes). O `ADR-0017` (PDFBox 3.0.8, só em memória) foi
-aceito em 04/12, e as decisões em aberto fecharam no mesmo dia: a **origem** é tabela própria do
-pacote de importação, com `ON DELETE CASCADE` para o lançamento; salvar grava um
-`LANCAMENTO_CRIADO` **por lançamento**; e a porta da tela é o botão **Importar no Extrato**. Só o
-casamento com o OFX fica para a fase do OFX. **Próximo passo: código.**
+**Feature em curso (04/12): importar boleto de condomínio — código pronto na branch
+`importacao-boleto-codigo`, ainda fora de `main`.** Três fatias, um commit cada: o **leitor**
+(`1624cde`: PDFBox só em memória, linha digitável FEBRABAN, composição da Neon), **banco e API**
+(`0f6aa3b`: `V019` com a origem, `POST .../importacoes/leituras` e `.../lancamentos`, multipart
+só em memória) e a **tela** (`#/importacao`, porta no botão Importar do Extrato). Entrada:
+`docs/02-dominio/importacao-conciliacao.md`, com `05-integracoes/boleto-condominio.md`,
+`06-interface/importacao.md` e `04-api/endpoints-importacoes.md`. Regras que não se discutem
+mais: o PDF **não é guardado** (nem banco, nem disco, nem log); o servidor não guarda a leitura —
+o grid vive na tela e a origem impede duplicar; a leitura é tudo ou nada; **nenhum PDF real entra
+no projeto** (`*.pdf` no `.gitignore`; testes com texto fictício e PDF sintético gerado no
+próprio teste). A tela foi dirigida no navegador contra um Postgres descartável, com PDF sintético
+(`~/.cache/cyberbank-driver/dirigir-importacao.js`). **Falta, e é do Abner:** o teste manual com
+um boleto real, aplicar a `V019` (só cria tabela), o merge e o push. Pergunta aberta: a linha em
+`05-integracoes/visao-geral.md`, que é stub. Depois: OFX.
 
-Última sessão de trabalho: **2026-10-04**, na máquina Linux, com o Claude Code no terminal — **o
-cartão de crédito se compartilha** (`V018`, `ADR-0016`).
+Última sessão de trabalho: **2026-12-04**, na máquina Linux, com o Claude Code no terminal — **a
+importação do boleto de condomínio** (`V019`, `ADR-0017`).
+
+Sessão anterior a ela: **2026-10-04** — o cartão de crédito se compartilha (`V018`, `ADR-0016`).
 
 Sessão anterior: **2026-10-03** — o convite e a conta emprestada entre pessoas (`V017`).
 

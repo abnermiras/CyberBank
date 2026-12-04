@@ -271,9 +271,8 @@ transação por ambiente com o contexto do dono, e o RLS vale como numa requisi�
 
 ## `origem_de_importacao` — família do ambiente (`V019`)
 
-O registro de que um lançamento nasceu de uma linha de um documento importado. A regra é de
-`docs/02-dominio/importacao-conciliacao.md`; **não guarda valor, total, descrição nem nada do
-arquivo** — o arquivo não é guardado em lugar nenhum (`docs/05-integracoes/boleto-condominio.md`).
+O registro de que um lançamento nasceu de uma linha de um documento importado
+(`docs/02-dominio/importacao-conciliacao.md`). **Não guarda valor, descrição nem nada do arquivo**.
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
@@ -289,13 +288,10 @@ arquivo** — o arquivo não é guardado em lugar nenhum (`docs/05-integracoes/b
 |---|---|
 | `uq_origem_de_importacao_linha` | `(ambiente_id, fonte, documento, linha)`. **É o que impede a mesma linha de virar dois lançamentos**, inclusive com dois cliques ao mesmo tempo. Serve também de índice para a leitura, que pergunta pelas linhas de um documento |
 | `uq_origem_de_importacao_lancamento` | Um lançamento nasce de no máximo uma linha. Serve de índice para o `CASCADE` |
-| `ck_origem_de_importacao_fonte` | A lista fechada das fontes |
-| `ck_origem_de_importacao_documento` | Só dígitos: a identidade chega normalizada, e a mesma linha digitável escrita com pontos não fura a chave |
-| `ck_origem_de_importacao_linha` | `linha > 0` |
+| `ck_origem_de_importacao_*` | `fonte` na lista fechada; `documento` só com dígitos (a mesma linha digitável escrita com pontos não fura a chave); `linha > 0` |
 
-**O `CASCADE` é o que devolve a linha ao grid quando o lançamento é excluído**, sem uma linha de
-código no pacote do lançamento. A ação referencial roda fora do RLS, como toda verificação de
-integridade no Postgres, então funciona mesmo com a política forçada.
+**O `CASCADE` é o que devolve a linha ao grid quando o lançamento é excluído**, sem código no
+pacote do lançamento. A ação referencial roda fora do RLS, então funciona com a política forçada.
 
 **RLS:** habilitado e forçado, com uma política só, `ambiente_id = app_ambiente_id()`, **sem o
 `OR` do `ADR-0004`**. A origem é do ambiente que importou: quem recebe a conta compartilhada vê o

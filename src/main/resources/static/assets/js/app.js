@@ -9,6 +9,7 @@ const TELAS = [
   { id: 'diario', rotulo: 'DIÁRIO', icone: '◷' },
   { id: 'cadastro', rotulo: 'CADASTRO', icone: '⊕' },
   { id: 'perfil', rotulo: 'PERFIL', icone: '◉', foraDoRail: true },
+  { id: 'importacao', rotulo: 'IMPORTAR', icone: '⇪', foraDoRail: true },
 ];
 
 const EM_ESPERA = {};
@@ -55,6 +56,7 @@ const AO_ENTRAR = {
   diario: () => Diario.montar(),
   cadastro: () => abrirAba(document.querySelector('#abasCadastro .aba.on').dataset.aba),
   perfil: () => Perfil.montar(),
+  importacao: () => Importacao.montar(),
 };
 
 function abrirAba(nome) {

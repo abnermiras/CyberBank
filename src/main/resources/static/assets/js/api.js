@@ -66,6 +66,16 @@ const API = {
     JA_TEM_ACESSO: 'Este e-mail já tem acesso a este ambiente.',
     CONVITE_NAO_PENDENTE: 'Este convite já foi respondido ou cancelado.',
     DONO_NAO_SAI: 'O dono não sai do ambiente: o ambiente não fica sem dono.',
+    ARQUIVO_INVALIDO: 'Envie um PDF de até 2 MB.',
+    PDF_ILEGIVEL:
+      'Este PDF não se deixa ler: está protegido por senha, tem mais de 5 páginas ou é uma imagem escaneada. Baixe o boleto de novo no site ou no app da administradora.',
+    DOCUMENTO_DE_OUTRO_TIPO: 'Este arquivo não é um documento do tipo escolhido.',
+    COMPOSICAO_NAO_CONFERE:
+      'A soma das linhas deste boleto não fecha com o valor dele. Nada foi lido, e nada foi lançado.',
+    MEIO_NAO_E_BOLETO: 'Esta conta não tem o meio Boleto. Escolha outra.',
+    LINHA_JA_LANCADA:
+      'Alguma das linhas marcadas já foi lançada, talvez em outra aba. Nada deste lote entrou: envie o boleto de novo para ver o que falta.',
+    CATEGORIA_DE_OUTRO_SENTIDO: 'Esta categoria é do outro sentido.',
     CORPO_INVALIDO: 'Requisição malformada.',
     ERRO_INTERNO: 'Falha nossa. Tente de novo.',
   },
@@ -80,6 +90,18 @@ const API = {
 
     if (resposta.status === 204) return null;
 
+    const texto = await resposta.text();
+    const dados = texto ? JSON.parse(texto) : null;
+    if (!resposta.ok) throw new ErroDaApi(resposta.status, dados);
+    return dados;
+  },
+
+  async enviarFormulario(caminho, formulario) {
+    const resposta = await fetch(caminho, {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: formulario,
+    });
     const texto = await resposta.text();
     const dados = texto ? JSON.parse(texto) : null;
     if (!resposta.ok) throw new ErroDaApi(resposta.status, dados);
@@ -253,6 +275,16 @@ const API = {
 
   estornarLancamento: (ambienteId, id, corpo) =>
     API.post(API.doAmbiente(ambienteId, `/lancamentos/${id}/estorno`), corpo),
+
+  lerDocumento(ambienteId, tipo, arquivo) {
+    const formulario = new FormData();
+    formulario.append('tipo', tipo);
+    formulario.append('arquivo', arquivo);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/leituras'), formulario);
+  },
+
+  lancarItensImportados: (ambienteId, corpo) =>
+    API.post(API.doAmbiente(ambienteId, '/importacoes/lancamentos'), corpo),
 
   diario: (ambienteId, dia) => API.get(API.doAmbiente(ambienteId, `/eventos?dia=${dia}`)),
 

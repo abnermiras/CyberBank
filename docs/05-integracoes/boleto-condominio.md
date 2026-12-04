@@ -12,8 +12,9 @@ Integração **de entrada**, por arquivo. O usuário escolhe o tipo, a conta e s
 boleto; o sistema lê a **composição da cobrança** em memória e devolve um **item importado**
 por linha. O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
-**O leitor, a origem e os endpoints existem** (pacote `importacao`, `V019`,
-`docs/04-api/endpoints-importacoes.md`); a tela ainda não.
+**O leitor, a origem, os endpoints e a tela existem** (pacote `importacao`, `V019`,
+`docs/04-api/endpoints-importacoes.md`, `docs/06-interface/importacao.md`). Falta o teste manual
+com um boleto real.
 
 ## O que entra
 
