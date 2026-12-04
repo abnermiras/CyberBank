@@ -18,7 +18,10 @@ com o Abner:** o PDF **não é guardado** (nem banco, nem disco), o servidor nã
 nem item — o grid vive na tela e a origem no lançamento impede duplicar —, a leitura é tudo ou
 nada, e **nenhum PDF real entra no projeto** (`*.pdf` no `.gitignore`; teste manual pela tela,
 texto fictício nos testes). O `ADR-0017` (PDFBox 3.0.8, só em memória) foi
-aceito em 04/12. Antes de codar: as decisões em aberto dos três docs.
+aceito em 04/12, e as decisões em aberto fecharam no mesmo dia: a **origem** é tabela própria do
+pacote de importação, com `ON DELETE CASCADE` para o lançamento; salvar grava um
+`LANCAMENTO_CRIADO` **por lançamento**; e a porta da tela é o botão **Importar no Extrato**. Só o
+casamento com o OFX fica para a fase do OFX. **Próximo passo: código.**
 
 Última sessão de trabalho: **2026-10-04**, na máquina Linux, com o Claude Code no terminal — **o
 cartão de crédito se compartilha** (`V018`, `ADR-0016`).

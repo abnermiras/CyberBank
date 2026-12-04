@@ -27,7 +27,7 @@ e salva**. É diferente de **capturar** (notificação, voz), que não passa por
 | Coisa | O que é | Onde vive |
 |---|---|---|
 | **Item importado** | Uma linha lida no arquivo: descrição, valor, data proposta, posição | **Só na resposta da leitura e na tela.** O servidor não o guarda |
-| **Origem** | O registro de que um lançamento nasceu de uma linha de um documento: identidade do documento + posição da linha | No banco, com o ambiente do lançamento |
+| **Origem** | O registro de que um lançamento nasceu de uma linha de um documento: identidade do documento + posição da linha | Tabela própria deste pacote — ver *Onde a origem mora* |
 
 **O servidor não guarda arquivo, importação nem item.** Ler devolve os itens; salvar cria
 lançamentos com origem. Entre um e outro, o estado é da tela. *(O arquivo não é guardado —
@@ -65,7 +65,8 @@ parece certo. A conferência da soma é o que torna seguro confiar numa extraç�
 
 A **conta** é escolhida **antes** do envio, uma vez por documento. No grid, o usuário marca
 um ou mais itens e escolhe a categoria **uma vez para o lote**. O salvar cria **um lançamento
-por item marcado** — nunca uma soma — numa transação só: ou entram todos, ou nenhum.
+por item marcado** — nunca uma soma — numa transação só: ou entram todos, ou nenhum. Cada
+lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
 
 | Campo do lançamento | Valor | De onde vem |
 |---|---|---|
@@ -106,10 +107,30 @@ proteção. Documento com todas as linhas lançadas abre com o grid vazio.
 | O que acontece ao lançamento | A origem |
 |---|---|
 | Correção | Fica. A linha continua lançada |
-| Exclusão | Sai junto. A linha volta ao grid na próxima leitura |
+| Exclusão | Sai junto, pelo `ON DELETE CASCADE`. A linha volta ao grid na próxima leitura |
 | Estorno | Fica no original. O estorno não tem origem |
 
 Subir **boletos passados** é caso normal: cada leitura propõe só as linhas sem origem.
+
+### Onde a origem mora
+
+Numa **tabela própria do pacote de importação**, e não em coluna do lançamento.
+
+| Coluna | Regra |
+|---|---|
+| `ambiente` | O do lançamento. RLS como todo dado (`ADR-0002`) |
+| `fonte` | O tipo do documento: `BOLETO_CONDOMINIO_NEON` hoje, a fonte do OFX depois |
+| `documento` | A identidade do documento na fonte. No boleto, a linha digitável só com dígitos |
+| `linha` | A posição da linha no documento |
+| `lancamentoId` | O lançamento que nasceu dela. Chave estrangeira com `ON DELETE CASCADE` |
+
+**Único:** (`ambiente`, `fonte`, `documento`, `linha`). A tabela não guarda valor nem total.
+
+Quem grava lançamento e origem juntos, na mesma transação, é a camada de aplicação: o
+lançamento **não sabe que a importação existe** (`ADR-0010`, regra 8 do `CLAUDE.md`). O
+`CASCADE` é o que faz a exclusão devolver a linha ao grid sem uma linha de código no pacote do
+lançamento. *(Coluna no lançamento foi descartada: poria a regra da importação em outro pacote,
+e o `lancamento.md` já reserva o nome `origem` para outra pergunta — ciclo × pessoa.)*
 
 ## Conciliação boleto × OFX
 
@@ -119,8 +140,8 @@ têm origem naquele boleto** e, no máximo, traz a **data real do pagamento** pa
 
 Sem essa regra, o mesmo condomínio entra duas vezes: uma em linhas e outra no total.
 
-Como não há importação guardada, o casamento parte da origem: a soma dos lançamentos com a
-mesma identidade de documento. Como casar (valor, data, texto) é decisão da fase do OFX.
+Como não há importação guardada, o casamento parte da origem: os lançamentos com aquela
+`fonte` e aquele `documento`. Como casar (valor, data, texto) é decisão da fase do OFX.
 
 ## Invariantes
 
@@ -135,8 +156,6 @@ mesma identidade de documento. Como casar (valor, data, texto) é decisão da fa
 
 | Pergunta | Por que importa |
 |---|---|
-| A origem é coluna do lançamento ou tabela do pacote de importação, com `lancamentoId`? | `ADR-0010`: domínio referencia domínio por id. A tabela não pode guardar total |
-| A leitura recusada grava **evento** (`docs/02-dominio/evento.md`)? | Os lançamentos já gravam o evento de lançar; a recusa hoje só vai para o log |
 | O casamento do débito do OFX com o boleto: por valor total, por data, por texto? E com dois boletos de mesmo valor? | É a chave de conciliação da Fase 2 |
 
 ## O que ainda não existe
