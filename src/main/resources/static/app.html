@@ -139,6 +139,7 @@
           <h3>Movimento</h3>
           <div class="hstack gap14 wrap">
             <span class="contagem" id="contagemExtrato">—</span>
+            <a class="btn sm acao so-escrita" href="#/importacao">Importar</a>
             <select id="filtroConta" class="filtro"></select>
             <button class="interruptor" id="btnPendentes" type="button" aria-pressed="false">
               <span class="luz"></span> Só pendências
@@ -233,6 +234,72 @@
           corrente não há Diário</b> — o que ainda não aconteceu está no previsto, e são duas
           perguntas diferentes. A frase de cada linha é montada aqui, nunca guardada: assim ela
           pode melhorar sem reescrever o passado.</p>
+      </section>
+    </section>
+
+    <section class="tela hidden" data-tela="importacao">
+      <div class="telahead">
+        <div>
+          <div class="eyebrow">IMPORTAÇÃO // DO ARQUIVO AO LANÇAMENTO</div>
+          <h2 class="th"><span class="glitch" data-t="Importar">Importar</span></h2>
+        </div>
+        <div class="tele">NADA É LANÇADO SEM VOCÊ MARCAR</div>
+      </div>
+
+      <div id="avisoImportacao"></div>
+
+      <div class="vazio hidden" id="impSoLeitura">Seu papel neste ambiente é <b>só leitura</b>.
+        Importar cria lançamentos, e por isso não está disponível aqui.</div>
+
+      <section class="panel" id="impDocumento">
+        <div class="panel-head">
+          <h3>Documento</h3>
+          <span class="tele">UM PDF POR ENVIO · ATÉ 2 MB</span>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="impTipo">1 · Tipo</label>
+            <select id="impTipo">
+              <option value="">— escolha o tipo —</option>
+              <option value="BOLETO_CONDOMINIO_NEON">Boleto Condomínio - Neon</option>
+            </select>
+          </div>
+          <div class="field hidden" id="impCampoConta">
+            <label for="impConta">2 · Conta que paga</label>
+            <select id="impConta"></select>
+            <p class="dica hidden mt10" id="impSemConta">Nenhuma conta tem o meio <b>Boleto</b>
+              ativo. Abra uma conta ou acrescente o meio em
+              <a href="#/cadastro">Cadastro → Contas e meios</a>.</p>
+          </div>
+        </div>
+
+        <label class="imp-envio" id="impEnvio" aria-disabled="true">
+          <input id="impArquivo" type="file" accept="application/pdf,.pdf">
+          <span class="imp-envio-titulo" id="impEnvioTitulo">3 · Solte o PDF aqui, ou clique para escolher</span>
+          <span class="tele" id="impEnvioDica">ESCOLHA O TIPO E A CONTA ANTES</span>
+        </label>
+
+        <p class="rodape-regra">O arquivo é <b>lido e descartado</b>: não fica no banco, nem em
+          disco, nem no log. O boleto traz CPF, endereço e a senha do portal da administradora,
+          e guardar o arquivo seria guardar tudo isso.</p>
+      </section>
+
+      <section class="panel hidden" id="impLeitura">
+        <div class="panel-head">
+          <h3 id="impTitulo">Boleto</h3>
+          <button class="btn sm ghost" type="button" id="impOutro">Enviar outro</button>
+        </div>
+        <div class="tele" id="impResumo"></div>
+
+        <div id="impGrid" class="mt18"></div>
+        <div id="impRodape"></div>
+        <div id="impBarra"></div>
+
+        <p class="rodape-regra">Cada linha marcada vira <b>um lançamento</b>, com a data do
+          vencimento, na conta escolhida. Linha negativa é crédito e entra como <b>entrada</b>.
+          Se você sair agora, o que foi salvo está salvo; as linhas que sobraram voltam quando
+          este boleto for enviado de novo.</p>
       </section>
     </section>
 
@@ -774,6 +841,7 @@
 <script src="assets/js/telas/diario.js"></script>
 <script src="assets/js/telas/detalhe.js"></script>
 <script src="assets/js/telas/perfil.js"></script>
+<script src="assets/js/telas/importacao.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

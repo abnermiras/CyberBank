@@ -98,6 +98,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`endpoints-compartilhamentos.md`](04-api/endpoints-compartilhamentos.md) | contrato dos endpoints que compartilham e revogam o uso de uma conta ou de um cartao com outro ambiente, e da oferta de cartao por e-mail | ativo |
 | [`endpoints-contas.md`](04-api/endpoints-contas.md) | contrato dos endpoints de conta e saldo | ativo |
 | [`endpoints-eventos.md`](04-api/endpoints-eventos.md) | contrato do Diario — os eventos de um dia de um ambiente | ativo |
+| [`endpoints-importacoes.md`](04-api/endpoints-importacoes.md) | contrato dos endpoints de leitura de documento e de lancamento dos itens lidos | ativo |
 | [`endpoints-faturas.md`](04-api/endpoints-faturas.md) | contrato dos endpoints de fatura de cartao | ativo |
 | [`endpoints-lancamentos.md`](04-api/endpoints-lancamentos.md) | contrato dos endpoints de lancamento, extrato, transferencia e estorno | ativo |
 | [`endpoints-meios-pagamento.md`](04-api/endpoints-meios-pagamento.md) | contrato dos endpoints de meio de pagamento | ativo |

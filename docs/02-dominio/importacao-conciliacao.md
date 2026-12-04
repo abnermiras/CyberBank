@@ -13,7 +13,9 @@ nele. Nada vira lançamento sozinho: o sistema **lê e propõe**, o usuário **e
 e salva**. É diferente de **capturar** (notificação, voz), que não passa por arquivo
 (`docs/00-produto/glossario.md`).
 
-**Ainda não há código.** Este doc fixa o modelo para o desenvolvimento começar por ele.
+**O boleto existe de ponta a ponta**: leitura, origem e salvar (pacote `importacao`, `V019`,
+`docs/04-api/endpoints-importacoes.md`) e a tela (`docs/06-interface/importacao.md`). O OFX não
+começou.
 
 ## Fontes
 
@@ -83,6 +85,15 @@ lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
 
 O valor não se edita porque quebraria a conferência da soma. A descrição se edita, e o que o
 usuário escreveu é o que fica no lançamento.
+
+A categoria do lote tem de servir ao sentido de **cada** item. Um lote que mistura linha
+positiva e negativa é recusado pela categoria, e a tela lança os dois sentidos em lotes
+separados.
+
+Como o servidor não guarda a leitura, o salvar recebe de volta da tela a linha, a descrição e o
+valor de cada item. O servidor confia nesses dados: o que eles deixam fazer é só o que o
+lançamento manual já deixa, e a origem continua impedindo a mesma linha duas vezes. A
+`dataEvento` é a exceção: o servidor a tira da própria linha digitável.
 
 **De quem é o boleto não importa.** O lançamento é do ambiente e do usuário que salvaram — dá
 para pagar o boleto de outra pessoa. A leitura não confere pagador nem CPF.

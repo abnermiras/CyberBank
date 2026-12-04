@@ -27,6 +27,7 @@
          versao, e nao "a que estiver" (ADR-0011). -->
     <postgres.imagem>postgres:18.4</postgres.imagem>
     <bouncycastle.version>1.85.2</bouncycastle.version>
+    <pdfbox.version>3.0.8</pdfbox.version>
   </properties>
 
   <dependencies>
@@ -66,6 +67,11 @@
       <groupId>org.bouncycastle</groupId>
       <artifactId>bcprov-jdk18on</artifactId>
       <version>${bouncycastle.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
     </dependency>
 
     <dependency>

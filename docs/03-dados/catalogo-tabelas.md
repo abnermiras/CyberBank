@@ -39,6 +39,7 @@ as políticas leem.
 | `evento` | **do ambiente** | `V006` · `V008` · `V009` · `V010` · `V011` · `V013` · `V015` · `V016` |
 | `fatura` | **do ambiente** (cartão) | `V009` · `V018` |
 | `parcelamento` | **do ambiente** (cartão) | `V011` · `V018` |
+| `origem_de_importacao` | **do ambiente** | `V019` |
 
 ## Funções de contexto
 
