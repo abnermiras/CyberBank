@@ -263,6 +263,25 @@ class ImportacaoIT {
     }
 
     @Test
+    void envio_que_nao_e_multipart_e_arquivo_invalido() {
+        var sessao = novaSessao("semmultipart");
+
+        var resposta = troca(http().post().uri(caminho(sessao, "/importacoes/leituras"))
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("tipo", NEON)), sessao);
+
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(resposta.getBody()).containsEntry("codigo", "ARQUIVO_INVALIDO");
+    }
+
+    @Test
+    void ler_sem_sessao_e_nao_autenticado_qualquer_que_seja_o_corpo() {
+        var resposta = http().post().uri("/api/v1/ambientes/1/importacoes/leituras")
+                .retrieve().toBodilessEntity();
+
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void tipo_fora_da_lista_e_corpo_invalido_e_tipo_ausente_e_validacao() {
         var sessao = novaSessao("semtipo");
 

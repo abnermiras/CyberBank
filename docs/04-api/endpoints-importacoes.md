@@ -65,7 +65,7 @@ arquivo=<boleto.pdf>
 
 | Código | Quando |
 |---|---|
-| `ARQUIVO_INVALIDO` (422) | Sem arquivo, arquivo vazio, acima de 2 MB ou sem a assinatura `%PDF` |
+| `ARQUIVO_INVALIDO` (422) | Corpo que não é `multipart`, sem arquivo, arquivo vazio, acima de 2 MB ou sem a assinatura `%PDF` |
 | `PDF_ILEGIVEL` (422) | Malformado, com senha, com mais de 5 páginas ou sem texto |
 | `DOCUMENTO_DE_OUTRO_TIPO` (422) | Não é um documento do tipo escolhido |
 | `COMPOSICAO_NAO_CONFERE` (422) | É do tipo, mas a leitura não fecha. **Nenhum item volta** |

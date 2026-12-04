@@ -13,8 +13,8 @@ boleto; o sistema lê a **composição da cobrança** em memória e devolve um *
 por linha. O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
 **O leitor, a origem, os endpoints e a tela existem** (pacote `importacao`, `V019`,
-`docs/04-api/endpoints-importacoes.md`, `docs/06-interface/importacao.md`). Falta o teste manual
-com um boleto real.
+`docs/04-api/endpoints-importacoes.md`, `docs/06-interface/importacao.md`), e o teste manual com
+um boleto real passou em 04/12.
 
 ## O que entra
 
@@ -187,7 +187,7 @@ só o motivo.
 - [x] A mesma linha lida duas vezes não gera dois lançamentos, com teste
 - [x] PDF malformado, PDF sem texto e arquivo que não é PDF não derrubam nada e são recusados
 - [x] Nada do upload é gravado em disco
-- [ ] Teste manual com um boleto real pela tela
+- [x] Teste manual com um boleto real pela tela (04/12)
 - [ ] Linha em `05-integracoes/visao-geral.md`
 
 ## Fronteiras com outros docs

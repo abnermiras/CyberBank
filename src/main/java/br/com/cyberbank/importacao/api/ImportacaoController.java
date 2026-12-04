@@ -17,7 +17,6 @@ import br.com.cyberbank.importacao.dominio.TipoDeDocumento;
 import br.com.cyberbank.lancamento.dominio.Sentido;
 import br.com.cyberbank.lancamento.dominio.Situacao;
 
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -69,7 +68,7 @@ public class ImportacaoController {
         this.lancarItens = lancarItens;
     }
 
-    @PostMapping(path = "/leituras", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping("/leituras")
     public LeituraResponse ler(@PathVariable Long ambienteId,
             @RequestParam(required = false) TipoDeDocumento tipo,
             @RequestPart(required = false) MultipartFile arquivo) {

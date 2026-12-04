@@ -22,8 +22,8 @@ mais: o PDF **não é guardado** (nem banco, nem disco, nem log); o servidor nã
 o grid vive na tela e a origem impede duplicar; a leitura é tudo ou nada; **nenhum PDF real entra
 no projeto** (`*.pdf` no `.gitignore`; testes com texto fictício e PDF sintético gerado no
 próprio teste). A tela foi dirigida no navegador contra um Postgres descartável, com PDF sintético
-(`~/.cache/cyberbank-driver/dirigir-importacao.js`). **Falta, e é do Abner:** o teste manual com
-um boleto real, aplicar a `V019` (só cria tabela), o merge e o push. Pergunta aberta: a linha em
+(`~/.cache/cyberbank-driver/dirigir-importacao.js`). O Abner testou com um boleto real em 04/12, e funcionou;
+a `V019` já está no banco de desenvolvimento. **Falta, e é do Abner:** o merge e o push. Pergunta aberta: a linha em
 `05-integracoes/visao-geral.md`, que é stub. Depois: OFX.
 
 Última sessão de trabalho: **2026-12-04**, na máquina Linux, com o Claude Code no terminal — **a
