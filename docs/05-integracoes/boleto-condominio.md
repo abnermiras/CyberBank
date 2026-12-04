@@ -12,8 +12,8 @@ Integração **de entrada**, por arquivo. O usuário escolhe o tipo, a conta e s
 boleto; o sistema lê a **composição da cobrança** em memória e devolve um **item importado**
 por linha. O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
-**Ainda não há código.** Este é o doc que o passo 1 do `08-fluxos/nova-integracao-externa.md`
-pede antes do código.
+**O leitor existe** (`importacao/dominio` e `importacao/persistencia`); o endpoint, a origem e a
+tela ainda não.
 
 ## O que entra
 
@@ -76,8 +76,9 @@ Linha digitável ausente ou com dígito verificador errado → recusa.
 ### 2. A composição: as linhas que viram itens
 
 Cada tipo tem um leitor. O leitor primeiro confere que o documento **é** daquela
-administradora (nome ou CNPJ do beneficiário); se não for, recusa com "este arquivo não é
-um boleto do tipo escolhido".
+administradora; se não for, recusa com `DOCUMENTO_DE_OUTRO_TIPO`. Na Neon, a marca é o rótulo
+`Nº Neon` da ficha de compensação, junto com o quadro `COMPOSIÇÃO DO BOLETO`, a linha
+`Nosso Numero` do cabeçalho e uma linha digitável válida.
 
 **O layout da Neon**, como os boletos reais mostraram:
 
@@ -90,8 +91,13 @@ um boleto do tipo escolhido".
 | A descrição do gás vem truncada, e o formato dos números dela mudou no meio da série | Da descrição só se tira o texto para exibir; nada é interpretado dela |
 | Bloco INTERNET com usuário e senha do portal | Ignorado. Nunca sai do leitor |
 
-**Conferência:** soma das linhas = `TOTAL` do quadro = valor do documento impresso = valor da
-linha digitável. Qualquer divergência → recusa (`importacao-conciliacao`).
+**Conferência:** soma das linhas = `TOTAL` do quadro = valor do cabeçalho = valor do documento
+impresso = valor da linha digitável. Qualquer divergência → recusa (`importacao-conciliacao`).
+O quadro com **uma só** cópia dos valores também se lê; com duas cópias diferentes, recusa.
+
+O fator de vencimento é ambíguo entre os dois ciclos: o leitor escolhe a data mais próxima do
+dia da leitura. Fator abaixo de 1000 só existe no primeiro ciclo; fator zero (boleto sem
+vencimento) é recusado.
 
 ## Mapeamento: linha da composição → item importado
 
@@ -113,11 +119,11 @@ layout da Neon:
 
 ```
 COMPOSIÇÃO DO BOLETO
-Gás 9,9000m³ 22,7700Kg (Leit.100,0000-109,9
+Gás 5,0000m³ 11,5000Kg (Leit.100,0000-105,0
 Condomínio 01/2027
 Fundo de reserva 01/2027
 Tx.Leitura 01/2027
-Água 8,6000m³ (Leit.200,0000-208,6000)
+Água 7,0000m³ (Leit.200,0000-207,0000)
 80,00
 400,00
 20,00
@@ -129,19 +135,20 @@ Tx.Leitura 01/2027
 20,00
 8,00
 72,00
-580,00 TOTAL
+580,00
+TOTAL
 ```
 
 Linha digitável fictícia, com o valor nos últimos 10 dígitos:
-`23790.00000 00000.000000 00000.000000 0 13000000058000`.
+`23791.23454 67890.123457 67890.123457 5 13000000058000` (dígitos verificadores válidos, campo livre inventado; vence em 19/12/2025).
 
 | `ordem` | `descricao` | `valor` |
 |---|---|---|
-| 1 | Gás 9,9000m³ 22,7700Kg (Leit.100,0000-109,9 | `8000` |
+| 1 | Gás 5,0000m³ 11,5000Kg (Leit.100,0000-105,0 | `8000` |
 | 2 | Condomínio 01/2027 | `40000` |
 | 3 | Fundo de reserva 01/2027 | `2000` |
 | 4 | Tx.Leitura 01/2027 | `800` |
-| 5 | Água 8,6000m³ (Leit.200,0000-208,6000) | `7200` |
+| 5 | Água 7,0000m³ (Leit.200,0000-207,0000) | `7200` |
 
 Soma `58000` = `TOTAL` = valor da linha digitável → **lido**.
 
@@ -158,8 +165,10 @@ O PDF real **nunca entra na pasta do projeto**, e `*.pdf` está no `.gitignore`:
 
 ## O que vai para o log
 
-**Uma linha: o nosso número e o motivo.** Exemplo: `boleto 09/00000000000-0 recusado: soma das
-linhas difere do total`.
+**Uma linha: o nosso número e o código do motivo**, em `INFO`. Exemplo:
+`boleto 09/00000000001-0 recusado: COMPOSICAO_NAO_CONFERE`. O motivo é o código do catálogo
+(`docs/04-api/erros.md`), nunca o trecho do documento que falhou. Leitura que confere não
+escreve nada.
 
 Nunca: texto do PDF, pagador, CPF, endereço, valores, usuário ou senha do portal — nem no log,
 nem em mensagem de exceção. Se a recusa acontecer antes de o nosso número ser lido, a linha leva
@@ -172,10 +181,10 @@ só o motivo.
 ## Pronto quando
 
 - [x] `ADR-0017` aceito
-- [ ] Leitor da Neon testado com texto fictício: ordem trocada, blocos opcionais, gás truncado,
+- [x] Leitor da Neon testado com texto fictício: ordem trocada, blocos opcionais, gás truncado,
       soma que não bate
 - [ ] A mesma linha lida duas vezes não gera dois lançamentos, com teste
-- [ ] PDF malformado, PDF sem texto e arquivo que não é PDF não derrubam nada e são recusados
+- [x] PDF malformado, PDF sem texto e arquivo que não é PDF não derrubam nada e são recusados
 - [ ] Nada do upload é gravado em disco
 - [ ] Teste manual com um boleto real pela tela
 - [ ] Linha em `05-integracoes/visao-geral.md`
