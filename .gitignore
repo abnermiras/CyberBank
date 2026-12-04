@@ -27,6 +27,11 @@ logs/
 *.sql.gz
 *.dump
 
+# Documento real (docs/05-integracoes/boleto-condominio.md): o boleto traz CPF e a
+# senha do portal da administradora. O PDF real mora fora do projeto; esta linha e
+# a barreira para o dia em que alguem copiar um para dentro.
+*.pdf
+
 # Cookie jar dos roteiros de conferencia no navegador
 ck*.txt
 cookies.txt

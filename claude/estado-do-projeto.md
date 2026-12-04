@@ -13,8 +13,12 @@ Situação em **2026-12-04**: **o cartão de crédito se compartilha está em `m
 
 **Próxima feature, só documentada (04/12): importar boleto de condomínio, e depois OFX.**
 Nenhum código. Entrada: `docs/02-dominio/importacao-conciliacao.md`, com
-`05-integracoes/boleto-condominio.md` e `06-interface/importacao.md`. Antes de codar: um PDF
-real do Abner como fixture, o ADR da biblioteca de PDF e as decisões em aberto dos três docs.
+`05-integracoes/boleto-condominio.md` e `06-interface/importacao.md`. **Revisto no mesmo dia
+com o Abner:** o PDF **não é guardado** (nem banco, nem disco), o servidor não guarda importação
+nem item — o grid vive na tela e a origem no lançamento impede duplicar —, a leitura é tudo ou
+nada, e **nenhum PDF real entra no projeto** (`*.pdf` no `.gitignore`; teste manual pela tela,
+texto fictício nos testes). Antes de codar: o ADR da biblioteca de PDF e as decisões em aberto
+dos três docs.
 
 Última sessão de trabalho: **2026-10-04**, na máquina Linux, com o Claude Code no terminal — **o
 cartão de crédito se compartilha** (`V018`, `ADR-0016`).

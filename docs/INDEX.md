@@ -110,7 +110,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 
 | Documento | Dono do fato | Status |
 |---|---|---|
-| [`boleto-condominio.md`](05-integracoes/boleto-condominio.md) | como o PDF do boleto de condominio entra, onde fica guardado, como e lido e o mapeamento das linhas para item importado | rascunho |
+| [`boleto-condominio.md`](05-integracoes/boleto-condominio.md) | como o PDF do boleto de condominio entra, como e lido sem ser guardado e o mapeamento das linhas para item importado | rascunho |
 | [`captura-notificacao.md`](05-integracoes/captura-notificacao.md) | o caminho da notificacao do banco ate virar lancamento pendente | stub |
 | [`ofx.md`](05-integracoes/ofx.md) | leitura de arquivos OFX/extrato e mapeamento para lancamento | stub |
 | [`open-finance.md`](05-integracoes/open-finance.md) | avaliacao e eventual uso do Open Finance Brasil | stub |
@@ -128,7 +128,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`direcao-visual.md`](06-interface/direcao-visual.md) | a linguagem visual do Cyberbank: paleta, tipografia, forma e o limite do efeito | rascunho |
 | [`extrato.md`](06-interface/extrato.md) | a lista de movimento, a linha resumida e o modal que abre um lancamento inteiro | ativo |
 | [`fatura.md`](06-interface/fatura.md) | a tela do ciclo do cartao: os tres numeros de cada fatura, a janela que importa e as acoes de pagar, fechar e abrir | ativo |
-| [`importacao.md`](06-interface/importacao.md) | a tela de importar arquivo: o upload, a lista de importações e o grid em que se escolhe o que vira lançamento | rascunho |
+| [`importacao.md`](06-interface/importacao.md) | a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento | rascunho |
 | [`navegacao.md`](06-interface/navegacao.md) | estrutura de navegacao, onde o ambiente vive na tela e como se lanca | rascunho |
 | [`perfil.md`](06-interface/perfil.md) | a tela do proprio usuario: onde se entra, as secoes, o seletor de avatar, os convites, as ofertas de cartao e as pessoas de cada ambiente | ativo |
 | [`reserva.md`](06-interface/reserva.md) | a tela do patrimonio: as aplicacoes, a idade do valor informado e a distincao entre fluxo de caixa e patrimonio | ativo |

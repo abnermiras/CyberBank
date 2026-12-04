@@ -1,16 +1,16 @@
 ---
 id: 05-integracoes/boleto-condominio
 titulo: Boleto de condominio
-dono: como o PDF do boleto de condominio entra, onde fica guardado, como e lido e o mapeamento das linhas para item importado
+dono: como o PDF do boleto de condominio entra, como e lido sem ser guardado e o mapeamento das linhas para item importado
 ler-junto: [02-dominio/importacao-conciliacao, 06-interface/importacao]
 status: rascunho
 ---
 
 # Boleto de condomínio
 
-Integração **de entrada**, por arquivo. O usuário sobe o PDF do boleto, o sistema guarda o
-arquivo no Pi, lê a **composição da cobrança** e cria um **item importado** por linha. O que
-acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
+Integração **de entrada**, por arquivo. O usuário escolhe o tipo, a conta e sobe o PDF do
+boleto; o sistema lê a **composição da cobrança** em memória e devolve um **item importado**
+por linha. O que acontece com os itens é de `docs/02-dominio/importacao-conciliacao.md`.
 
 **Ainda não há código.** Este é o doc que o passo 1 do `08-fluxos/nova-integracao-externa.md`
 pede antes do código.
@@ -19,24 +19,39 @@ pede antes do código.
 
 | Aspecto | Decisão |
 |---|---|
+| Tipo | Escolhido pelo usuário **antes** do envio. O primeiro é **Boleto Condomínio - Neon** |
 | Formato | **PDF digital**, baixado do site ou app da administradora, com texto selecionável |
-| Fora do escopo | PDF escaneado e foto: exigiriam OCR. Chegam como `NAO_RECONHECIDO` |
-| Quantidade | Um ou vários arquivos por envio; cada arquivo é uma importação |
+| Fora do escopo | PDF escaneado e foto: exigiriam OCR. São recusados |
+| Quantidade | **Um arquivo por envio**: a conta e o grid são de um documento |
 | Período | Qualquer mês, passado ou futuro |
-| Validação na borda | Os primeiros bytes são `%PDF`; tamanho máximo definido no endpoint; o PDF é só lido, nunca executado nem renderizado |
+| Validação na borda | Os primeiros bytes são `%PDF`; tamanho máximo de **2 MB** no endpoint; o PDF é só lido, nunca executado nem renderizado |
 
-## Onde fica guardado
+O tipo nomeia a **administradora**, e não o condomínio: o leitor depende do layout de quem
+emite. Trocou a administradora, nasce outro tipo.
 
-**No Postgres do Pi, em coluna `bytea` da tabela da importação, com `ambiente_id`.**
+## O arquivo não é guardado
 
-| Por quê | |
+**Nem no banco, nem em disco, nem em arquivo temporário.** O PDF existe só durante a
+requisição que o lê.
+
+| Onde poderia ficar | Como se impede |
 |---|---|
-| Isolamento | O RLS do `ADR-0002` protege o arquivo como protege o resto. Em disco, o isolamento seria código novo |
-| Backup | O dump do banco leva o arquivo junto. Não existe segundo lugar para esquecer |
-| Tamanho | Boleto tem dezenas a centenas de KB; doze por ano por ambiente cabem sem custo |
+| Banco | Não há coluna para ele. A importação não é guardada (`importacao-conciliacao`) |
+| Temporário do upload | O multipart guarda em memória todo arquivo até o tamanho máximo do endpoint |
+| Rascunho do leitor | O PDFBox é aberto em modo só memória |
+| Log e exceção | Ver *O que vai para o log* |
 
-**Revisitar se** os arquivos passarem a ser grandes (o extrato em PDF, por exemplo) ou o banco
-crescer por causa deles.
+**Por quê:** o boleto traz nome e CPF de quem paga, endereço, e o **usuário e a senha do portal
+da administradora**. Guardar o arquivo seria guardar a senha de um terceiro, e o dump do banco a
+levaria junto para todo backup. *(Substitui, em 04/12/2026, a decisão de guardar o PDF em
+`bytea`.)*
+
+## Duas exceções ao fluxo de integração externa
+
+| O fluxo pede | Aqui | Por quê |
+|---|---|---|
+| Teste com **amostra real** salva como fixture | **Nenhum PDF real dentro do projeto.** Ver *Como se testa* | O repositório vai para o GitHub, e o PDF real carrega dado pessoal e senha |
+| Um lugar onde o que falhou fica visível para reprocessar | A recusa volta para a tela com o motivo; o arquivo **continua com o usuário**, que reenvia | Guardar o que falhou seria guardar o arquivo |
 
 ## Como é lido
 
@@ -51,70 +66,128 @@ administradora. Dela saem:
 |---|---|---|
 | Valor do documento | últimos 10 dígitos, em centavos | conferência da soma das linhas |
 | Vencimento | fator de vencimento (4 dígitos antes do valor) | `dataEvento` proposta dos itens |
-| Identidade | a linha inteira, normalizada só para dígitos | chave de idempotência do documento |
+| Identidade | a linha inteira, normalizada só para dígitos | identidade do documento na origem dos lançamentos |
 
 O fator de vencimento conta dias a partir de 07/10/1997 e **recomeçou em 1000 no dia
 22/02/2025**. A conversão tem de tratar os dois ciclos.
 
-Se a linha digitável não for encontrada ou o dígito verificador falhar, a importação é
-`NAO_RECONHECIDO`.
+Linha digitável ausente ou com dígito verificador errado → recusa.
 
 ### 2. A composição: as linhas que viram itens
 
-A composição da cobrança (taxa ordinária, fundo de reserva, água, gás, multa…) **varia por
-administradora**. Cada layout tem um leitor próprio, escolhido pelo texto do documento
-(nome ou CNPJ do beneficiário).
+Cada tipo tem um leitor. O leitor primeiro confere que o documento **é** daquela
+administradora (nome ou CNPJ do beneficiário); se não for, recusa com "este arquivo não é
+um boleto do tipo escolhido".
 
-| Situação | Resultado |
+**O layout da Neon**, como os boletos reais mostraram:
+
+| Característica | Consequência para o leitor |
 |---|---|
-| Layout conhecido e soma das linhas = valor do documento | `LIDO` |
-| Layout conhecido e a soma não bate | `LIDO_COM_DIFERENCA`; os itens são criados e a diferença aparece na tela |
-| Nenhum leitor reconhece o layout | `NAO_RECONHECIDO`; o arquivo fica guardado |
+| A ordem das linhas muda de um mês para outro | Linha se reconhece pelo texto, nunca pela posição |
+| Na extração de texto, as N descrições saem num bloco e os N valores noutro — duas vezes —, seguidos do total | Casar descrição e valor pela ordem dentro dos blocos, e conferir que as duas cópias dos valores são iguais |
+| O quadro muda de lugar na página quando entra um bloco opcional | Âncora no texto: tudo entre `COMPOSIÇÃO DO BOLETO` e `TOTAL`. Coordenada fixa é proibida |
+| Blocos opcionais: MENSAGEM IMPORTANTE, PASTAS DIGITAIS, segunda página em branco | Ficam fora da âncora e são ignorados |
+| A descrição do gás vem truncada, e o formato dos números dela mudou no meio da série | Da descrição só se tira o texto para exibir; nada é interpretado dela |
+| Bloco INTERNET com usuário e senha do portal | Ignorado. Nunca sai do leitor |
 
-**Começa com um leitor só**: o layout da administradora do condomínio do Abner.
+**Conferência:** soma das linhas = `TOTAL` do quadro = valor do documento impresso = valor da
+linha digitável. Qualquer divergência → recusa (`importacao-conciliacao`).
 
 ## Mapeamento: linha da composição → item importado
 
 | Campo do item | Origem |
 |---|---|
 | `descricao` | o texto da linha, sem espaço duplicado e sem o valor. O sistema não traduz nem abrevia |
-| `valor` | o valor da linha, convertido para centavos (`1.234,56` → `123456`) |
+| `valor` | o valor da linha em centavos, **com sinal** (`1.234,56` → `123456`; `-10,00` → `-1000`) |
 | `dataProposta` | o vencimento, lido da linha digitável. **Igual para todas as linhas do boleto** |
-| `competencia` | o mês de referência impresso, se o layout trouxer. É informação de tela, não vai para o lançamento |
-| `ordem` | a posição da linha no documento, para o grid mostrar na ordem do boleto |
+| `competencia` | o mês de referência impresso. É informação de tela, não vai para o lançamento |
+| `ordem` | a posição da linha no documento. É a ordem do grid **e** a segunda parte da origem |
 
-Linha que não se lê inteira (texto sem valor, valor sem texto) **não** vira item calado. Ela
-conta para a diferença da soma e deixa a importação em `LIDO_COM_DIFERENCA`.
+O sentido do lançamento que nasce de um valor negativo é regra de domínio
+(`importacao-conciliacao`).
 
-## Exemplo bruto real
+## Exemplo bruto (fictício)
 
-**Falta.** O teste exige um PDF real como fixture (passo 3 do fluxo). Antes de codar, o Abner
-entrega um boleto e este bloco ganha:
+**Valores, leituras e linha digitável inventados.** A estrutura é a que o PDFBox extrai do
+layout da Neon:
 
-- o texto extraído do trecho da composição, literal, com dados pessoais mascarados;
-- a linha digitável mascarada;
-- os itens esperados, campo a campo.
+```
+COMPOSIÇÃO DO BOLETO
+Gás 9,9000m³ 22,7700Kg (Leit.100,0000-109,9
+Condomínio 01/2027
+Fundo de reserva 01/2027
+Tx.Leitura 01/2027
+Água 8,6000m³ (Leit.200,0000-208,6000)
+80,00
+400,00
+20,00
+8,00
+72,00
+580,00
+80,00
+400,00
+20,00
+8,00
+72,00
+580,00 TOTAL
+```
+
+Linha digitável fictícia, com o valor nos últimos 10 dígitos:
+`23790.00000 00000.000000 00000.000000 0 13000000058000`.
+
+| `ordem` | `descricao` | `valor` |
+|---|---|---|
+| 1 | Gás 9,9000m³ 22,7700Kg (Leit.100,0000-109,9 | `8000` |
+| 2 | Condomínio 01/2027 | `40000` |
+| 3 | Fundo de reserva 01/2027 | `2000` |
+| 4 | Tx.Leitura 01/2027 | `800` |
+| 5 | Água 8,6000m³ (Leit.200,0000-208,6000) | `7200` |
+
+Soma `58000` = `TOTAL` = valor da linha digitável → **lido**.
+
+## Como se testa
+
+| Camada | O que cobre | Com quê |
+|---|---|---|
+| PDF → linhas de texto | Só a extração do PDFBox | **Teste manual**: o Abner sobe um boleto real pela tela |
+| Linhas → itens | Toda a regra: âncora, blocos, casamento, conferência, recusas | Texto **fictício** no formato do exemplo acima, escrito à mão |
+| Endpoint | Borda, recusas, origem que impede duplicar | PDF **sintético** gerado dentro do próprio teste |
+
+O PDF real **nunca entra na pasta do projeto**, e `*.pdf` está no `.gitignore`: um
+`git add .` não o pega; só `git add -f`, que é ato deliberado.
+
+## O que vai para o log
+
+**Uma linha: o nosso número e o motivo.** Exemplo: `boleto 09/00000000000-0 recusado: soma das
+linhas difere do total`.
+
+Nunca: texto do PDF, pagador, CPF, endereço, valores, usuário ou senha do portal — nem no log,
+nem em mensagem de exceção. Se a recusa acontecer antes de o nosso número ser lido, a linha leva
+só o motivo.
 
 ## Dependência nova
 
 Extrair texto de PDF em Java exige biblioteca. A candidata é **Apache PDFBox**: licença
-Apache 2.0, Java puro, roda no Pi, sem serviço externo. Pela regra 3 do `CLAUDE.md`, ela
-**só entra com ADR**, escrito antes do primeiro código desta integração.
+Apache 2.0, Java puro, roda no Pi, sem serviço externo, e abre o documento só em memória. Pela
+regra 3 do `CLAUDE.md`, ela **só entra com ADR**, escrito antes do primeiro código desta
+integração.
 
 ## Pronto quando
 
 - [ ] ADR da biblioteca de PDF aceito
-- [ ] Exemplo bruto real neste doc e salvo como fixture
-- [ ] Mesmo arquivo e mesmo boleto em outro arquivo recusados, com teste
-- [ ] PDF malformado, PDF sem texto e arquivo que não é PDF não derrubam nada e terminam em
-      `NAO_RECONHECIDO` ou em recusa na borda
+- [ ] Leitor da Neon testado com texto fictício: ordem trocada, blocos opcionais, gás truncado,
+      soma que não bate
+- [ ] A mesma linha lida duas vezes não gera dois lançamentos, com teste
+- [ ] PDF malformado, PDF sem texto e arquivo que não é PDF não derrubam nada e são recusados
+- [ ] Nada do upload é gravado em disco
+- [ ] Teste manual com um boleto real pela tela
 - [ ] Linha em `05-integracoes/visao-geral.md`
 
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
-| Item, situação do item, salvar como lançamento, idempotência | `02-dominio/importacao-conciliacao` |
-| A tela de upload e do grid | `06-interface/importacao` |
+| Item, salvar como lançamento, origem e o que impede duplicar | `02-dominio/importacao-conciliacao` |
+| A tela do tipo, da conta, do envio e do grid | `06-interface/importacao` |
 | Isolamento por ambiente | `ADR-0002` |
 | Superfície exposta e upload | `01-arquitetura/seguranca` |
