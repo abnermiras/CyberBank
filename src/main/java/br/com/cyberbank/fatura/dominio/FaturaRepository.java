@@ -13,6 +13,8 @@ public interface FaturaRepository {
 
     Optional<Fatura> buscarDoAmbiente(Long id, Long ambienteId);
 
+    Optional<Fatura> buscarAcessivel(Long id);
+
     Optional<Fatura> buscarAbertaDaConta(Long contaId);
 
     List<Fatura> listarDaConta(Long contaId);

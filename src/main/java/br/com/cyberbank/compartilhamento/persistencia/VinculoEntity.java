@@ -23,6 +23,9 @@ public class VinculoEntity {
     @Column(name = "conta_id")
     private Long contaId;
 
+    @Column(name = "meio_id")
+    private Long meioId;
+
     @Column(name = "ambiente_origem_id", nullable = false)
     private Long ambienteOrigemId;
 
@@ -32,20 +35,26 @@ public class VinculoEntity {
     @Column(name = "criado_por", nullable = false)
     private Long criadoPor;
 
+    @Column(name = "emprestado_por")
+    private Long emprestadoPor;
+
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
     protected VinculoEntity() {
     }
 
-    public VinculoEntity(Long id, String objeto, Long contaId, Long ambienteOrigemId,
-            Long ambienteDestinoId, Long criadoPor, Instant criadoEm) {
+    public VinculoEntity(Long id, String objeto, Long contaId, Long meioId,
+            Long ambienteOrigemId, Long ambienteDestinoId, Long criadoPor, Long emprestadoPor,
+            Instant criadoEm) {
         this.id = id;
         this.objeto = objeto;
         this.contaId = contaId;
+        this.meioId = meioId;
         this.ambienteOrigemId = ambienteOrigemId;
         this.ambienteDestinoId = ambienteDestinoId;
         this.criadoPor = criadoPor;
+        this.emprestadoPor = emprestadoPor;
         this.criadoEm = criadoEm;
     }
 
@@ -55,6 +64,10 @@ public class VinculoEntity {
 
     public Long getContaId() {
         return contaId;
+    }
+
+    public Long getMeioId() {
+        return meioId;
     }
 
     public Long getAmbienteOrigemId() {
@@ -67,6 +80,10 @@ public class VinculoEntity {
 
     public Long getCriadoPor() {
         return criadoPor;
+    }
+
+    public Long getEmprestadoPor() {
+        return emprestadoPor;
     }
 
     public Instant getCriadoEm() {

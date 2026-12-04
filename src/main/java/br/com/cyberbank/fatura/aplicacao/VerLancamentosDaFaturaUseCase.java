@@ -5,8 +5,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
+import br.com.cyberbank.ambiente.dominio.Ambiente;
+import br.com.cyberbank.ambiente.dominio.AmbienteRepository;
 import br.com.cyberbank.categoria.dominio.Categoria;
 import br.com.cyberbank.categoria.dominio.CategoriaRepository;
 import br.com.cyberbank.comum.erro.CodigoDeErro;
@@ -25,30 +26,37 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class VerLancamentosDaFaturaUseCase {
 
+    private static final String AMBIENTE_SEM_NOME = "outro ambiente";
+
     private final FaturaRepository faturas;
     private final LancamentoRepository lancamentos;
     private final MeioRepository meios;
     private final CategoriaRepository categorias;
+    private final AmbienteRepository ambientes;
 
     public VerLancamentosDaFaturaUseCase(FaturaRepository faturas,
             LancamentoRepository lancamentos, MeioRepository meios,
-            CategoriaRepository categorias) {
+            CategoriaRepository categorias, AmbienteRepository ambientes) {
         this.faturas = faturas;
         this.lancamentos = lancamentos;
         this.meios = meios;
         this.categorias = categorias;
+        this.ambientes = ambientes;
     }
 
     @Transactional(readOnly = true)
     public LancamentosDaFatura executar(Long ambienteId, Long faturaId) {
-        Fatura fatura = faturas.buscarDoAmbiente(faturaId, ambienteId)
+        Fatura fatura = faturas.buscarAcessivel(faturaId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
 
-        List<Lancamento> daFatura = lancamentos.listarDaFatura(faturaId, ambienteId);
+        List<Lancamento> daFatura = lancamentos.listarDaFatura(faturaId);
         Map<Long, String> nomeDaCategoria = nomesDasCategorias(ambienteId);
-        Map<Long, int[]> posicaoDaParcela = posicoesDasParcelas(daFatura, ambienteId);
+        Map<Long, int[]> posicaoDaParcela = posicoesDasParcelas(daFatura);
+        Map<Long, String> nomeDoAmbiente = new HashMap<>();
 
-        List<Meio> doContrato = meios.listarDaConta(fatura.contaId(), ambienteId);
+        List<Meio> doContrato = meios.listarAcessiveis(ambienteId).stream()
+                .filter(meio -> meio.contaId().equals(fatura.contaId()))
+                .toList();
 
         Map<Long, List<LancamentosDaFatura.LancamentoDaFatura>> porCartao = new LinkedHashMap<>();
         Map<Long, Long> totalPorCartao = new HashMap<>();
@@ -59,12 +67,18 @@ public class VerLancamentosDaFaturaUseCase {
             nomeDoCartao.put(cartao.id(), cartao.nome());
         }
 
+        Map<Long, Long> totalPorAmbiente = new LinkedHashMap<>();
+        totalPorAmbiente.put(fatura.ambienteId(), 0L);
+
         LancamentosDaFatura.LancamentoDaFatura saldoAnterior = null;
         LancamentosDaFatura.LancamentoDaFatura rolado = null;
         long total = 0;
 
         for (Lancamento lancamento : daFatura) {
-            var linha = paraLinha(lancamento, nomeDaCategoria, posicaoDaParcela);
+            String deOutroAmbiente = lancamento.ambienteId().equals(ambienteId) ? null
+                    : nomeDoAmbiente.computeIfAbsent(lancamento.ambienteId(), this::nomeDe);
+            var linha = paraLinha(lancamento, nomeDaCategoria, posicaoDaParcela,
+                    deOutroAmbiente);
 
             if (lancamento.rolagemDeFatura() != null) {
                 if (lancamento.sentido() == Sentido.ENTRADA) {
@@ -72,11 +86,15 @@ public class VerLancamentosDaFaturaUseCase {
                 } else {
                     saldoAnterior = linha;
                     total += lancamento.valorCentavos();
+                    totalPorAmbiente.merge(lancamento.ambienteId(), lancamento.valorCentavos(),
+                            Long::sum);
                 }
                 continue;
             }
 
             total += -lancamento.valorComSinal();
+            totalPorAmbiente.merge(lancamento.ambienteId(), -lancamento.valorComSinal(),
+                    Long::sum);
 
             Long cartaoId = lancamento.meioId();
             porCartao.computeIfAbsent(cartaoId, qual -> new ArrayList<>()).add(linha);
@@ -90,19 +108,34 @@ public class VerLancamentosDaFaturaUseCase {
                         totalPorCartao.getOrDefault(cartao.getKey(), 0L), cartao.getValue()))
                 .toList();
 
-        return new LancamentosDaFatura(total, saldoAnterior, cartoes, rolado);
+        List<LancamentosDaFatura.Parte> partes = totalPorAmbiente.entrySet().stream()
+                .filter(parte -> parte.getValue() != 0 || parte.getKey().equals(ambienteId))
+                .map(parte -> new LancamentosDaFatura.Parte(parte.getKey(),
+                        nomeDoAmbiente.computeIfAbsent(parte.getKey(), this::nomeDe),
+                        parte.getKey().equals(ambienteId), parte.getValue()))
+                .toList();
+
+        return new LancamentosDaFatura(total, saldoAnterior, cartoes, rolado,
+                partes.size() > 1 ? partes : List.of());
     }
 
     private LancamentosDaFatura.LancamentoDaFatura paraLinha(Lancamento lancamento,
-            Map<Long, String> nomeDaCategoria, Map<Long, int[]> posicaoDaParcela) {
+            Map<Long, String> nomeDaCategoria, Map<Long, int[]> posicaoDaParcela,
+            String deOutroAmbiente) {
 
         int[] parcela = posicaoDaParcela.get(lancamento.id());
 
         return new LancamentosDaFatura.LancamentoDaFatura(lancamento.id(),
                 lancamento.dataEvento(), lancamento.descricao(), lancamento.sentido().name(),
                 lancamento.valorCentavos(), lancamento.situacao().name(),
-                nomeDaCategoria.get(lancamento.categoriaId()), lancamento.doCiclo(),
-                parcela == null ? null : parcela[0], parcela == null ? null : parcela[1]);
+                deOutroAmbiente == null ? nomeDaCategoria.get(lancamento.categoriaId()) : null,
+                lancamento.doCiclo(),
+                parcela == null ? null : parcela[0], parcela == null ? null : parcela[1],
+                deOutroAmbiente);
+    }
+
+    private String nomeDe(Long ambienteId) {
+        return ambientes.buscar(ambienteId).map(Ambiente::nome).orElse(AMBIENTE_SEM_NOME);
     }
 
     private Map<Long, String> nomesDasCategorias(Long ambienteId) {
@@ -113,21 +146,23 @@ public class VerLancamentosDaFaturaUseCase {
         return nomes;
     }
 
-    private Map<Long, int[]> posicoesDasParcelas(List<Lancamento> daFatura, Long ambienteId) {
+    private Map<Long, int[]> posicoesDasParcelas(List<Lancamento> daFatura) {
         Map<Long, int[]> posicao = new HashMap<>();
 
-        daFatura.stream()
-                .map(Lancamento::parcelamentoId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .forEach(parcelamentoId -> {
-                    List<Lancamento> irmas =
-                            lancamentos.listarDoParcelamento(parcelamentoId, ambienteId);
-                    for (int indice = 0; indice < irmas.size(); indice++) {
-                        posicao.put(irmas.get(indice).id(),
-                                new int[] { indice + 1, irmas.size() });
-                    }
-                });
+        Map<Long, Long> ambienteDoParcelamento = new HashMap<>();
+        for (Lancamento lancamento : daFatura) {
+            if (lancamento.parcelamentoId() != null) {
+                ambienteDoParcelamento.putIfAbsent(lancamento.parcelamentoId(),
+                        lancamento.ambienteId());
+            }
+        }
+
+        ambienteDoParcelamento.forEach((parcelamentoId, ambienteId) -> {
+            List<Lancamento> irmas = lancamentos.listarDoParcelamento(parcelamentoId, ambienteId);
+            for (int indice = 0; indice < irmas.size(); indice++) {
+                posicao.put(irmas.get(indice).id(), new int[] { indice + 1, irmas.size() });
+            }
+        });
         return posicao;
     }
 }

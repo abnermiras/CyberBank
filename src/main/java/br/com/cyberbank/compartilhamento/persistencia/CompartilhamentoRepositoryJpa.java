@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 public class CompartilhamentoRepositoryJpa implements CompartilhamentoRepository {
 
     private static final String OBJETO_CONTA = "CONTA";
+    private static final String OBJETO_MEIO = "MEIO";
 
     private final VinculoJpa jpa;
 
@@ -21,8 +22,9 @@ public class CompartilhamentoRepositoryJpa implements CompartilhamentoRepository
 
     @Override
     public Compartilhamento salvar(Compartilhamento c) {
-        return paraDominio(jpa.saveAndFlush(new VinculoEntity(c.id(), OBJETO_CONTA,
-                c.contaId(), c.ambienteOrigemId(), c.ambienteDestinoId(), c.criadoPor(),
+        return paraDominio(jpa.saveAndFlush(new VinculoEntity(c.id(),
+                c.ehDeCartao() ? OBJETO_MEIO : OBJETO_CONTA, c.contaId(), c.meioId(),
+                c.ambienteOrigemId(), c.ambienteDestinoId(), c.criadoPor(), c.emprestadoPor(),
                 c.criadoEm())));
     }
 
@@ -33,8 +35,22 @@ public class CompartilhamentoRepositoryJpa implements CompartilhamentoRepository
     }
 
     @Override
+    public Optional<Compartilhamento> buscarDoCartao(Long meioId, Long ambienteDestinoId) {
+        return jpa.findByMeioIdAndAmbienteDestinoId(meioId, ambienteDestinoId)
+                .map(CompartilhamentoRepositoryJpa::paraDominio);
+    }
+
+    @Override
     public List<Compartilhamento> listarDaConta(Long contaId, Long ambienteOrigemId) {
         return jpa.findByContaIdAndAmbienteOrigemIdOrderByIdAsc(contaId, ambienteOrigemId)
+                .stream()
+                .map(CompartilhamentoRepositoryJpa::paraDominio)
+                .toList();
+    }
+
+    @Override
+    public List<Compartilhamento> listarDoCartao(Long meioId, Long ambienteOrigemId) {
+        return jpa.findByMeioIdAndAmbienteOrigemIdOrderByIdAsc(meioId, ambienteOrigemId)
                 .stream()
                 .map(CompartilhamentoRepositoryJpa::paraDominio)
                 .toList();
@@ -48,12 +64,14 @@ public class CompartilhamentoRepositoryJpa implements CompartilhamentoRepository
     }
 
     @Override
-    public void revogar(Long contaId, Long ambienteDestinoId) {
-        jpa.deleteByContaIdAndAmbienteDestinoId(contaId, ambienteDestinoId);
+    public void revogar(Compartilhamento compartilhamento) {
+        jpa.apagar(compartilhamento.id());
     }
 
     private static Compartilhamento paraDominio(VinculoEntity e) {
-        return new Compartilhamento(e.getId(), e.getContaId(), e.getAmbienteOrigemId(),
-                e.getAmbienteDestinoId(), e.getCriadoPor(), e.getCriadoEm());
+        return new Compartilhamento(e.getId(), e.getContaId(), e.getMeioId(),
+                e.getAmbienteOrigemId(), e.getAmbienteDestinoId(), e.getCriadoPor(),
+                e.getEmprestadoPor() == null ? e.getCriadoPor() : e.getEmprestadoPor(),
+                e.getCriadoEm());
     }
 }

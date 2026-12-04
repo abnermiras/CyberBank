@@ -57,7 +57,7 @@ public class PagarFaturaUseCase {
     public List<Lancamento> executar(Long ambienteId, Long autorId, Long faturaId,
             Long contaPagadoraId, Long valorCentavos, LocalDate dataEvento) {
 
-        Fatura fatura = faturas.buscarDoAmbiente(faturaId, ambienteId)
+        Fatura fatura = faturas.buscarAcessivel(faturaId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
 
         fatura.exigirQueRecebaPagamento(numerosDasFaturas.de(fatura).numeros());
@@ -67,7 +67,7 @@ public class PagarFaturaUseCase {
         pagadora.exigirAtivaParaLancar();
         pagadora.exigirTransferivel();
 
-        Conta cartao = contas.buscarDoAmbiente(fatura.contaId(), ambienteId)
+        Conta cartao = contas.buscarAcessivel(fatura.contaId(), ambienteId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
 
         LocalDate hoje = diaLocal.hoje();

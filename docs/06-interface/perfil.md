@@ -1,7 +1,7 @@
 ---
 id: 06-interface/perfil
 titulo: Tela de Perfil
-dono: a tela do proprio usuario: onde se entra, as secoes, o seletor de avatar, os convites e as pessoas de cada ambiente
+dono: a tela do proprio usuario: onde se entra, as secoes, o seletor de avatar, os convites, as ofertas de cartao e as pessoas de cada ambiente
 ler-junto: [02-dominio/usuario, 06-interface/navegacao, 06-interface/direcao-visual]
 status: ativo
 ---
@@ -29,6 +29,7 @@ botão** e abre o Perfil; o `Sair`, ao lado, continua sendo um botão solto.
 |---|---|---|---|
 | 1 | **IDENTIDADE** | Avatar, nome, e-mail e a data de cadastro | funciona |
 | 2 | **CONVITES RECEBIDOS** | Os convites esperando resposta: aceitar ou recusar | funciona |
+| 2b | **CARTÕES OFERECIDOS A VOCÊ** | As ofertas de cartão esperando resposta: escolher o ambiente e aceitar, ou recusar | funciona |
 | 3 | **SENHA** | Senha atual, nova senha, e o aviso do que vai acontecer | funciona |
 | 4 | **TELEGRAM** | O `chat id` declarado, e o botão de desvincular | funciona, e **nada o consome ainda** |
 | — | **AMBIENTES** | Os ambientes a que a pessoa tem acesso, criar e renomear, e as **pessoas** de cada um — quem está, convidar, remover, sair | funciona; fica no **topo da coluna da direita** |
@@ -141,6 +142,20 @@ aceitar, e é o bastante para decidir.
   continua nele.
 - Sem convite, o bloco diz *Nenhum convite esperando por você* — e o rodapé diz que é **aqui**
   que eles chegam, nunca por e-mail.
+
+## CARTÕES OFERECIDOS A VOCÊ
+
+Logo abaixo dos convites, e pela mesma razão: quando existe, é o motivo de abrir a tela. Um
+cartão por oferta pendente: o **nome do cartão** como estava quando foi oferecido, **de onde e de
+quem** ele vem (*Ambiente Pessoal · Abner*) e quando.
+
+- **Aceitar em**: um seletor com os ambientes em que a pessoa é **dono ou editor** — é ela quem
+  escolhe onde o cartão será aceito (`docs/02-dominio/compartilhamento.md`). Sem nenhum, o botão
+  fica desabilitado.
+- Ao aceitar, o aviso diz **em qual ambiente** o cartão passou a ser aceito. A tela não troca de
+  ambiente sozinha.
+- Sem oferta, o bloco diz *Nenhum cartão oferecido a você*, e o rodapé diz o que a oferta é: **um**
+  cartão, não o contrato.
 
 ## SESSÕES ATIVAS
 

@@ -64,7 +64,8 @@ public class ContaController {
 
     public record CompartilhadaDeResponse(Long ambienteId, String nome,
             @JsonInclude(JsonInclude.Include.NON_NULL) Long emprestadaPorId,
-            @JsonInclude(JsonInclude.Include.NON_NULL) String emprestadaPor) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) String emprestadaPor,
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<Long> cartoes) {
     }
 
     public record ListaResponse(List<ContaResponse> itens, long emCaixaCentavos,
@@ -258,7 +259,8 @@ public class ContaController {
                         : new CompartilhadaDeResponse(comSaldo.compartilhadaDe().ambienteId(),
                                 comSaldo.compartilhadaDe().nome(),
                                 comSaldo.compartilhadaDe().emprestadaPorId(),
-                                comSaldo.compartilhadaDe().emprestadaPor()));
+                                comSaldo.compartilhadaDe().emprestadaPor(),
+                                comSaldo.compartilhadaDe().cartoes()));
     }
 
     private static ContaGravadaResponse paraRespostaGravada(Conta conta) {

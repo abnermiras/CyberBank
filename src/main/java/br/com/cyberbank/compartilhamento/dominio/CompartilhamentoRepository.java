@@ -9,9 +9,13 @@ public interface CompartilhamentoRepository {
 
     Optional<Compartilhamento> buscar(Long contaId, Long ambienteDestinoId);
 
+    Optional<Compartilhamento> buscarDoCartao(Long meioId, Long ambienteDestinoId);
+
     List<Compartilhamento> listarDaConta(Long contaId, Long ambienteOrigemId);
+
+    List<Compartilhamento> listarDoCartao(Long meioId, Long ambienteOrigemId);
 
     List<Compartilhamento> listarRecebidos(Long ambienteDestinoId);
 
-    void revogar(Long contaId, Long ambienteDestinoId);
+    void revogar(Compartilhamento compartilhamento);
 }

@@ -11,27 +11,57 @@ import br.com.cyberbank.comum.erro.ValidacaoException;
 public record Compartilhamento(
         Long id,
         Long contaId,
+        Long meioId,
         Long ambienteOrigemId,
         Long ambienteDestinoId,
         Long criadoPor,
+        Long emprestadoPor,
         Instant criadoEm) {
 
     public static Compartilhamento novo(Long contaId, boolean contaEhContratoDeCartao,
             Long ambienteOrigemId, Long ambienteDestinoId, boolean podeAlterarODestino,
             Long usuarioId, Instant agora) {
 
-        if (ambienteDestinoId == null) {
-            throw new ValidacaoException(List.of(new ErroDeValidacao("ambienteDestinoId",
-                    "OBRIGATORIO", "Escolha o ambiente que vai receber a conta.")));
-        }
+        exigirDestinoInformado(ambienteDestinoId, "Escolha o ambiente que vai receber a conta.");
         if (contaEhContratoDeCartao) {
             throw new RegraDeDominioException(CodigoDeErro.CONTA_CARTAO_NAO_SE_COMPARTILHA);
         }
-        if (ambienteDestinoId.equals(ambienteOrigemId) || !podeAlterarODestino) {
-            throw new RegraDeDominioException(CodigoDeErro.AMBIENTE_DESTINO_INVALIDO);
+        exigirDestinoValido(ambienteOrigemId, ambienteDestinoId, podeAlterarODestino);
+        return new Compartilhamento(null, contaId, null, ambienteOrigemId, ambienteDestinoId,
+                usuarioId, usuarioId, agora);
+    }
+
+    public static Compartilhamento deCartao(Long meioId, boolean meioEhCartaoDeCredito,
+            Long ambienteOrigemId, Long ambienteDestinoId, boolean podeAlterarODestino,
+            Long usuarioId, Instant agora) {
+
+        exigirDestinoInformado(ambienteDestinoId,
+                "Escolha o ambiente que vai receber o cartão.");
+        exigirCartaoDeCredito(meioEhCartaoDeCredito);
+        exigirDestinoValido(ambienteOrigemId, ambienteDestinoId, podeAlterarODestino);
+        return new Compartilhamento(null, null, meioId, ambienteOrigemId, ambienteDestinoId,
+                usuarioId, usuarioId, agora);
+    }
+
+    static Compartilhamento doCartaoAceito(Long meioId, Long ambienteOrigemId,
+            Long ambienteDestinoId, boolean podeAlterarODestino, Long quemAceitou,
+            Long quemOfereceu, Instant agora) {
+
+        exigirDestinoInformado(ambienteDestinoId,
+                "Escolha o ambiente que vai receber o cartão.");
+        exigirDestinoValido(ambienteOrigemId, ambienteDestinoId, podeAlterarODestino);
+        return new Compartilhamento(null, null, meioId, ambienteOrigemId, ambienteDestinoId,
+                quemAceitou, quemOfereceu, agora);
+    }
+
+    static void exigirCartaoDeCredito(boolean meioEhCartaoDeCredito) {
+        if (!meioEhCartaoDeCredito) {
+            throw new RegraDeDominioException(CodigoDeErro.SO_CARTAO_SE_COMPARTILHA);
         }
-        return new Compartilhamento(null, contaId, ambienteOrigemId, ambienteDestinoId,
-                usuarioId, agora);
+    }
+
+    public boolean ehDeCartao() {
+        return meioId != null;
     }
 
     public boolean devolvidoPor(Long ambienteDeQuemRevoga) {
@@ -48,7 +78,21 @@ public record Compartilhamento(
         }
     }
 
-    public boolean emprestadoPor(Long usuarioId) {
+    public boolean trazidoPor(Long usuarioId) {
         return criadoPor.equals(usuarioId);
+    }
+
+    private static void exigirDestinoInformado(Long ambienteDestinoId, String mensagem) {
+        if (ambienteDestinoId == null) {
+            throw new ValidacaoException(List.of(new ErroDeValidacao("ambienteDestinoId",
+                    "OBRIGATORIO", mensagem)));
+        }
+    }
+
+    private static void exigirDestinoValido(Long ambienteOrigemId, Long ambienteDestinoId,
+            boolean podeAlterarODestino) {
+        if (ambienteDestinoId.equals(ambienteOrigemId) || !podeAlterarODestino) {
+            throw new RegraDeDominioException(CodigoDeErro.AMBIENTE_DESTINO_INVALIDO);
+        }
     }
 }

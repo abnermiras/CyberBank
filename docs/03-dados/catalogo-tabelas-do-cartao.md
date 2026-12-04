@@ -50,17 +50,30 @@ e a ausência é regra: *"não existe encerrada como estado que impeça isso; ex
 | `ck_fatura_fecha_antes_de_vencer` | `data_fechamento < data_vencimento` |
 | `ix_fatura_ciclo` | `(ambiente_id, status, data_vencimento)` — a varredura da rotina: fechar o que chegou na data, encerrar o que venceu |
 
-`ENABLE` + `FORCE ROW LEVEL SECURITY`, com uma política só:
+`ENABLE` + `FORCE ROW LEVEL SECURITY`. A `V009` nasceu com uma política `ALL` por
+`ambiente_id`; a `V018` a separou por comando, porque o cartão compartilhado saiu:
 
 | Política | Comando | Regra |
 |---|---|---|
-| `fatura_do_ambiente` | `ALL` | `ambiente_id = app_ambiente_id()`, no `USING` e no `WITH CHECK` |
+| `fatura_visivel` | `SELECT` | `ambiente_id = app_ambiente_id()` **ou** existe vínculo de um cartão do contrato para o ambiente ativo |
+| `fatura_inserida_no_ambiente` | `INSERT` | `ambiente_id = app_ambiente_id()` **ou** é `FUTURA` de um contrato de que o ambiente ativo recebeu um cartão — a parcela do destino que cai num mês ainda sem fatura |
+| `fatura_alterada_no_ambiente` · `fatura_excluida_no_ambiente` | `UPDATE` · `DELETE` | `ambiente_id = app_ambiente_id()`. **Fechar e abrir são da origem** |
 
-**Sem o `OR` do `ADR-0004`, e isso é decisão, não esquecimento** — é a mesma escolha que o
-`evento` fez na `V006`. *"Quem fecha e abre a fatura de um cartão compartilhado"* está em aberto,
-e *"partes da fatura"* é Fase 2. O preço está nomeado: o destino de um cartão compartilhado vê o
-**lançamento** dele e não vê a fatura em que ele caiu. O `OR` entra junto com o
-compartilhamento, que é quando a regra dele existir.
+### Os números do contrato — `ADR-0016`
+
+O destino vê a fatura, mas não as linhas dos outros cartões. Os números do contrato chegam a ele
+por função `SECURITY DEFINER`, e **toda** leitura deles passa por ela:
+
+| Função | Devolve |
+|---|---|
+| `totais_das_faturas(bigint[])` | Por fatura **visível**: `total`, `pago`, `rolado`, `agendado` e quantos `PROVISIONADO` |
+| `saldo_do_contrato_de_cartao(conta, ate)` | O saldo de uma conta `CARTAO` visível — a dívida, com o sinal da conta |
+| `liquidar_provisionados_da_fatura(fatura)` | Liquida os lançamentos de **todos** os ambientes de uma fatura visível, `FECHADA` e com `a pagar` zerado; devolve quantos |
+
+O papel dono ganha em `lancamento` as duas políticas que elas usam, escritas `TO` ele:
+`lancamento_visivel_para_as_funcoes` (`SELECT` sem filtro) e
+`lancamento_liquidado_pelas_funcoes` (`UPDATE` só de `PROVISIONADO` para `REALIZADO`, em
+lançamento de fatura).
 
 ## `parcelamento` — família do ambiente (`V011`)
 
@@ -89,14 +102,15 @@ acaba quando a última parcela é paga.
 
 | Constraint | Protege |
 |---|---|
-| `fk_parcelamento_conta` · `fk_parcelamento_meio` · `fk_parcelamento_categoria` | Chaves **compostas** com `ambiente_id`: os três são do mesmo ambiente da série |
+| `fk_parcelamento_categoria` | Chave **composta** com `ambiente_id`: a categoria é do ambiente da série |
+| `fk_parcelamento_conta` · `fk_parcelamento_meio` | Chaves **simples** desde a `V018`, pela razão do `lancamento`: o destino parcela no cartão emprestado, e a série é dele enquanto o contrato é da origem |
 | `ck_parcelamento_parcelas` | `BETWEEN 2 AND 99`. **Uma parcela é uma compra à vista** |
 | `ck_parcelamento_valor_positivo` | `> 0` |
 | `ix_parcelamento_ambiente` | A lista do ambiente |
 
 `ENABLE` + `FORCE ROW LEVEL SECURITY`, com uma política `ALL` por `ambiente_id` — **sem o `OR`
-do `ADR-0004`**, como `fatura` e `evento`: o que o destino de um cartão compartilhado enxerga da
-série alheia é decisão do compartilhamento, e ela está em aberto.
+do `ADR-0004`**, como `evento`: a série é de quem comprou. O outro lado vê as **parcelas**, que são
+lançamentos do cartão, e não a série.
 
 ## `recorrencia` — família do ambiente (`V012`)
 

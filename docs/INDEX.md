@@ -49,6 +49,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`decisoes/ADR-0013-rotina-enxerga-ambientes-por-funcao.md`](01-arquitetura/decisoes/ADR-0013-rotina-enxerga-ambientes-por-funcao.md) | como uma rotina sem sessao atravessa o RLS sem virar bypass | ativo |
 | [`decisoes/ADR-0014-usuario-e-um-assunto.md`](01-arquitetura/decisoes/ADR-0014-usuario-e-um-assunto.md) | por que usuario, sessao e senha deixam de morar no pacote do ambiente | ativo |
 | [`decisoes/ADR-0015-gestao-de-acesso-por-funcao.md`](01-arquitetura/decisoes/ADR-0015-gestao-de-acesso-por-funcao.md) | como o dono le e remove o acesso de outra pessoa sem que a politica de acesso leia a propria tabela | ativo |
+| [`decisoes/ADR-0016-agregado-do-contrato-atravessa-por-funcao.md`](01-arquitetura/decisoes/ADR-0016-agregado-do-contrato-atravessa-por-funcao.md) | como quem recebe um cartão emprestado ve os numeros do contrato inteiro e liquida a fatura sem enxergar nem alterar o lancamento dos outros | ativo |
 | [`decisoes/README.md`](01-arquitetura/decisoes/README.md) | índice das ADRs e regra de quando escrever uma | ativo |
 | [`estrutura-de-pastas.md`](01-arquitetura/estrutura-de-pastas.md) | a arvore do projeto, a convencao de pacotes, onde criar cada arquivo novo e o que nao se versiona | ativo |
 | [`modulos.md`](01-arquitetura/modulos.md) | quais assuntos existem, quem pode depender de quem, e como dois assuntos conversam | ativo |
@@ -64,7 +65,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`ambiente-financeiro.md`](02-dominio/ambiente-financeiro.md) | o ambiente como agregado dono do dado: papeis, acesso, convite, ciclo de vida e a regra de isolamento | rascunho |
 | [`aplicacao-patrimonio.md`](02-dominio/aplicacao-patrimonio.md) | aplicacao como conta, aporte e resgate, atualizacao do valor atual e o calculo do patrimonio | rascunho |
 | [`categoria.md`](02-dominio/categoria.md) | a arvore de categorias, o sentido, e o que acontece ao renomear, inativar ou excluir | rascunho |
-| [`compartilhamento.md`](02-dominio/compartilhamento.md) | o vinculo que da uso de uma conta ou cartao a outro ambiente, o mascaramento de categoria e as partes da fatura | ativo |
+| [`compartilhamento.md`](02-dominio/compartilhamento.md) | o vinculo que da uso de uma conta ou cartao a outro ambiente, a oferta de cartao por e-mail, o mascaramento de categoria e as partes da fatura | ativo |
 | [`conta.md`](02-dominio/conta.md) | tipos de conta, saldo, a separacao entre fluxo de caixa e patrimonio, e o ciclo de vida | rascunho |
 | [`evento.md`](02-dominio/evento.md) | o registro do que aconteceu num dia — o que o sistema fez sozinho e o que a pessoa fez | ativo |
 | [`fatura-cartao.md`](02-dominio/fatura-cartao.md) | ciclo e datas da fatura, estados, a que fatura um lancamento pertence, fechamento e abertura | ativo |
@@ -94,7 +95,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`convencoes.md`](04-api/convencoes.md) | forma da URL, versionamento, nomes, formatos no JSON, paginacao e compatibilidade | ativo |
 | [`endpoints-ambientes.md`](04-api/endpoints-ambientes.md) | a lista de ambientes do usuario, criar e renomear ambiente, convite, pessoas com acesso, e a regra do {ambienteId} nas outras rotas | ativo |
 | [`endpoints-categorias.md`](04-api/endpoints-categorias.md) | contrato dos endpoints de categoria e regras de categorizacao | ativo |
-| [`endpoints-compartilhamentos.md`](04-api/endpoints-compartilhamentos.md) | contrato dos endpoints que compartilham e revogam o uso de uma conta com outro ambiente | ativo |
+| [`endpoints-compartilhamentos.md`](04-api/endpoints-compartilhamentos.md) | contrato dos endpoints que compartilham e revogam o uso de uma conta ou de um cartao com outro ambiente, e da oferta de cartao por e-mail | ativo |
 | [`endpoints-contas.md`](04-api/endpoints-contas.md) | contrato dos endpoints de conta e saldo | ativo |
 | [`endpoints-eventos.md`](04-api/endpoints-eventos.md) | contrato do Diario — os eventos de um dia de um ambiente | ativo |
 | [`endpoints-faturas.md`](04-api/endpoints-faturas.md) | contrato dos endpoints de fatura de cartao | ativo |
@@ -127,7 +128,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`extrato.md`](06-interface/extrato.md) | a lista de movimento, a linha resumida e o modal que abre um lancamento inteiro | ativo |
 | [`fatura.md`](06-interface/fatura.md) | a tela do ciclo do cartao: os tres numeros de cada fatura, a janela que importa e as acoes de pagar, fechar e abrir | ativo |
 | [`navegacao.md`](06-interface/navegacao.md) | estrutura de navegacao, onde o ambiente vive na tela e como se lanca | rascunho |
-| [`perfil.md`](06-interface/perfil.md) | a tela do proprio usuario: onde se entra, as secoes, o seletor de avatar, os convites e as pessoas de cada ambiente | ativo |
+| [`perfil.md`](06-interface/perfil.md) | a tela do proprio usuario: onde se entra, as secoes, o seletor de avatar, os convites, as ofertas de cartao e as pessoas de cada ambiente | ativo |
 | [`reserva.md`](06-interface/reserva.md) | a tela do patrimonio: as aplicacoes, a idade do valor informado e a distincao entre fluxo de caixa e patrimonio | ativo |
 | [`series.md`](06-interface/series.md) | a tela das duas series e o lugar onde se diz, ao lancar no credito, que a cobranca e recorrente e nao parcelada | ativo |
 
@@ -155,5 +156,5 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 
 ---
 
-**90 documentos · 15 ainda em stub.**
+**91 documentos · 15 ainda em stub.**
 Stub = conteudo inexistente: pergunte, nao deduza.

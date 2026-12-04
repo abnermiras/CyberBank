@@ -251,9 +251,9 @@ A dívida do cartão não é cálculo com regra própria: **é o saldo da conta 
 ## Quem pode
 
 Fechar, abrir e registrar pagamento: **dono e editor** do ambiente
-(`docs/02-dominio/ambiente-financeiro.md`). Num cartão compartilhado, cada ambiente paga a
-partir das contas que ele acessa (`docs/02-dominio/compartilhamento.md`). Leitor vê e não
-mexe.
+(`docs/02-dominio/ambiente-financeiro.md`); leitor vê e não mexe. Num cartão compartilhado,
+fechar e abrir são **do ambiente dono do contrato**, e quem recebeu o cartão paga
+(`docs/02-dominio/compartilhamento.md`).
 
 ## Invariantes
 

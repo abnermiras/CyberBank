@@ -57,7 +57,7 @@ class CompartilhamentoTest {
 
     @Test
     void as_duas_pontas_revogam_e_so_o_dono_de_cada_uma() {
-        Compartilhamento vinculo = new Compartilhamento(3L, 7L, 1L, 2L, 9L, AGORA);
+        Compartilhamento vinculo = new Compartilhamento(3L, 7L, null, 1L, 2L, 9L, 9L, AGORA);
 
         vinculo.exigirRevogavelPor(1L, true);
         vinculo.exigirRevogavelPor(2L, true);
@@ -73,10 +73,41 @@ class CompartilhamentoTest {
     }
 
     @Test
-    void quem_emprestou_e_quem_criou_o_vinculo() {
-        Compartilhamento vinculo = new Compartilhamento(3L, 7L, 1L, 2L, 9L, AGORA);
+    void quem_trouxe_e_quem_criou_o_vinculo() {
+        Compartilhamento vinculo = new Compartilhamento(3L, 7L, null, 1L, 2L, 9L, 9L, AGORA);
 
-        assertThat(vinculo.emprestadoPor(9L)).isTrue();
-        assertThat(vinculo.emprestadoPor(4L)).isFalse();
+        assertThat(vinculo.trazidoPor(9L)).isTrue();
+        assertThat(vinculo.trazidoPor(4L)).isFalse();
+    }
+
+    @Test
+    void o_cartao_de_credito_se_compartilha_sozinho_e_quem_compartilha_e_quem_empresta() {
+        Compartilhamento novo = Compartilhamento.deCartao(12L, true, 1L, 2L, true, 9L, AGORA);
+
+        assertThat(novo.ehDeCartao()).isTrue();
+        assertThat(novo.meioId()).isEqualTo(12L);
+        assertThat(novo.contaId()).isNull();
+        assertThat(novo.criadoPor()).isEqualTo(9L);
+        assertThat(novo.emprestadoPor()).isEqualTo(9L);
+    }
+
+    @Test
+    void meio_que_nao_e_cartao_de_credito_nao_se_compartilha_sem_a_conta() {
+        assertThatThrownBy(() -> Compartilhamento.deCartao(12L, false, 1L, 2L, true, 9L, AGORA))
+                .isInstanceOfSatisfying(RegraDeDominioException.class,
+                        e -> assertThat(e.codigo())
+                                .isEqualTo(CodigoDeErro.SO_CARTAO_SE_COMPARTILHA));
+    }
+
+    @Test
+    void o_cartao_vai_so_para_ambiente_em_que_se_altera_o_dado_e_nunca_para_a_origem() {
+        assertThatThrownBy(() -> Compartilhamento.deCartao(12L, true, 1L, 2L, false, 9L, AGORA))
+                .isInstanceOfSatisfying(RegraDeDominioException.class,
+                        e -> assertThat(e.codigo())
+                                .isEqualTo(CodigoDeErro.AMBIENTE_DESTINO_INVALIDO));
+        assertThatThrownBy(() -> Compartilhamento.deCartao(12L, true, 1L, 1L, true, 9L, AGORA))
+                .isInstanceOfSatisfying(RegraDeDominioException.class,
+                        e -> assertThat(e.codigo())
+                                .isEqualTo(CodigoDeErro.AMBIENTE_DESTINO_INVALIDO));
     }
 }

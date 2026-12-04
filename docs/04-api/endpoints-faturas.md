@@ -57,7 +57,9 @@ GET /api/v1/ambientes/1/faturas?contaId=9
 
 | Campo do cartão | Nota |
 |---|---|
-| `dividaCentavos` | **É o saldo da conta `CARTAO`**, com o sinal virado para leitura. Sem cálculo próprio (`ADR-0003`), e já inclui a parcela de daqui a oito meses, porque ela é provisionada desde a compra |
+| `dividaCentavos` | **É o saldo da conta `CARTAO`**, com o sinal virado para leitura. Sem cálculo próprio (`ADR-0003`), e já inclui a parcela de daqui a oito meses, porque ela é provisionada desde a compra. **É do contrato inteiro**, inclusive para quem recebeu um cartão dele (`ADR-0016`) |
+| `emprestado` | `true` quando o contrato é de outro ambiente e o ambiente atual recebeu um cartão dele. A tela tira dali fechar, abrir e informar o limite, que são da origem |
+| `suaParteCentavos` | **Só no contrato emprestado:** o que o ambiente atual lançou nele — compras menos pagamentos —, com o sinal da dívida. Negativo é crédito dele no contrato (`docs/02-dominio/compartilhamento.md`) |
 | `limiteCentavos` · `limiteInformadoEm` | **Ausentes** quando o limite nunca foi informado. Valor informado carrega a data (regra 7 do `CLAUDE.md`) |
 | `limiteDisponivelCentavos` | `limite − dívida`. **Ausente** sem limite informado — número que não descreve nada não é devolvido |
 | `limitePodeEstarDesatualizado` | O disponível ficou **negativo**: a dívida passou do limite informado. O sinal de que ele envelheceu não é um prazo, é este fato. **O limite nunca trava um lançamento** — ele orienta |
@@ -98,14 +100,18 @@ POST /api/v1/ambientes/1/faturas/42/pagamentos
 
 | Campo | Obrigatório | Nota |
 |---|:--:|---|
-| `contaPagadoraId` | sim | **Qualquer conta que o ambiente acesse.** A `contaPagadoraPadrao` do cartão só preenche o formulário; nada nasce dela sozinho |
+| `contaPagadoraId` | sim | **Uma conta do próprio ambiente** — a emprestada ainda não paga fatura (`docs/02-dominio/compartilhamento.md`). A `contaPagadoraPadrao` do cartão só preenche o formulário; nada nasce dela sozinho |
 | `valor` | sim | Inteiro em centavos. **Pagar menos é permitido** — a fatura fica parcial e nada é liquidado. Pagar mais também: sobra crédito na conta `CARTAO`, e isso existe na vida real |
 | `dataEvento` | não | Padrão hoje. **Dia à frente nasce `PREVISTO` e realiza pela data**, como um boleto registrado; hoje nasce `REALIZADO`. É declaração sua, e por isso não precisa de confirmação depois |
 
 A resposta é o **cartão inteiro**, não o lançamento criado: quem chamou está olhando a tela da
 fatura, e devolver um lançamento solto obrigaria a uma segunda requisição só para redesenhar.
 
-**Quitar encerra a fatura na hora** — os lançamentos dela saem de `PROVISIONADO`. Quando o
+**Quem recebeu um cartão do contrato também paga**, e a fatura é a mesma: o pagamento dele é
+lançamento do ambiente dele, na conta `CARTAO` da origem.
+
+**Quitar encerra a fatura na hora** — os lançamentos dela saem de `PROVISIONADO`, **de todos os
+ambientes**, porque a liquidação passa pela função do `ADR-0016`. Quando o
 pagamento é agendado, quem encerra é a **rotina**, no dia em que ela o realiza
 (`docs/02-dominio/fatura-pagamento.md`).
 
@@ -135,7 +141,7 @@ dentro dela fica**, parcelas e pagamentos agendados inclusive.
 |---|---|
 | `FATURA_FORA_DO_CICLO` (409) | Fechar o que não é `ABERTA` |
 | `FATURA_NAO_ABRE` (409) | Não é a última fechada, ou já encerrou. **Fatura encerrada não abre** — é o que impede a rolagem de rolar para si mesma, para sempre |
-| `NAO_ENCONTRADO` (404) | Fatura inexistente ou de outro ambiente |
+| `NAO_ENCONTRADO` (404) | Fatura inexistente ou de outro ambiente — **inclusive a do contrato emprestado**: fechar e abrir são de quem é dono do contrato |
 
 ## `GET /api/v1/ambientes/{ambienteId}/faturas/{faturaId}/lancamentos`
 
@@ -168,10 +174,12 @@ domínio. **Cartão sem lançamento não vira grupo vazio** — grupo sem linha 
 
 | Campo | Nota |
 |---|---|
-| `totalCentavos` | O mesmo total da fatura, e os subtotais dos grupos somam ele **mais** o saldo anterior |
+| `totalCentavos` | A soma das linhas **que o ambiente vê**. Na origem é o total da fatura, e os subtotais dos grupos somam ele **mais** o saldo anterior; no destino de um cartão emprestado é a soma daquele cartão, e o total do contrato vem da lista de faturas |
 | `saldoAnterior` | O **débito** de rolagem que esta fatura recebeu. **Fora dos grupos**, porque não é de cartão nenhum: é dívida que mudou de período. **Ausente** quando não houve |
 | `roladoParaASeguinte` | O **crédito** de rolagem — a saída da dívida desta fatura para a próxima. Já está **fora do total**, e é por isso que o total histórico não cai. **Ausente** quando não houve |
-| `categoria` | O nome resolvido, como `GET /lancamentos/{id}` faz. **Ausente** quando o lançamento está pendente |
+| `categoria` | O nome resolvido, como `GET /lancamentos/{id}` faz. **Ausente** quando o lançamento está pendente **ou é de outro ambiente** |
+| `deOutroAmbiente` · `ambienteNome` | A máscara do compartilhamento: a compra que outro ambiente fez no cartão sai sem categoria, com o nome dele (`docs/02-dominio/compartilhamento.md`) |
+| `partes` | `[ { ambienteId, ambienteNome, doAmbienteAtivo, totalCentavos } ]`, a soma das linhas visíveis **por ambiente que lançou**. Lista vazia quando só um ambiente lançou — parte de um só não é parte |
 | `parcela` · `parcelas` | *Qual de quantas*, como o emissor imprime. **Ausentes** fora de um parcelamento |
 
 **Sem cursor**, e é a mesma razão do Diário: a fatura é um recorte **fechado** — a pergunta é
@@ -211,5 +219,4 @@ daquele cartão. Mover um lançamento de fatura é `PATCH /lancamentos/{id}` com
 
 - **Antecipar** o pagamento de uma fatura `ABERTA`, que é outra mecânica, com desconto do
   emissor — Fase 2 (`docs/00-produto/roadmap.md`).
-- **Papel**: nenhum endpoint desta página verifica se o usuário é dono, editor ou leitor. A
-  verificação entra com o convite (`docs/02-dominio/ambiente-financeiro.md`).
+- **A fatura do cartão emprestado na Home** do destino (`docs/02-dominio/compartilhamento.md`).

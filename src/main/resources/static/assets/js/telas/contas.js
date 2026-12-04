@@ -43,8 +43,12 @@ const Contas = {
   confirmando: null,
   abrindoMeioEm: null,
   compartilhandoEm: null,
+  compartilhandoCartao: null,
+  escolhendoCartaoEm: null,
   ambientes: [],
   destinosDaConta: [],
+  destinosDoCartao: [],
+  ofertasDoCartao: [],
   ligado: false,
 
   async montar() {
@@ -226,6 +230,12 @@ const Contas = {
         devolver: () => Contas.devolver(id),
         'alternar-compartilhamento': () =>
           Contas.alternarCompartilhamento(id, Number(botao.dataset.destino)),
+        'compartilhar-cartao': () => Contas.abrirCompartilhamentoDoCartao(id),
+        'escolher-cartao': () => Contas.escolherCartao(id),
+        'alternar-cartao': () => Contas.alternarCartao(id, Number(botao.dataset.destino)),
+        'revogar-cartao': () => Contas.revogarCartao(id, Number(botao.dataset.destino)),
+        'oferecer-cartao': () => Contas.oferecerCartao(id),
+        'cancelar-oferta': () => Contas.cancelarOferta(id, Number(botao.dataset.oferta)),
         'somar-cartao': () => Contas.somarCartao(id),
         'somar-meio': () => Contas.somarMeio(id, botao.dataset.meio),
         'inativar-meio': () => Contas.alterarAtivacaoMeio(id, true),
@@ -280,7 +290,10 @@ const Contas = {
     const confirmando = Contas.confirmando === conta.id;
     const somandoMeio = Contas.abrindoMeioEm === conta.id;
     const emprestada = Boolean(conta.compartilhadaDe);
+    const cartaoEmprestado = emprestada && Boolean(conta.compartilhadaDe.cartoes);
     const compartilhando = Contas.compartilhandoEm === conta.id;
+    const cartaoEmPainel = meus.find((m) => m.id === Contas.compartilhandoCartao);
+    const escolhendoCartao = Contas.escolhendoCartaoEm === conta.id && !cartaoEmPainel;
 
     return `
       <article class="conta${conta.inativa ? ' inativa' : ''}">
@@ -299,11 +312,11 @@ const Contas = {
               ${conta.entraEmCaixa ? '<span class="tag real">EM CAIXA</span>' : ''}
               ${conta.entraNoFluxoDeCaixa ? '' : '<span class="tag transf">FORA DO FLUXO</span>'}
               ${conta.inativa ? '<span class="tag">INATIVA</span>' : ''}
-              ${emprestada ? `<span class="tag">COMPARTILHADA DE
+              ${emprestada ? `<span class="tag">${cartaoEmprestado ? 'CARTÃO COMPARTILHADO DE' : 'COMPARTILHADA DE'}
                 ${Formato.texto(Contas.origemDoEmprestimo(conta.compartilhadaDe))}</span>` : ''}
             </div>
             <div class="conta-saldo ${conta.saldoRealizadoCentavos < 0 ? 'neg' : ''}">
-              ${Formato.dinheiro(conta.saldoRealizadoCentavos)}
+              ${cartaoEmprestado ? '<span class="tele">SUA PARTE</span> ' : ''}${Formato.dinheiro(conta.saldoRealizadoCentavos)}
             </div>`}
         </div>
 
@@ -322,6 +335,8 @@ const Contas = {
             <span class="sub-chip${m.inativo ? ' ina' : ''}">
               ${Formato.texto(m.nome) || Contas.ROTULO_DE_MEIO[m.tipo] || m.tipo}
               ${emprestada ? '' : `
+              ${m.tipo === 'CREDITO' && !m.inativo ? `<button class="chip-b" type="button"
+                      data-acao="compartilhar-cartao" data-id="${m.id}">compartilhar</button>` : ''}
               <button class="chip-b" type="button"
                       data-acao="${m.inativo ? 'reativar-meio' : 'inativar-meio'}"
                       data-id="${m.id}">${m.inativo ? 'reativar' : 'inativar'}</button>
@@ -331,7 +346,7 @@ const Contas = {
             ? '<span class="tele">APLICAÇÃO NÃO TEM MEIO — PARA GASTAR, RESGATA-SE ANTES</span>' : ''}
           ${!meus.length && conta.tiposDeMeioDisponiveis.length
             ? '<span class="tele">SEM MEIO — ESTA CONTA AINDA NÃO LANÇA NADA</span>' : ''}
-          ${conta.tipo === 'CARTAO'
+          ${conta.tipo === 'CARTAO' && !emprestada
             ? `<button class="chip-mais" type="button" data-acao="somar-cartao" data-id="${conta.id}">+ cartão</button>` : ''}
           ${conta.tipo !== 'CARTAO' && !emprestada && faltando.length && !somandoMeio
             ? `<button class="chip-mais" type="button" data-acao="abrir-meio" data-id="${conta.id}">+ meio</button>` : ''}
@@ -346,13 +361,20 @@ const Contas = {
           </div>` : ''}
 
         ${compartilhando ? Contas.painelDeCompartilhamento(conta) : ''}
+        ${escolhendoCartao ? Contas.escolhaDoCartao(conta, meus) : ''}
+        ${cartaoEmPainel ? Contas.painelDoCartao(cartaoEmPainel) : ''}
 
         ${emprestada ? `
         <div class="conta-acoes">
-          <span class="tele">EMPRESTADA POR ${Formato.texto(Contas.origemDoEmprestimo(conta.compartilhadaDe)).toUpperCase()}
-            — VOCÊ USA E LANÇA NELA; QUEM MEXE NA CONTA É QUEM A CRIOU</span>
+          <span class="tele">${cartaoEmprestado
+            ? `CARTÃO EMPRESTADO POR ${Formato.texto(Contas.origemDoEmprestimo(conta.compartilhadaDe)).toUpperCase()}
+            — VOCÊ COMPRA COM ELE E PAGA A FATURA; O SALDO AQUI É A SUA PARTE DA DÍVIDA`
+            : `EMPRESTADA POR ${Formato.texto(Contas.origemDoEmprestimo(conta.compartilhadaDe)).toUpperCase()}
+            — VOCÊ USA E LANÇA NELA; QUEM MEXE NA CONTA É QUEM A CRIOU`}</span>
           ${Contexto.ambiente.papel !== 'DONO' ? '' : confirmando ? `
-            <span class="tele" style="color:var(--pink)">ESTE AMBIENTE PARA DE USAR A CONTA. O QUE JÁ FOI LANÇADO NELA FICA.</span>
+            <span class="tele" style="color:var(--pink)">${cartaoEmprestado
+              ? 'ESTE AMBIENTE PARA DE USAR O CARTÃO. O QUE JÁ FOI COMPRADO COM ELE FICA.'
+              : 'ESTE AMBIENTE PARA DE USAR A CONTA. O QUE JÁ FOI LANÇADO NELA FICA.'}</span>
             <button class="btn sm danger" type="button" data-acao="devolver" data-id="${conta.id}">Confirmar devolução</button>
             <button class="btn sm ghost" type="button" data-acao="cancelar" data-id="${conta.id}">Cancelar</button>`
           : `<button class="btn sm ghost" type="button" data-acao="confirmar" data-id="${conta.id}">Devolver</button>`}
@@ -367,7 +389,9 @@ const Contas = {
             <button class="btn sm ghost" type="button"
                     data-acao="${conta.inativa ? 'reativar' : 'inativar'}"
                     data-id="${conta.id}">${conta.inativa ? 'Reativar' : 'Inativar'}</button>
-            ${conta.tipo === 'CARTAO' ? '' : `<button class="btn sm ghost" type="button" data-acao="compartilhar" data-id="${conta.id}">Compartilhar</button>`}
+            ${conta.tipo === 'CARTAO'
+              ? `<button class="btn sm ghost" type="button" data-acao="escolher-cartao" data-id="${conta.id}">Compartilhar</button>`
+              : `<button class="btn sm ghost" type="button" data-acao="compartilhar" data-id="${conta.id}">Compartilhar</button>`}
             <button class="btn sm danger" type="button" data-acao="confirmar" data-id="${conta.id}">Excluir</button>`}
         </div>`}
       </article>`;
@@ -402,7 +426,130 @@ const Contas = {
     </div>`;
   },
 
+  cartoesCompartilhaveis(contaId) {
+    return Contas.meios.filter((m) => m.contaId === contaId && m.tipo === 'CREDITO' && !m.inativo);
+  },
+
+  async escolherCartao(contaId) {
+    const cartoes = Contas.cartoesCompartilhaveis(contaId);
+    if (cartoes.length === 1) {
+      await Contas.abrirCompartilhamentoDoCartao(cartoes[0].id);
+      return;
+    }
+    Contas.fechar();
+    Contas.escolhendoCartaoEm = contaId;
+    Contas.desenhar();
+  },
+
+  escolhaDoCartao(conta, meus) {
+    const cartoes = meus.filter((m) => m.tipo === 'CREDITO' && !m.inativo);
+    return `<div class="conta-somar">
+      <span class="tele">${cartoes.length
+        ? 'QUAL CARTÃO? SE COMPARTILHA UM CARTÃO DO CONTRATO, NUNCA O CONTRATO INTEIRO'
+        : 'NENHUM CARTÃO ATIVO NESTE CONTRATO — SOME UM CARTÃO ANTES'}</span>
+      ${cartoes.map((m) => `
+        <button class="btn sm ghost" type="button" data-acao="compartilhar-cartao"
+                data-id="${m.id}">${Formato.texto(m.nome)}</button>`).join('')}
+      <button class="btn sm ghost" type="button" data-acao="cancelar" data-id="${conta.id}">Fechar</button>
+    </div>`;
+  },
+
+  painelDoCartao(cartao) {
+    const meus = Contas.ambientes
+      .filter((a) => a.id !== Contexto.ambiente.id && a.papel !== 'LEITOR');
+    const idsMeus = new Set(Contas.ambientes.map((a) => a.id));
+    const deOutros = Contas.destinosDoCartao.filter((d) => !idsMeus.has(d.ambienteDestinoId));
+
+    return `<div class="conta-somar">
+      <span class="tele">COMPARTILHAR ${Formato.texto(cartao.nome).toUpperCase()} — SÓ ESTE CARTÃO ATRAVESSA; OS OUTROS DO CONTRATO FICAM AQUI</span>
+      ${meus.length ? meus.map((ambiente) => {
+        const ativo = Contas.destinosDoCartao.some((d) => d.ambienteDestinoId === ambiente.id);
+        return `<button class="btn sm ${ativo ? 'acao' : 'ghost'}" type="button"
+                        data-acao="alternar-cartao" data-id="${cartao.id}"
+                        data-destino="${ambiente.id}" aria-pressed="${ativo}">
+                  ${ativo ? '✓ ' : ''}${Formato.texto(ambiente.nome)}</button>`;
+      }).join('') : '<span class="tele">NENHUM OUTRO AMBIENTE SEU RECEBE CARTÃO</span>'}
+    </div>
+    <div class="conta-somar">
+      <span class="tele">OU OFEREÇA A OUTRA PESSOA — ELA ESCOLHE EM QUAL AMBIENTE DELA O CARTÃO SERÁ ACEITO</span>
+      <div class="conta-edicao">
+        <input id="ofertaEmail${cartao.id}" type="email" maxlength="255"
+               placeholder="e-mail de quem vai usar" autocomplete="off">
+        <button class="btn sm primary" type="button" data-acao="oferecer-cartao" data-id="${cartao.id}">Oferecer</button>
+      </div>
+      ${Contas.ofertasDoCartao.map((oferta) => `
+        <span class="sub-chip">${Formato.texto(oferta.email)} · ESPERANDO RESPOSTA
+          <button class="chip-b perigo" type="button" data-acao="cancelar-oferta"
+                  data-id="${cartao.id}" data-oferta="${oferta.id}">cancelar</button>
+        </span>`).join('')}
+      ${deOutros.map((destino) => `
+        <span class="sub-chip">${Formato.texto(destino.ambienteDestinoNome || 'outro ambiente')}${destino.recebidoPor ? ` · ${Formato.texto(destino.recebidoPor)}` : ''}
+          <button class="chip-b perigo" type="button" data-acao="revogar-cartao"
+                  data-id="${cartao.id}" data-destino="${destino.ambienteDestinoId}">revogar</button>
+        </span>`).join('')}
+      <button class="btn sm ghost" type="button" data-acao="cancelar" data-id="${cartao.id}">Fechar</button>
+    </div>`;
+  },
+
+  async abrirCompartilhamentoDoCartao(meioId) {
+    Contas.editando = null;
+    Contas.confirmando = null;
+    Contas.abrindoMeioEm = null;
+    Contas.compartilhandoEm = null;
+    Contas.escolhendoCartaoEm = null;
+    Contas.compartilhandoCartao = meioId;
+    await Contas.tentar(async () => {
+      const [ambientes] = await Promise.all([
+        API.listarAmbientes(),
+        Contas.recarregarDoCartao(meioId),
+      ]);
+      Contas.ambientes = ambientes.itens;
+    });
+  },
+
+  async recarregarDoCartao(meioId) {
+    const [destinos, ofertas] = await Promise.all([
+      API.listarCompartilhamentosDoCartao(Contexto.ambiente.id, meioId),
+      API.ofertasDoCartao(Contexto.ambiente.id, meioId),
+    ]);
+    Contas.destinosDoCartao = destinos.itens;
+    Contas.ofertasDoCartao = ofertas.itens;
+  },
+
+  async alternarCartao(meioId, destinoId) {
+    const ativo = Contas.destinosDoCartao.some((d) => d.ambienteDestinoId === destinoId);
+    await Contas.tentar(async () => {
+      if (ativo) await API.revogarCompartilhamentoDoCartao(Contexto.ambiente.id, meioId, destinoId);
+      else await API.compartilharCartao(Contexto.ambiente.id, meioId, destinoId);
+      await Contas.recarregarDoCartao(meioId);
+    });
+  },
+
+  async revogarCartao(meioId, destinoId) {
+    await Contas.tentar(async () => {
+      await API.revogarCompartilhamentoDoCartao(Contexto.ambiente.id, meioId, destinoId);
+      await Contas.recarregarDoCartao(meioId);
+    });
+  },
+
+  async oferecerCartao(meioId) {
+    const email = document.getElementById(`ofertaEmail${meioId}`).value.trim();
+    if (!email) return;
+    await Contas.tentar(async () => {
+      await API.oferecerCartao(Contexto.ambiente.id, meioId, email);
+      await Contas.recarregarDoCartao(meioId);
+    });
+  },
+
+  async cancelarOferta(meioId, ofertaId) {
+    await Contas.tentar(async () => {
+      await API.cancelarOfertaDeCartao(Contexto.ambiente.id, meioId, ofertaId);
+      await Contas.recarregarDoCartao(meioId);
+    });
+  },
+
   async abrirCompartilhamento(contaId) {
+    Contas.compartilhandoCartao = null;
     Contas.editando = null;
     Contas.confirmando = null;
     Contas.abrindoMeioEm = null;
@@ -477,6 +624,8 @@ const Contas = {
 
   abrirMeio(contaId) {
     Contas.compartilhandoEm = null;
+    Contas.escolhendoCartaoEm = null;
+    Contas.compartilhandoCartao = null;
     Contas.abrindoMeioEm = contaId;
     Contas.editando = null;
     Contas.confirmando = null;
@@ -498,6 +647,8 @@ const Contas = {
 
   abrirEdicao(id) {
     Contas.compartilhandoEm = null;
+    Contas.escolhendoCartaoEm = null;
+    Contas.compartilhandoCartao = null;
     Contas.editando = id;
     Contas.confirmando = null;
     Contas.abrindoMeioEm = null;
@@ -508,6 +659,8 @@ const Contas = {
 
   fechar() {
     Contas.compartilhandoEm = null;
+    Contas.escolhendoCartaoEm = null;
+    Contas.compartilhandoCartao = null;
     Contas.editando = null;
     Contas.confirmando = null;
     Contas.abrindoMeioEm = null;
@@ -516,6 +669,8 @@ const Contas = {
 
   confirmar(id) {
     Contas.compartilhandoEm = null;
+    Contas.escolhendoCartaoEm = null;
+    Contas.compartilhandoCartao = null;
     Contas.confirmando = id;
     Contas.editando = null;
     Contas.abrindoMeioEm = null;
@@ -533,8 +688,13 @@ const Contas = {
   },
 
   async devolver(id) {
+    const conta = Contas.contas.find((c) => c.id === id);
+    const cartoes = conta && conta.compartilhadaDe && conta.compartilhadaDe.cartoes;
     await Contas.tentar(
-      () => API.revogarCompartilhamento(Contexto.ambiente.id, id, Contexto.ambiente.id),
+      () => (cartoes
+        ? Promise.all(cartoes.map((meioId) => API.revogarCompartilhamentoDoCartao(
+          Contexto.ambiente.id, meioId, Contexto.ambiente.id)))
+        : API.revogarCompartilhamento(Contexto.ambiente.id, id, Contexto.ambiente.id)),
       () => { Contas.confirmando = null; });
   },
 

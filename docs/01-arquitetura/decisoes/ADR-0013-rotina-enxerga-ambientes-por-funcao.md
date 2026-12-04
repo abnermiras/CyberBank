@@ -8,7 +8,8 @@ status: ativo
 
 # ADR-0013: a rotina diária enxerga os ambientes por função `SECURITY DEFINER`
 
-- **Status:** aceita · a política estreita do papel dono foi substituída pelo `ADR-0015`
+- **Status:** aceita · a política estreita do papel dono foi substituída pelo `ADR-0015`, e o
+  "proibido" ganhou uma exceção estreita no `ADR-0016`
 - **Data:** 2026-09-17
 - **Afeta:** `02-dominio/evento`, `03-dados/catalogo-tabelas-do-ambiente`, `01-arquitetura/seguranca`, toda rotina futura
 

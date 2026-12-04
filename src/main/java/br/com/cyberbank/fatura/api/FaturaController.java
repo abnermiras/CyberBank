@@ -56,7 +56,9 @@ public class FaturaController {
             @JsonInclude(JsonInclude.Include.NON_NULL) Long contaPagadoraPadraoId,
             long dividaCentavos,
             @JsonInclude(JsonInclude.Include.NON_NULL) Long limiteDisponivelCentavos,
-            boolean limitePodeEstarDesatualizado) {
+            boolean limitePodeEstarDesatualizado,
+            boolean emprestado,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Long suaParteCentavos) {
     }
 
     public record ListaResponse(CartaoResponse cartao, List<FaturaResponse> itens) {
@@ -75,7 +77,13 @@ public class FaturaController {
             boolean doCiclo,
             @JsonInclude(JsonInclude.Include.NON_NULL) String categoria,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer parcela,
-            @JsonInclude(JsonInclude.Include.NON_NULL) Integer parcelas) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer parcelas,
+            boolean deOutroAmbiente,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String ambienteNome) {
+    }
+
+    public record ParteResponse(Long ambienteId, String ambienteNome, boolean doAmbienteAtivo,
+            long totalCentavos) {
     }
 
     public record GrupoResponse(Long meioId, String nome, long totalCentavos,
@@ -86,7 +94,8 @@ public class FaturaController {
             long totalCentavos,
             List<GrupoResponse> cartoes,
             @JsonInclude(JsonInclude.Include.NON_NULL) LinhaResponse saldoAnterior,
-            @JsonInclude(JsonInclude.Include.NON_NULL) LinhaResponse roladoParaASeguinte) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) LinhaResponse roladoParaASeguinte,
+            List<ParteResponse> partes) {
     }
 
     private final VerFaturasDoCartaoUseCase verFaturas;
@@ -125,7 +134,11 @@ public class FaturaController {
                                 cartao.totalCentavos(),
                                 cartao.itens().stream().map(FaturaController::paraLinha).toList()))
                         .toList(),
-                paraLinha(da.saldoAnterior()), paraLinha(da.roladoParaASeguinte()));
+                paraLinha(da.saldoAnterior()), paraLinha(da.roladoParaASeguinte()),
+                da.partes().stream()
+                        .map(parte -> new ParteResponse(parte.ambienteId(), parte.ambienteNome(),
+                                parte.doAmbienteAtivo(), parte.totalCentavos()))
+                        .toList());
     }
 
     private static LinhaResponse paraLinha(LancamentosDaFatura.LancamentoDaFatura l) {
@@ -134,7 +147,7 @@ public class FaturaController {
         }
         return new LinhaResponse(l.id(), l.dataEvento(), l.descricao(), l.sentido(),
                 l.valorCentavos(), l.situacao(), l.doCiclo(), l.categoria(), l.parcela(),
-                l.parcelas());
+                l.parcelas(), l.deOutroAmbiente() != null, l.deOutroAmbiente());
     }
 
     @PostMapping("/{faturaId}/pagamentos")
@@ -176,7 +189,8 @@ public class FaturaController {
                 cartao.cartao().contrato().limiteCentavos(),
                 cartao.cartao().contrato().limiteInformadoEm(),
                 cartao.cartao().contrato().contaPagadoraPadraoId(),
-                cartao.dividaCentavos(), disponivel, disponivel != null && disponivel < 0);
+                cartao.dividaCentavos(), disponivel, disponivel != null && disponivel < 0,
+                cartao.emprestado(), cartao.suaParteCentavos());
     }
 
     private static FaturaResponse paraResposta(FaturaComNumeros comNumeros) {

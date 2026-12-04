@@ -27,17 +27,18 @@ as políticas leem.
 |---|---|---|
 | `usuario` | do usuário | `V001` · `V007` |
 | `sessao` | do usuário | `V001` |
-| `ambiente` | de ligação | `V001` · `V016` · `V017` |
+| `ambiente` | de ligação | `V001` · `V016` · `V017` · `V018` |
 | `acesso` | de ligação | `V001` · `V016` |
 | `convite` | de ligação | `V016` |
+| `oferta_de_cartao` | de ligação | `V018` |
 | `categoria` | **do ambiente** | `V002` · `V003` |
-| `conta` | **do ambiente** | `V004` · `V009` |
+| `conta` | **do ambiente** | `V004` · `V009` · `V018` |
 | `meio` | **do ambiente** | `V004` · `V005` |
-| `lancamento` | **do ambiente** | `V004` · `V009` · `V011` |
-| `vinculo` | de ligação | `V004` · `V015` · `V017` |
+| `lancamento` | **do ambiente** | `V004` · `V009` · `V011` · `V018` |
+| `vinculo` | de ligação | `V004` · `V015` · `V017` · `V018` |
 | `evento` | **do ambiente** | `V006` · `V008` · `V009` · `V010` · `V011` · `V013` · `V015` · `V016` |
-| `fatura` | **do ambiente** (cartão) | `V009` |
-| `parcelamento` | **do ambiente** (cartão) | `V011` |
+| `fatura` | **do ambiente** (cartão) | `V009` · `V018` |
+| `parcelamento` | **do ambiente** (cartão) | `V011` · `V018` |
 
 ## Funções de contexto
 
@@ -207,13 +208,50 @@ histórico.
 | `convite_criado_pelo_dono` | `INSERT` | `convidado_por` é o usuário, ele é `DONO` do ambiente, e o convite nasce `PENDENTE` |
 | `convite_respondido` | `UPDATE` | Só convite `PENDENTE`. O dono o leva a `CANCELADO`; o dono do e-mail, a `ACEITO` ou `RECUSADO` — e nenhum dos dois faz o papel do outro |
 
+## `oferta_de_cartao` — família de ligação (`V018`)
+
+Um cartão oferecido a um **e-mail**, e o que a pessoa respondeu. É o convite do cartão, e copia
+dele a forma e as políticas: guarda o e-mail e não o usuário, e é por papel e por e-mail que se lê.
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `id` | `bigint` identity | não | — | PK |
+| `meio_id` | `bigint` | não | — | O cartão oferecido |
+| `ambiente_origem_id` | `bigint` | não | — | FK → `ambiente`, `ON DELETE CASCADE`. O dono do cartão |
+| `cartao` | `varchar(200)` | não | — | **O nome do cartão como estava na hora** (`UltraVioleta · FREELANCE ****0987`). Quem recebe não lê `meio` nem `conta` antes do aceite, e é isto que ele vê para decidir |
+| `email` | `varchar(255)` | não | — | Minúsculo |
+| `situacao` | `varchar(20)` | não | — | `PENDENTE`, `ACEITA`, `RECUSADA`, `CANCELADA` |
+| `oferecida_por` | `bigint` | não | — | FK → `usuario`. Vira o `emprestado_por` do vínculo |
+| `criada_em` | `timestamptz` | não | `now()` | |
+| `respondida_em` | `timestamptz` | sim | — | Preenchido exatamente quando deixa de ser `PENDENTE` |
+
+| Índice / constraint | Protege |
+|---|---|
+| `fk_oferta_de_cartao_meio` | `(meio_id, ambiente_origem_id) → meio (id, ambiente_id)`, `ON DELETE CASCADE` |
+| `ck_oferta_de_cartao_email_minusculo` · `ck_oferta_de_cartao_situacao` · `ck_oferta_de_cartao_respondida` | Como no `convite` |
+| `uq_oferta_de_cartao_pendente` | Único parcial `(meio_id, email) WHERE situacao = 'PENDENTE'` |
+| `ix_oferta_de_cartao_email_pendente` | A lista do Perfil |
+
+`ENABLE` + `FORCE ROW LEVEL SECURITY`, sem `DELETE`: oferta respondida é histórico.
+
+| Política | Comando | Regra |
+|---|---|---|
+| `oferta_de_cartao_visivel` | `SELECT` | O dono do ambiente de origem, **ou** o dono do e-mail |
+| `oferta_de_cartao_criada_pelo_dono` | `INSERT` | `oferecida_por` é o usuário, ele é `DONO` da origem, e a oferta nasce `PENDENTE` |
+| `oferta_de_cartao_respondida` | `UPDATE` | Só `PENDENTE`. O dono a leva a `CANCELADA`; o dono do e-mail, a `ACEITA` ou `RECUSADA` |
+
+E `ambiente` ganha duas leituras de **nome** na `V018`: `ambiente_visivel_a_quem_recebe_oferta`
+(a origem de uma oferta pendente para o e-mail do usuário) e
+`ambiente_visivel_a_quem_empresta_para_ele` (o destino de um vínculo cuja origem o usuário
+acessa — sem ela, a origem não saberia o nome do ambiente de outra pessoa que usa o cartão).
+
 ## `vinculo` — família de ligação (`V004`)
 
 Nasceu vazia na `V004`, porque a política de `conta` e a de `meio` precisam do `OR` do
 `ADR-0004` desde a primeira migration. Criar e revogar vínculo é a **funcionalidade** do
 compartilhamento, e a `V015` a liberou: políticas de escrita, e as de leitura separadas das de
-escrita (`docs/03-dados/catalogo-tabelas-do-ambiente.md`). Hoje só há vínculo de `CONTA`; o de
-`MEIO` existe no schema para o compartilhamento de **um cartão**, que ainda não saiu.
+escrita (`docs/03-dados/catalogo-tabelas-do-ambiente.md`). O vínculo de `MEIO` — **um cartão** —
+saiu na `V018`.
 
 | Coluna | Tipo | Nulo | Default | Nota |
 |---|---|---|---|---|
@@ -223,7 +261,8 @@ escrita (`docs/03-dados/catalogo-tabelas-do-ambiente.md`). Hoje só há vínculo
 | `meio_id` | `bigint` | sim | — | Preenchido quando `objeto = 'MEIO'` |
 | `ambiente_origem_id` | `bigint` | não | — | O dono do objeto. **Não é denormalização solta**: as chaves compostas o amarram |
 | `ambiente_destino_id` | `bigint` | não | — | Quem ganha o **uso** |
-| `criado_por` | `bigint` | não | — | FK → `usuario` |
+| `criado_por` | `bigint` | não | — | FK → `usuario`. **Quem trouxe** o objeto para o destino: é ele que, saindo do destino, leva o objeto junto |
+| `emprestado_por` | `bigint` | sim | — | FK → `usuario` (`V018`). **De quem é** o empréstimo. Igual a `criado_por` no compartilhamento direto; no cartão oferecido, quem trouxe é quem aceitou e quem emprestou é quem ofereceu. Anulável por ter nascido em tabela populada; a `V018` o preencheu, e a aplicação sempre grava |
 | `criado_em` | `timestamptz` | não | `now()` | |
 
 | Constraint | Protege |

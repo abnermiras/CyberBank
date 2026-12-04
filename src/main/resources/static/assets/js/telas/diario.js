@@ -30,11 +30,19 @@ const Diario = {
     CONTA_INATIVADA: (d) => `inativou a conta <b>${Formato.texto(d.nome)}</b>`,
     CONTA_REATIVADA: (d) => `reativou a conta <b>${Formato.texto(d.nome)}</b>`,
     CONTA_EXCLUIDA: (d) => `excluiu a conta <b>${Formato.texto(d.nome)}</b>`,
-    VINCULO_CRIADO: (d) =>
-      `compartilhou a conta <b>${Formato.texto(d.conta)}</b> com <b>${Formato.texto(d.destino)}</b>`,
-    VINCULO_REVOGADO: (d) => (d.devolvida
-      ? `devolveu a conta <b>${Formato.texto(d.conta)}</b>, emprestada por <b>${Formato.texto(d.origem || 'outro ambiente')}</b>`
-      : `parou de compartilhar a conta <b>${Formato.texto(d.conta)}</b> com <b>${Formato.texto(d.destino)}</b>`),
+    VINCULO_CRIADO: (d) => {
+      if (d.aceito) {
+        return `aceitou o cartão <b>${Formato.texto(d.cartao)}</b>, emprestado por <b>${Formato.texto(d.origem || 'outro ambiente')}</b>`;
+      }
+      const objeto = d.cartao ? `o cartão <b>${Formato.texto(d.cartao)}</b>` : `a conta <b>${Formato.texto(d.conta)}</b>`;
+      return `compartilhou ${objeto} com <b>${Formato.texto(d.destino)}</b>`;
+    },
+    VINCULO_REVOGADO: (d) => {
+      const objeto = d.cartao ? `o cartão <b>${Formato.texto(d.cartao)}</b>` : `a conta <b>${Formato.texto(d.conta)}</b>`;
+      return d.devolvida
+        ? `devolveu ${objeto}, emprestad${d.cartao ? 'o' : 'a'} por <b>${Formato.texto(d.origem || 'outro ambiente')}</b>`
+        : `parou de compartilhar ${objeto} com <b>${Formato.texto(d.destino)}</b>`;
+    },
     ACESSO_CONCEDIDO: (d) =>
       `aceitou o convite e entrou no ambiente com <b>${Diario.papel(d.papel)}</b>`,
     ACESSO_REVOGADO: (d) => (d.saiu

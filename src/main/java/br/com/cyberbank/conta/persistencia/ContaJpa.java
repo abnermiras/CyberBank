@@ -20,6 +20,8 @@ interface ContaJpa extends JpaRepository<ContaEntity, Long> {
              where c.ambiente_id = :ambienteId
                 or exists (select 1 from vinculo v
                             where v.conta_id = c.id and v.ambiente_destino_id = :ambienteId)
+                or exists (select 1 from vinculo v join meio m on m.id = v.meio_id
+                            where m.conta_id = c.id and v.ambiente_destino_id = :ambienteId)
              order by c.nome asc, c.id asc
             """, nativeQuery = true)
     List<ContaEntity> findAcessiveis(@Param("ambienteId") Long ambienteId);
@@ -29,7 +31,9 @@ interface ContaJpa extends JpaRepository<ContaEntity, Long> {
              where c.id = :id
                and (c.ambiente_id = :ambienteId
                     or exists (select 1 from vinculo v
-                                where v.conta_id = c.id and v.ambiente_destino_id = :ambienteId))
+                                where v.conta_id = c.id and v.ambiente_destino_id = :ambienteId)
+                    or exists (select 1 from vinculo v join meio m on m.id = v.meio_id
+                                where m.conta_id = c.id and v.ambiente_destino_id = :ambienteId))
             """, nativeQuery = true)
     Optional<ContaEntity> findAcessivel(@Param("id") Long id,
             @Param("ambienteId") Long ambienteId);
