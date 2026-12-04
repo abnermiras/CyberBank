@@ -7,11 +7,17 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
-Última sessão: **2026-10-04**, na máquina Linux, com o Claude Code no terminal — **o cartão de
-crédito se compartilha** (`V018`, `ADR-0016`), **commitado na branch local
-`compartilhar-cartao` e não mergeado**: o Abner ainda vai testar, e o merge em `main` com
-`--no-ff`, o push e a ida para produção ficam para depois. A `V018` **não** foi aplicada no banco
-de desenvolvimento — só em Postgres descartável e numa cópia dele.
+Situação em **2026-12-04**: **o cartão de crédito se compartilha está em `main`** — a branch
+`compartilhar-cartao` entrou pelo PR #5 (`6925e6d`, 03/12), `main` está igual a `origin/main`, e a
+`V018` já está aplicada no banco de desenvolvimento (03/12). **Tudo está em produção.**
+
+**Próxima feature, só documentada (04/12): importar boleto de condomínio, e depois OFX.**
+Nenhum código. Entrada: `docs/02-dominio/importacao-conciliacao.md`, com
+`05-integracoes/boleto-condominio.md` e `06-interface/importacao.md`. Antes de codar: um PDF
+real do Abner como fixture, o ADR da biblioteca de PDF e as decisões em aberto dos três docs.
+
+Última sessão de trabalho: **2026-10-04**, na máquina Linux, com o Claude Code no terminal — **o
+cartão de crédito se compartilha** (`V018`, `ADR-0016`).
 
 Sessão anterior: **2026-10-03** — o convite e a conta emprestada entre pessoas (`V017`).
 
@@ -446,8 +452,7 @@ ordem está fixada no `lacunas-para-codigo.md`:
 10. ~~**Cartão e fatura**~~ ✅ **Fechado em 18/09**, na branch `cartao-e-fatura`, em quatro
    commits. Entraram conta `CARTAO`, meio `CREDITO`, quatro das cinco colunas adiadas de
    `lancamento` (`recorrencia_id` fica para a Fase 2), fechamento, abertura, pagamento,
-   rolagem, encerramento, o **parcelamento** e as duas telas. **A branch não foi mergeada** —
-   ela existe para o Abner conferir e voltar fácil; o merge é `git merge --no-ff`.
+   rolagem, encerramento, o **parcelamento** e as duas telas. Mergeada em `main` por `3233078`.
 11. **Rodada de protótipo** — ver abaixo; o backlog do `dominio.js` está aberto desde 01/09, e
    depois de 18/09 o `prototipo/` está **muito atrás do app de verdade**: fatura, rolagem,
    pagamento e parcelamento existem em Java, com teste contra Postgres, e o `dominio.js`

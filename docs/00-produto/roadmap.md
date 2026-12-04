@@ -72,7 +72,7 @@ schema deixado para o fim é migration em cima de dado real, e tela não é.
 O usuário deixa de digitar lançamento; só confirma categoria.
 
 Captura de notificação de compra · pendência de categorização · regras de categorização
-automática · importação de OFX · conciliação sem duplicar.
+automática · importação de boleto de condomínio · importação de OFX · conciliação sem duplicar.
 
 **A tela do Diário saiu desta fase em 17/09**, e foi antecipada para a Fase 1. O argumento que
 a colocava aqui continua verdadeiro pela metade — *o que contamina schema entra na Fase 1, a
