@@ -13,7 +13,7 @@ manter, com dado que não é real, para um sistema com um desenvolvedor.
 
 | Ambiente | Onde roda | Para quê |
 |---|---|---|
-| **Desenvolvimento** | Máquina do Abner (Windows, dev em WSL) | Escrever e rodar. Banco em contêiner, aplicação fora dele |
+| **Desenvolvimento** | `homeserverdev`: VM Debian 13 no Hyper-V, 4 núcleos, 4 GB de memória fixa (sem memória dinâmica) | Escrever e rodar. Banco em contêiner, aplicação fora dele |
 | **Produção** | Raspberry Pi, em Docker | O sistema de verdade, com o dinheiro de verdade |
 
 A suíte de integração **não é um ambiente**: ela sobe o próprio Postgres descartável a cada
@@ -40,7 +40,7 @@ comportamento diferente:
 | Muda | Como |
 |---|---|
 | Endereço e credencial do banco | `DB_URL`, `DB_APP_USER`, `DB_OWNER_USER`… |
-| Parâmetros do Argon2id | Calibrados por host: o Pi tem pouca memória, o WSL não |
+| Parâmetros do Argon2id | Calibrados por host (`docs/07-operacao/deploy.md`): o Pi e a VM de desenvolvimento não têm a mesma memória |
 | `CYBERBANK_URL_BASE` | O que entra no link de recuperação de senha |
 
 **Perfil do Spring não muda comportamento de domínio.** Se uma regra precisa saber em que
@@ -59,7 +59,7 @@ publicado**, nem na rede local.
 O caminho está em `docs/07-operacao/deploy.md` (ainda stub). O que já é decisão, e vale desde
 já:
 
-- **O push sai da máquina do Abner** — não há credencial de GitHub em mais lugar nenhum.
+- **O push sai do `homeserverdev`** — não há credencial de GitHub em mais lugar nenhum.
 - **Nada vai para o Pi sem `./mvnw verify` passando**, com a suíte de integração inclusa.
 - **Migration é aplicada pela aplicação na subida**, com o papel dono. Não há passo manual em
   produção, porque passo manual é o que se esquece às onze da noite.

@@ -31,7 +31,7 @@ até bater o alvo.
 
 | Host | `ARGON2_MEMORIA` (KB) | `ARGON2_ITERACOES` | `ARGON2_PARALELISMO` | Medido |
 |---|---|---|---|---|
-| Desenvolvimento (4 núcleos, 7,4 GB) | 65536 | 3 | 1 | 154 ms · 20/09/2026 |
+| Desenvolvimento (`homeserverdev`: VM Hyper-V, Ryzen 5 3500X, 4 núcleos, 4 GB fixos) | 65536 | 3 | 1 | 148–169 ms · 06/12/2026 |
 | Produção (Raspberry Pi) | — | — | — | **não medido** |
 
 **O número novo alcança quem já tem conta pelo login, um a um.** O hash guarda os próprios
@@ -40,8 +40,10 @@ até bater o alvo.
 converge no ritmo em que as pessoas entram, e quem não voltar fica no número antigo.
 
 A linha de desenvolvimento é `t=3` porque é o que os hashes existentes já traziam quando a
-regravação passou a existir. `t=4` mediu 226 ms e é uma troca defensável — só não é de graça,
-e a tabela é o lugar onde ela se registra.
+regravação passou a existir. O intervalo é a mediana de duas rodadas de cinco. No mesmo host,
+`t=4` mediu 180–207 ms, `t=5` 228–256 ms e `m=131072, t=2` 233–250 ms: qualquer um deles está
+mais perto do alvo e é uma troca defensável — só não é de graça, e a tabela é o lugar onde ela
+se registra.
 
 **A linha do Pi está vazia porque ninguém mediu ainda, e número copiado da linha de cima é
 exatamente o erro que esta tabela existe para impedir.** Medir é passo de instalação, antes
