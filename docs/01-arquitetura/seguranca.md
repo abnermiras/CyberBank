@@ -156,7 +156,7 @@ aplicação.
 | | |
 |---|---|
 | **HTTPS sempre** | Não "quando sair da rede local". Sem ele o cookie de sessão viaja em claro, e nada acima importa. `Secure` no cookie **exige** HTTPS |
-| Quem escuta na rede | **Só a aplicação.** O Postgres nunca é publicado — nem na rede local |
+| Quem escuta na rede | **Só o proxy reverso** (`ADR-0018`). A aplicação só é alcançável por ele, e o Postgres nunca é publicado — nem na rede local |
 | O host | O Pi **não é fronteira de segurança**. Nada aqui vale por estar "dentro de casa": é o mesmo desenho que vai para a nuvem |
 
 ## Segredos

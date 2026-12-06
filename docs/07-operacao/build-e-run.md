@@ -60,7 +60,8 @@ arquivos novos chamavam. `FrontEstaticoIT` existe para isso não voltar.)*
 
 ## O banco local
 
-`compose.yml` sobe **um** serviço: o Postgres, na mesma versão de produção. A aplicação roda
+`compose.yml` sobe o Postgres, na mesma versão de produção, e o proxy reverso com o seu
+certificado (`docs/07-operacao/deploy.md`, *HTTPS na prática*). A aplicação roda
 fora do contêiner em desenvolvimento — recompilar e reiniciar é mais rápido assim, e não muda
 nada que o `ambientes-de-execucao.md` prometa.
 
@@ -98,7 +99,9 @@ de fora, e localmente de um `.env` que o `.gitignore` mantém fora do git.
 | `DB_OWNER_USER`, `DB_OWNER_PASSWORD` | O papel que roda as migrations |
 | `ARGON2_MEMORIA`, `ARGON2_ITERACOES`, `ARGON2_PARALELISMO` | Os parâmetros calibrados por host (`docs/07-operacao/deploy.md`) |
 | `SMTP_USUARIO`, `SMTP_SENHA_DE_APP` | A senha de app do Gmail, e só para recuperar senha (`ADR-0007`) |
-| `CYBERBANK_URL_BASE` | O que entra no link de recuperação de senha |
+| `CYBERBANK_URL_BASE` | O que entra no link de recuperação de senha. Com `https://` e o nome do host |
+| `CYBERBANK_HOST`, `DOMINIO_DO_CERTIFICADO` | O nome que o nginx atende e o domínio do certificado wildcard (`ADR-0018`) |
+| `CLOUDFLARE_API_TOKEN` | O token com que o certbot emite e renova o certificado por DNS-01 |
 | `POSTGRES_SENHA_ADMIN` | O superusuário de bootstrap do contêiner, que cria os dois papéis e some da história. Não é o dono e não é a aplicação |
 
 O `compose.yml` lê essas variáveis do `.env` sozinho. A aplicação **não**: `./mvnw
@@ -110,7 +113,7 @@ mensagem. Não há valor padrão para segredo: padrão silencioso é como uma se
 desenvolvimento chega em produção.
 
 **Calibrar o Argon2id é passo de instalação**, não de código. Os números do Pi não são os do
-WSL, e parâmetro copiado de tutorial ou trava o login ou não protege nada.
+host de desenvolvimento, e parâmetro copiado de tutorial ou trava o login ou não protege nada.
 
 ## Todo dia
 
@@ -119,7 +122,10 @@ Depois de tomar o seu café, rode, no terminal, dentro de `~/CyberBank`:
 1. `docker compose up -d` — sobe o Postgres. Se já estiver de pé, não faz nada.
 2. `set -a; . ./.env; set +a` — carrega o `.env` no terminal.
 3. `./mvnw spring-boot:run` — sobe a aplicação. As migrations pendentes rodam sozinhas.
-4. Abra `http://localhost:8080` e aproveite sua aplicação no ar.
+4. Abra `https://cyberbank-dev.piratanet.com.br` e aproveite sua aplicação no ar.
+
+A aplicação escuta só no `127.0.0.1`: pela rede, `http://<ip>:8080` não responde, e é de
+propósito — o cookie de sessão é `Secure` e só sobrevive em HTTPS (`ADR-0018`).
 
 **O #2 e o #3 rodam no mesmo terminal.** A aplicação só enxerga as variáveis do terminal onde
 foi carregado o `.env`; num terminal novo, o #3 cai na subida reclamando da variável que falta.
@@ -138,13 +144,14 @@ derrubar, `docker compose down` — **nunca** com `-v` no dia a dia, que apaga o
    *(Foi assim que as senhas do banco sumiram em 20/09: a receita de máquina limpa rodada numa
    máquina que não estava limpa. Os papéis do Postgres continuaram com a senha antiga, e a
    aplicação subiu contra `password authentication failed`.)*
-2. `docker compose up -d` — **só depois do `.env` preenchido**, e ele recusa subir sem as
+2. `docker compose up -d postgres` — **só depois do `.env` preenchido**, e ele recusa subir sem as
    senhas. O script de papéis roda uma vez só, na criação do volume: a senha que estava no
    `.env` nessa hora é a que os papéis guardam, e mudar o `.env` depois não muda o banco — só um
    `docker compose down -v` recomeça.
 3. `set -a; . ./.env; set +a`
 4. `./mvnw verify` — se a suíte de integração passa, Docker e banco estão certos.
 5. `./mvnw spring-boot:run`
+6. O certificado e o nginx: *Instalar num host novo*, em `docs/07-operacao/deploy.md`.
 
 Daí em diante, a rotina é a de **Todo dia**.
 

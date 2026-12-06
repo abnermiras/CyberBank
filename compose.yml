@@ -1,5 +1,6 @@
-# Um servico so: o Postgres local, na mesma versao de producao
-# (docs/07-operacao/build-e-run.md). A aplicacao roda fora do conteiner.
+# O Postgres local, na mesma versao de producao, e o proxy reverso com o seu
+# certificado (ADR-0018). A aplicacao roda fora do conteiner
+# (docs/07-operacao/build-e-run.md).
 #
 # A versao da imagem e a fonte da verdade do projeto: o conteiner da suite de
 # integracao (ADR-0011) e o Pi usam exatamente esta (ver <postgres.imagem> no pom.xml).
@@ -37,5 +38,39 @@ services:
       retries: 10
     restart: unless-stopped
 
+
+  nginx:
+    image: nginx:1.30.8-alpine
+    container_name: cyberbank-nginx
+    # Rede do host: o nginx alcanca a aplicacao em 127.0.0.1:8080, e ela nunca
+    # escuta na rede (ADR-0018).
+    network_mode: host
+    environment:
+      CYBERBANK_HOST: ${CYBERBANK_HOST:?defina CYBERBANK_HOST no .env}
+      DOMINIO_DO_CERTIFICADO: ${DOMINIO_DO_CERTIFICADO:?defina DOMINIO_DO_CERTIFICADO no .env}
+    volumes:
+      - ./docker/nginx/templates:/etc/nginx/templates:ro
+      - ./docker/nginx/recarregar-certificado.sh:/docker-entrypoint.d/40-recarregar-certificado.sh:ro
+      - certificados:/etc/letsencrypt:ro
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/dns-cloudflare:v5.10.0
+    container_name: cyberbank-certbot
+    entrypoint: ["/bin/sh", "/opt/cyberbank/certbot.sh"]
+    command: ["renovar"]
+    environment:
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?defina CLOUDFLARE_API_TOKEN no .env}
+      DOMINIO_DO_CERTIFICADO: ${DOMINIO_DO_CERTIFICADO:?defina DOMINIO_DO_CERTIFICADO no .env}
+    volumes:
+      - ./docker/certbot/certbot.sh:/opt/cyberbank/certbot.sh:ro
+      - certificados:/etc/letsencrypt
+    # O token so existe em memoria: o arquivo que o plugin exige nasce aqui a
+    # cada subida e some com o conteiner.
+    tmpfs:
+      - /run/segredos
+    restart: unless-stopped
+
 volumes:
   postgres-dados:
+  certificados:

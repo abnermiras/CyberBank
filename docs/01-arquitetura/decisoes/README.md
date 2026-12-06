@@ -61,4 +61,6 @@ nome de variável, ou coisa que cabe no doc do módulo.
 
 | 0017 | [O texto do PDF se extrai com Apache PDFBox, só em memória](ADR-0017-pdfbox-para-ler-pdf.md) | aceita | 2026-12-04 |
 
+| 0018 | [O HTTPS termina num nginx na frente da aplicação, com certificado Let's Encrypt por DNS-01](ADR-0018-https-por-proxy-reverso.md) | aceita | 2026-12-06 |
+
 _(adicione uma linha por ADR)_

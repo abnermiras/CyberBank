@@ -51,8 +51,7 @@ produção.
 
 Definidos no `compose.yml` de cada lado, e não repetidos aqui: valor que se copia é valor que
 diverge (regra 1 do `CONVENTIONS`). O que vale como regra é o que já está em
-`docs/01-arquitetura/seguranca.md`: **só a aplicação escuta na rede; o Postgres nunca é
-publicado**, nem na rede local.
+`docs/01-arquitetura/seguranca.md`: quem escuta na rede é o proxy reverso (`ADR-0018`).
 
 ## Promover uma versão
 
