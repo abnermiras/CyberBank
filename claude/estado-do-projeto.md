@@ -7,6 +7,19 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
+Situação em **2026-12-06**: **o desenvolvimento mudou de máquina.** O host agora é o
+`homeserverdev` (VM Debian 13 no Hyper-V, 4 núcleos, 4 GB fixos), e é dele que sai o push. O
+Argon2id foi recalibrado ali (65536/3/1, 148–169 ms), e **a aplicação passou a ser servida só
+por HTTPS**: um nginx na frente, com certificado Let's Encrypt wildcard `*.piratanet.com.br`
+emitido por DNS-01 pela Cloudflare, sem nenhuma porta aberta na casa (`ADR-0018`). O endereço é
+`https://cyberbank-dev.piratanet.com.br`, resolvido só no DNS do roteador (EdgeRouter X), e a
+aplicação escuta só no `127.0.0.1`. **O gatilho foi um bug de login**: servida em
+`http://<ip>:8080`, o navegador descartava o cookie `Secure` e a sessão sumia — o sintoma está
+no `runbook.md`. **O próximo passo de infraestrutura é o `homeserverprod`**, o Pi 4 formatado e
+montado igual, quando o dev estiver estável: roteiro e perguntas abertas em
+`docs/07-operacao/passagem-para-homeserver.md`. Ele formata o Pi do RaspyBank, então **não
+formate antes de decidir o que guardar do RaspyBank e de anotar o DDNS**.
+
 Situação em **2026-12-04**: **o cartão de crédito se compartilha está em `main`** — a branch
 `compartilhar-cartao` entrou pelo PR #5 (`6925e6d`, 03/12), `main` está igual a `origin/main`, e a
 `V018` já está aplicada no banco de desenvolvimento (03/12). **Tudo está em produção.**
@@ -34,10 +47,13 @@ leitura confere soma = vencimentos + descontos. Doc: `docs/05-integracoes/holeri
 sem CNPJ nem matrícula). Fatias 1 (leitor, `39eb5b6`), 2 (banco e API, `73f8d2a`: `V020`, `.../importacoes/holerites/leituras` e `/lancamentos`) e 3 (tela, `importacao-holerite.js`) prontas; a tela foi dirigida no navegador contra Postgres descartável (`~/.cache/cyberbank-driver/dirigir-holerite.js`). O Abner testou com um holerite real em 04/12, e funcionou; a `V020` já está no banco de desenvolvimento. Plano em
 `~/.claude/plans/valiant-drifting-duckling-of-346dea30-4cfd-4f25-bc52-902e6c1a7e04.md`.
 
-Última sessão de trabalho: **2026-12-04**, na máquina Linux, com o Claude Code no terminal — **a
-importação do boleto de condomínio** (`V019`, `ADR-0017`) **e a do holerite** (`V020`).
+Última sessão de trabalho: **2026-12-06**, no `homeserverdev` — **a troca de máquina de
+desenvolvimento e o HTTPS** (`ADR-0018`).
 
-Sessão anterior a ela: **2026-10-04** — o cartão de crédito se compartilha (`V018`, `ADR-0016`).
+Sessão anterior a ela: **2026-12-04**, na máquina Linux — **a importação do boleto de
+condomínio** (`V019`, `ADR-0017`) **e a do holerite** (`V020`).
+
+Antes dela: **2026-10-04** — o cartão de crédito se compartilha (`V018`, `ADR-0016`).
 
 Sessão anterior: **2026-10-03** — o convite e a conta emprestada entre pessoas (`V017`).
 
@@ -669,8 +685,9 @@ Extrato funcionando abre o app, não ele.
   caminho barato é medir primeiro **sem reprovar**. E a regra do ADR para quando estourar não é
   negociar: *"o que está errado é a fronteira do domínio, não o teto — a resposta é quebrar o
   domínio, nunca subir o número"*
-- **`deploy.md`, `runbook.md`, `backup-restore.md` e `observabilidade.md` seguem stub** — são
-  de operação e nascem quando houver o que operar
+- **`backup-restore.md` e `observabilidade.md` seguem stub**; `deploy.md` e `runbook.md` têm
+  conteúdo parcial desde 06/12 (Argon2id, HTTPS e dois sintomas). O backup precisa existir
+  antes do primeiro dado real no `homeserverprod`
 - **O código tem nove assuntos** desde 18/09: `usuario`, `ambiente`, `categoria`, `conta`,
   `meio`, `lancamento`, `evento`, **`fatura`** e **`recorrencia`**. **Patrimônio existe** desde
   17/09 dentro de `conta` — aplicação é uma conta, e por isso não virou pacote. `recorrencia/`

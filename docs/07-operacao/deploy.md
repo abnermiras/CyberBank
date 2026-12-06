@@ -1,15 +1,15 @@
 ---
 id: 07-operacao/deploy
 titulo: Deploy
-dono: como uma versao chega em producao, e os parametros do Argon2id calibrados por host
+dono: como uma versao chega em producao, os parametros do Argon2id calibrados por host, e o HTTPS na pratica
 ler-junto: [01-arquitetura/ambientes-de-execucao, 07-operacao/runbook, 01-arquitetura/seguranca]
 status: rascunho
 ---
 
 # Deploy
 
-> **PARCIAL** — só a calibração do Argon2id está escrita. O passo a passo do deploy, o
-> rollback e o checklist de promoção continuam sem conteúdo: **pergunte, não deduza**.
+> **PARCIAL** — só a calibração do Argon2id e o HTTPS estão escritos. O passo a passo do
+> deploy, o rollback e o checklist de promoção continuam sem conteúdo: **pergunte, não deduza**.
 
 ## Perguntas que este documento ainda precisa responder
 
@@ -17,6 +17,8 @@ status: rascunho
 - [ ] Como e feito o rollback
 - [ ] O que precisa acontecer antes de promover (checklist)
 - [ ] Como as migrations sao aplicadas no deploy
+- [ ] Em produção a aplicação roda em contêiner: como ela fica alcançável pelo nginx sem
+      escutar na rede (o `127.0.0.1` fixo do `application.yml` é o desenho de desenvolvimento)
 
 ## Argon2id: os parâmetros por host
 
@@ -31,7 +33,7 @@ até bater o alvo.
 
 | Host | `ARGON2_MEMORIA` (KB) | `ARGON2_ITERACOES` | `ARGON2_PARALELISMO` | Medido |
 |---|---|---|---|---|
-| Desenvolvimento (4 núcleos, 7,4 GB) | 65536 | 3 | 1 | 154 ms · 20/09/2026 |
+| Desenvolvimento (`homeserverdev`: VM Hyper-V, Ryzen 5 3500X, 4 núcleos, 4 GB fixos) | 65536 | 3 | 1 | 148–169 ms · 06/12/2026 |
 | Produção (Raspberry Pi) | — | — | — | **não medido** |
 
 **O número novo alcança quem já tem conta pelo login, um a um.** O hash guarda os próprios
@@ -40,8 +42,10 @@ até bater o alvo.
 converge no ritmo em que as pessoas entram, e quem não voltar fica no número antigo.
 
 A linha de desenvolvimento é `t=3` porque é o que os hashes existentes já traziam quando a
-regravação passou a existir. `t=4` mediu 226 ms e é uma troca defensável — só não é de graça,
-e a tabela é o lugar onde ela se registra.
+regravação passou a existir. O intervalo é a mediana de duas rodadas de cinco. No mesmo host,
+`t=4` mediu 180–207 ms, `t=5` 228–256 ms e `m=131072, t=2` 233–250 ms: qualquer um deles está
+mais perto do alvo e é uma troca defensável — só não é de graça, e a tabela é o lugar onde ela
+se registra.
 
 **A linha do Pi está vazia porque ninguém mediu ainda, e número copiado da linha de cima é
 exatamente o erro que esta tabela existe para impedir.** Medir é passo de instalação, antes
@@ -78,6 +82,48 @@ com a aplicação parada. O classpath sai de `./mvnw dependency:build-classpath`
 **Recalibre quando o host mudar** — troca de Pi, mudança de memória, atualização de JDK. O
 parâmetro que protegia num host é decoração em outro.
 
+## HTTPS na prática
+
+*Por que um proxy, e por que Let's Encrypt por DNS-01 sem porta aberta: `ADR-0018`. Aqui vive
+o **como**.*
+
+| Peça | O que faz |
+|---|---|
+| `nginx` (`compose.yml`) | Escuta na 80 e na 443 do host. A 80 só redireciona para HTTPS; a 443 repassa para `127.0.0.1:8080`. Pedido por IP ou por nome desconhecido é recusado |
+| `certbot` (`compose.yml`) | Tenta renovar a cada 12 h; o certbot só renova quando faltam menos de 30 dias |
+| Certificado | Wildcard `*.piratanet.com.br` e `piratanet.com.br`, no volume `certificados` |
+| Nome | `cyberbank-dev.piratanet.com.br` e, em produção, `cyberbank.piratanet.com.br` |
+| DNS | Só no roteador (EdgeRouter X), que também atende a VPN. O DNS público não tem esses nomes |
+
+O nginx relê o certificado a cada 6 h (`docker/nginx/recarregar-certificado.sh`), então o
+certificado renovado entra em uso sozinho, sem reiniciar nada.
+
+### Instalar num host novo
+
+1. **Nome no roteador**, apontando para o IP do host. No EdgeOS, por ssh:
+   `configure` → `set service dns forwarding options address=/<nome>/<ip>` → `commit` →
+   `save` → `exit`. Confira de outro aparelho da rede com `nslookup <nome>`.
+2. **Token da Cloudflare**, em *My Profile → API Tokens → Create Token*, modelo *Edit zone
+   DNS*: `Zone · DNS · Edit` só na zona `piratanet.com.br`, sem filtro de IP (o IP externo
+   muda) e sem validade. É **um token por propósito**: o do DDNS é outro.
+3. **`.env`:** `CLOUDFLARE_API_TOKEN`, `CYBERBANK_HOST`, `DOMINIO_DO_CERTIFICADO`, e o
+   `CYBERBANK_URL_BASE` com `https://` e o nome.
+4. `docker compose run --rm certbot testar` — emissão simulada no ambiente de teste do Let's
+   Encrypt. Erro de token ou de DNS aparece aqui sem gastar o limite de emissões de produção.
+5. `docker compose run --rm certbot emitir` — o certificado de verdade.
+6. `docker compose up -d` — **só depois do passo 5**: sem certificado no volume o nginx não
+   sobe.
+
+O token **não fica no volume**: a configuração de renovação guarda só o caminho
+`/run/segredos/cloudflare.ini`, que o contêiner recria em memória a cada subida a partir da
+variável.
+
+### Conferir
+
+`curl -sv -o /dev/null https://<nome>/login.html 2>&1 | grep -E 'expire date|verify'` mostra o
+vencimento e se a cadeia é aceita. O resultado da última tentativa de renovação está em
+`docker logs cyberbank-certbot`.
+
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
@@ -85,4 +131,5 @@ parâmetro que protegia num host é decoração em outro.
 | Por que Argon2id, e o que mais protege a senha | `01-arquitetura/seguranca` |
 | Os nomes das variáveis e como carregá-las | `07-operacao/build-e-run` |
 | Quais ambientes existem e o que muda entre eles | `01-arquitetura/ambientes-de-execucao` |
+| Por que proxy reverso e Let's Encrypt por DNS-01 | `ADR-0018` |
 | O que fazer quando quebra em produção | `07-operacao/runbook` |

@@ -1,6 +1,12 @@
 # Nenhum segredo mora aqui: o arquivo so NOMEIA a variavel de ambiente
 # (docs/07-operacao/build-e-run.md). Nenhum ${VAR} tem valor padrao — variavel
 # obrigatoria ausente derruba a subida, e a mensagem diz qual e.
+server:
+  # So o loopback: quem escuta na rede e o proxy reverso, que tambem diz se a
+  # conexao original foi HTTPS (ADR-0018).
+  address: 127.0.0.1
+  forward-headers-strategy: native
+
 spring:
   application:
     name: cyberbank
@@ -51,7 +57,7 @@ spring:
 cyberbank:
   url-base: ${CYBERBANK_URL_BASE}
   argon2:
-    # Calibrado por host: os numeros do Pi nao sao os do WSL.
+    # Calibrado por host (docs/07-operacao/deploy.md).
     memoria: ${ARGON2_MEMORIA}
     iteracoes: ${ARGON2_ITERACOES}
     paralelismo: ${ARGON2_PARALELISMO}

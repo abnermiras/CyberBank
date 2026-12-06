@@ -13,8 +13,8 @@ manter, com dado que não é real, para um sistema com um desenvolvedor.
 
 | Ambiente | Onde roda | Para quê |
 |---|---|---|
-| **Desenvolvimento** | Máquina do Abner (Windows, dev em WSL) | Escrever e rodar. Banco em contêiner, aplicação fora dele |
-| **Produção** | Raspberry Pi, em Docker | O sistema de verdade, com o dinheiro de verdade |
+| **Desenvolvimento** | `homeserverdev`: VM Debian 13 no Hyper-V, 4 núcleos, 4 GB de memória fixa (sem memória dinâmica) | Escrever e rodar. Banco em contêiner, aplicação fora dele |
+| **Produção** | Raspberry Pi 4, em Docker — será o `homeserverprod` (`docs/07-operacao/passagem-para-homeserver.md`) | O sistema de verdade, com o dinheiro de verdade |
 
 A suíte de integração **não é um ambiente**: ela sobe o próprio Postgres descartável a cada
 execução (`ADR-0011`).
@@ -40,7 +40,7 @@ comportamento diferente:
 | Muda | Como |
 |---|---|
 | Endereço e credencial do banco | `DB_URL`, `DB_APP_USER`, `DB_OWNER_USER`… |
-| Parâmetros do Argon2id | Calibrados por host: o Pi tem pouca memória, o WSL não |
+| Parâmetros do Argon2id | Calibrados por host (`docs/07-operacao/deploy.md`): o Pi e a VM de desenvolvimento não têm a mesma memória |
 | `CYBERBANK_URL_BASE` | O que entra no link de recuperação de senha |
 
 **Perfil do Spring não muda comportamento de domínio.** Se uma regra precisa saber em que
@@ -51,15 +51,14 @@ produção.
 
 Definidos no `compose.yml` de cada lado, e não repetidos aqui: valor que se copia é valor que
 diverge (regra 1 do `CONVENTIONS`). O que vale como regra é o que já está em
-`docs/01-arquitetura/seguranca.md`: **só a aplicação escuta na rede; o Postgres nunca é
-publicado**, nem na rede local.
+`docs/01-arquitetura/seguranca.md`: quem escuta na rede é o proxy reverso (`ADR-0018`).
 
 ## Promover uma versão
 
 O caminho está em `docs/07-operacao/deploy.md` (ainda stub). O que já é decisão, e vale desde
 já:
 
-- **O push sai da máquina do Abner** — não há credencial de GitHub em mais lugar nenhum.
+- **O push sai do `homeserverdev`** — não há credencial de GitHub em mais lugar nenhum.
 - **Nada vai para o Pi sem `./mvnw verify` passando**, com a suíte de integração inclusa.
 - **Migration é aplicada pela aplicação na subida**, com o papel dono. Não há passo manual em
   produção, porque passo manual é o que se esquece às onze da noite.
@@ -82,3 +81,4 @@ já:
 | Passo a passo do deploy e rollback | `07-operacao/deploy` |
 | Por que dois papéis, e por que HTTPS sempre | `03-dados/modelo-de-dados`, `01-arquitetura/seguranca` |
 | Backup e restore | `07-operacao/backup-restore` |
+| A troca de máquinas, e o roteiro do `homeserverprod` | `07-operacao/passagem-para-homeserver` |
