@@ -145,6 +145,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`backup-restore.md`](07-operacao/backup-restore.md) | o que e salvo, com que frequencia e como restaurar | stub |
 | [`build-e-run.md`](07-operacao/build-e-run.md) | pre-requisitos, comandos exatos, como subir o banco local e as variaveis de ambiente | ativo |
 | [`deploy.md`](07-operacao/deploy.md) | como uma versao chega em producao, os parametros do Argon2id calibrados por host, e o HTTPS na pratica | rascunho |
+| [`passagem-para-homeserver.md`](07-operacao/passagem-para-homeserver.md) | a troca da maquina de desenvolvimento e do Pi antigo pelos hosts homeserverdev e homeserverprod, o que ja foi feito e o roteiro do que falta | ativo |
 | [`runbook.md`](07-operacao/runbook.md) | sintomas conhecidos e o procedimento de resposta | ativo |
 | [`testes.md`](07-operacao/testes.md) | as quatro suites, o que e obrigatorio testar, e como rodar cada uma | ativo |
 
@@ -162,5 +163,5 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 
 ---
 
-**97 documentos · 13 ainda em stub.**
+**98 documentos · 13 ainda em stub.**
 Stub = conteudo inexistente: pergunte, nao deduza.

@@ -14,7 +14,7 @@ manter, com dado que não é real, para um sistema com um desenvolvedor.
 | Ambiente | Onde roda | Para quê |
 |---|---|---|
 | **Desenvolvimento** | `homeserverdev`: VM Debian 13 no Hyper-V, 4 núcleos, 4 GB de memória fixa (sem memória dinâmica) | Escrever e rodar. Banco em contêiner, aplicação fora dele |
-| **Produção** | Raspberry Pi, em Docker | O sistema de verdade, com o dinheiro de verdade |
+| **Produção** | Raspberry Pi 4, em Docker — será o `homeserverprod` (`docs/07-operacao/passagem-para-homeserver.md`) | O sistema de verdade, com o dinheiro de verdade |
 
 A suíte de integração **não é um ambiente**: ela sobe o próprio Postgres descartável a cada
 execução (`ADR-0011`).
@@ -81,3 +81,4 @@ já:
 | Passo a passo do deploy e rollback | `07-operacao/deploy` |
 | Por que dois papéis, e por que HTTPS sempre | `03-dados/modelo-de-dados`, `01-arquitetura/seguranca` |
 | Backup e restore | `07-operacao/backup-restore` |
+| A troca de máquinas, e o roteiro do `homeserverprod` | `07-operacao/passagem-para-homeserver` |
