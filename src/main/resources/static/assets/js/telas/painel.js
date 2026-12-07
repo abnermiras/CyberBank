@@ -8,6 +8,7 @@ const Painel = {
   dados: null,
   arvore: [],
   abertas: new Set(),
+  abertasMatriz: new Set(),
   ligado: false,
 
   async montar() {
@@ -46,6 +47,15 @@ const Painel = {
       if (Painel.abertas.has(id)) Painel.abertas.delete(id);
       else Painel.abertas.add(id);
       Painel.pintarCategorias();
+    });
+
+    document.getElementById('painelMatriz').addEventListener('click', (evento) => {
+      const abrir = evento.target.closest('[data-abrir-matriz]');
+      if (!abrir) return;
+      const id = abrir.dataset.abrirMatriz;
+      if (Painel.abertasMatriz.has(id)) Painel.abertasMatriz.delete(id);
+      else Painel.abertasMatriz.add(id);
+      Painel.pintarMatriz();
     });
 
     document.getElementById('painelMaiores').addEventListener('click', (evento) => {
@@ -376,7 +386,7 @@ const Painel = {
   },
 
   pintarMatriz() {
-    const { meses, categorias, de, ate } = Painel.dados;
+    const { meses, categorias } = Painel.dados;
     const alvo = document.getElementById('painelMatriz');
 
     if (!categorias.length) {
@@ -387,35 +397,59 @@ const Painel = {
     const cabecalho = meses.map((m) =>
       `<th scope="col" class="${m.mes === Painel.foco ? 'foco' : ''}">${Painel.siglaComAno(m.mes)}</th>`).join('');
 
-    const corpo = categorias.map((linha) => {
-      const semCategoria = linha.categoriaId === null;
-      const tom = semCategoria ? 'var(--muted)' : Formato.tom(linha.cor);
-      const maior = Math.max(1, ...linha.porMes);
-      const celulas = linha.porMes.map((valor, i) => {
-        const mes = meses[i].mes;
-        const intensidade = valor > 0 ? Math.round(12 + (valor / maior) * 58) : 0;
-        const conteudo = valor === 0 ? '·' : Painel.compacto(valor);
-        const estilo = intensidade ? ` style="background:color-mix(in srgb, ${tom} ${intensidade}%, transparent)"` : '';
-        const titulo = `${semCategoria ? 'Sem categoria' : Formato.texto(linha.nome)} · ${Formato.mes(mes)}: ${Formato.dinheiro(valor)}`;
-        return semCategoria || valor === 0
-          ? `<td class="${valor < 0 ? 'neg' : ''}"${estilo} title="${titulo}">${conteudo}</td>`
-          : `<td class="${valor < 0 ? 'neg' : ''}"${estilo}><a href="${Painel.linkDoExtrato(linha.categoriaId, mes, mes)}"
-              title="${titulo}">${conteudo}</a></td>`;
-      }).join('');
-      return `
-        <tr style="--k:${tom}">
-          <th scope="row">${semCategoria ? 'Sem categoria' : Formato.texto(linha.nome)}</th>
-          ${celulas}
-          <td class="total">${semCategoria ? Painel.compacto(linha.totalCentavos)
-            : `<a href="${Painel.linkDoExtrato(linha.categoriaId, de, ate)}">${Painel.compacto(linha.totalCentavos)}</a>`}</td>
-        </tr>`;
-    }).join('');
+    const corpo = categorias.map((linha) => Painel.linhaDaMatriz(linha)).join('');
 
     alvo.innerHTML = `
       <table class="matriz">
         <thead><tr><th scope="col">CATEGORIA</th>${cabecalho}<th scope="col">TOTAL</th></tr></thead>
         <tbody>${corpo}</tbody>
       </table>`;
+  },
+
+  linhaDaMatriz(linha, raiz) {
+    const { meses, de, ate } = Painel.dados;
+    const ehFilha = Boolean(raiz);
+    const semCategoria = linha.categoriaId === null;
+    const diretoNaRaiz = ehFilha && linha.categoriaId === raiz.categoriaId;
+    const tom = ehFilha ? raiz.tom : (semCategoria ? 'var(--muted)' : Formato.tom(linha.cor));
+    const nome = semCategoria ? 'Sem categoria'
+      : diretoNaRaiz ? `Direto em ${Formato.texto(raiz.nome)}`
+        : Formato.texto(linha.nome);
+    const comLink = !semCategoria && !diretoNaRaiz;
+    const chave = String(linha.categoriaId);
+    const temFilhas = !ehFilha && linha.filhas && linha.filhas.length > 0;
+    const aberta = temFilhas && Painel.abertasMatriz.has(chave);
+
+    const maior = Math.max(1, ...linha.porMes);
+    const celulas = linha.porMes.map((valor, i) => {
+      const mes = meses[i].mes;
+      const intensidade = valor > 0 ? Math.round(ehFilha ? 8 + (valor / maior) * 32 : 12 + (valor / maior) * 58) : 0;
+      const conteudo = valor === 0 ? '·' : Painel.compacto(valor);
+      const estilo = intensidade ? ` style="background:color-mix(in srgb, ${tom} ${intensidade}%, transparent)"` : '';
+      const titulo = `${nome} · ${Formato.mes(mes)}: ${Formato.dinheiro(valor)}`;
+      return !comLink || valor === 0
+        ? `<td class="${valor < 0 ? 'neg' : ''}"${estilo} title="${titulo}">${conteudo}</td>`
+        : `<td class="${valor < 0 ? 'neg' : ''}"${estilo}><a href="${Painel.linkDoExtrato(linha.categoriaId, mes, mes)}"
+            title="${titulo}">${conteudo}</a></td>`;
+    }).join('');
+
+    const cabeca = temFilhas
+      ? `<button class="abre-filhas" type="button" data-abrir-matriz="${chave}"
+           aria-expanded="${aberta}">${aberta ? '▾' : '▸'} ${nome}</button>`
+      : nome;
+
+    const propria = `
+      <tr class="${ehFilha ? 'filha' : ''}${aberta ? ' aberta' : ''}" style="--k:${tom}">
+        <th scope="row">${cabeca}</th>
+        ${celulas}
+        <td class="total">${comLink
+          ? `<a href="${Painel.linkDoExtrato(linha.categoriaId, de, ate)}">${Painel.compacto(linha.totalCentavos)}</a>`
+          : Painel.compacto(linha.totalCentavos)}</td>
+      </tr>`;
+
+    if (!aberta) return propria;
+    const contexto = { categoriaId: linha.categoriaId, nome: linha.nome, tom };
+    return propria + linha.filhas.map((filha) => Painel.linhaDaMatriz(filha, contexto)).join('');
   },
 
   nomeDaCategoria(categoriaId) {

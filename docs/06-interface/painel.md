@@ -104,6 +104,11 @@ relativa à própria linha**: a célula mais forte é o pior mês *daquela* cate
 disparou* — é sobre cada linha contra ela mesma. A cor é a de identidade da categoria. Clicar
 numa célula leva ao Extrato com a categoria e o mês.
 
+**Clicar na raiz abre as filhas** logo abaixo dela, com os mesmos meses e o total, na cor da
+raiz. A intensidade de cada filha também é relativa à própria linha. Gasto lançado direto na
+raiz aparece como **"Direto em <raiz>"**, sem link: o filtro do Extrato pela raiz traz a raiz
+inteira, e o número da célula não bateria com a lista.
+
 ## 7. Maiores gastos
 
 Os **10 maiores** lançamentos de saída do período, fora categoria de sistema, com data, conta,
