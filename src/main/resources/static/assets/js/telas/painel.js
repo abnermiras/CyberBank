@@ -111,6 +111,10 @@ const Painel = {
     Painel.pintarNumeros();
     Painel.pintarEvolucao();
     Painel.pintarPatrimonio();
+    ['painelEvolucao', 'painelPatrimonio'].forEach((id) => {
+      const grafico = document.getElementById(id);
+      grafico.scrollLeft = grafico.scrollWidth;
+    });
     Painel.pintarCategorias();
     Painel.pintarComparacao();
     Painel.pintarMatriz();
@@ -170,8 +174,7 @@ const Painel = {
 
   rotuloDoMes(mes) {
     const primeiro = mes.mes === Painel.dados.de || mes.mes.endsWith('-01');
-    const nome = primeiro ? Painel.siglaComAno(mes.mes) : Painel.sigla(mes.mes);
-    return mes.emCurso ? `${nome} · EM CURSO` : nome;
+    return primeiro ? Painel.siglaComAno(mes.mes) : Painel.sigla(mes.mes);
   },
 
   pintarEvolucao() {
@@ -201,6 +204,7 @@ const Painel = {
           <rect class="b-saiu" x="${x + 1}" y="${base - hSaiu}" width="${barra}" height="${hSaiu}"></rect>
           ${hGuardou > 0 ? `<line class="b-guardou" x1="${x - barra - 4}" x2="${x + barra + 4}"
             y1="${base - hGuardou}" y2="${base - hGuardou}"></line>` : ''}
+          ${mes.emCurso ? `<text class="curso" x="${x}" y="11">EM CURSO</text>` : ''}
           <text class="rot" x="${x}" y="${base + 18}">${Painel.rotuloDoMes(mes)}</text>
           <text class="sob ${mes.sobrouCentavos < 0 ? 'neg' : ''}" x="${x}" y="${base + 33}"
             >${Painel.compacto(mes.sobrouCentavos)}</text>
@@ -298,10 +302,10 @@ const Painel = {
       : '<div class="vazio">O período não teve gasto.</div>';
   },
 
-  barra(linha, teto, total, ehFilha) {
+  barra(linha, teto, total, ehFilha, tomDaRaiz) {
     const { de, ate } = Painel.dados;
     const semCategoria = linha.categoriaId === null;
-    const tom = semCategoria ? 'var(--muted)' : Formato.tom(linha.cor);
+    const tom = tomDaRaiz || (semCategoria ? 'var(--muted)' : Formato.tom(linha.cor));
     const fatia = total > 0 && linha.totalCentavos > 0
       ? Math.round((linha.totalCentavos / total) * 100) : 0;
     const largura = linha.totalCentavos > 0 ? Math.max(3, (linha.totalCentavos / teto) * 100) : 0;
@@ -327,15 +331,20 @@ const Painel = {
       </div>
       ${temFilhas && aberta
         ? `<div class="filhas">${linha.filhas.map((filha) =>
-          Painel.barra(filha, teto, total, true)).join('')}</div>`
+          Painel.barra(filha, teto, total, true, tom)).join('')}</div>`
         : ''}`;
   },
 
   pintarComparacao() {
     const comparacao = Painel.dados.comparacao;
+    const emCurso = Painel.dados.meses.some((m) => m.mes === comparacao.foco && m.emCurso);
     document.getElementById('painelFoco').textContent =
       `${Formato.mes(comparacao.foco).toUpperCase()} × MÉDIA DE ${comparacao.mesesNaMedia} ${comparacao.mesesNaMedia === 1 ? 'MÊS' : 'MESES'}`;
     const alvo = document.getElementById('painelComparacao');
+    const aviso = emCurso
+      ? `<div class="aviso-curso tele">${Formato.mes(comparacao.foco).toUpperCase()} AINDA ESTÁ EM CURSO:
+          O MÊS ESTÁ INCOMPLETO E A MÉDIA É DE MESES INTEIROS</div>`
+      : '';
 
     if (!comparacao.compara) {
       alvo.innerHTML = `<div class="vazio">A média precisa de pelo menos <b>3 meses</b> de
@@ -350,7 +359,7 @@ const Painel = {
       return;
     }
 
-    alvo.innerHTML = comparacao.linhas.map((linha) => {
+    alvo.innerHTML = aviso + comparacao.linhas.map((linha) => {
       const subiu = linha.diferencaCentavos > 0;
       const tom = linha.categoriaId === null ? 'var(--muted)' : Formato.tom(linha.cor);
       const percentual = linha.diferencaPercentual === null

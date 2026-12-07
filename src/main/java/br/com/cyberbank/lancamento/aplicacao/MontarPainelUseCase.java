@@ -52,6 +52,10 @@ public class MontarPainelUseCase {
         return YearMonth.from(diaLocal.hoje());
     }
 
+    public YearMonth focoPadrao(YearMonth de, YearMonth ate) {
+        return ate.equals(mesCorrente()) && de.isBefore(ate) ? ate.minusMonths(1) : ate;
+    }
+
     @Transactional(readOnly = true)
     public Painel executar(Long ambienteId, YearMonth de, YearMonth ate, YearMonth foco) {
         LocalDate hoje = diaLocal.hoje();

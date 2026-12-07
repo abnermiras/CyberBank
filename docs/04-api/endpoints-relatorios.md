@@ -119,14 +119,14 @@ O Painel (`docs/06-interface/painel.md`): um período de meses inteiros e um mê
 |---|---|---|
 | `de` | `AAAA-MM` (padrão: 11 meses antes de `ate`) | Primeiro mês do período |
 | `ate` | `AAAA-MM` (padrão: o mês corrente) | Último mês do período |
-| `foco` | `AAAA-MM` (padrão: `ate`) | O mês da comparação com a média. Precisa estar no período |
+| `foco` | `AAAA-MM` (padrão: `ate`, ou o mês anterior a ele quando `ate` é o mês corrente e o período tem mais de um mês) | O mês da comparação com a média. Precisa estar no período |
 
 ```
 GET /api/v1/ambientes/1/relatorios/painel?de=2026-10&ate=2026-12
 
 200 OK
 {
-  "de": "2026-10", "ate": "2026-12", "foco": "2026-12", "hoje": "2026-12-07",
+  "de": "2026-10", "ate": "2026-12", "foco": "2026-11", "hoje": "2026-12-07",
 
   "totais": { "entrouCentavos": 3370800, "saiuCentavos": 2410000,
               "guardouCentavos": 300000, "sobrouCentavos": 960800,
@@ -154,7 +154,7 @@ GET /api/v1/ambientes/1/relatorios/painel?de=2026-10&ate=2026-12
   ],
 
   "comparacao": {
-    "foco": "2026-12", "mesesNaMedia": 2, "compara": false,
+    "foco": "2026-11", "mesesNaMedia": 1, "compara": false,
     "linhas": []
   },
 

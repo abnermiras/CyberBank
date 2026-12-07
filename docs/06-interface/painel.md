@@ -31,7 +31,10 @@ número, e o `RelatorioPainelIT` confere isso.
 
 O seletor tem três modos: **`MÊS`**, **`ANO`** e **`12 MESES`** (o padrão: os doze que terminam no
 mês corrente), e `◀ ▶` andam o período inteiro. Dentro do período há sempre **um mês em foco**
-— o último, até o usuário clicar em outro na evolução. O foco decide a comparação com a média;
+— o último **fechado**, até o usuário clicar em outro na evolução. Quando o período termina no
+mês corrente, o foco começa no anterior: comparar um mês de sete dias com a média de meses
+inteiros pintaria toda categoria de −100%, e a primeira leitura da tela seria falsa. Clicar no
+mês corrente continua possível, e o bloco avisa que ele está em curso. O foco decide a comparação com a média;
 o resto mostra o período.
 
 No modo `MÊS` o período é o próprio foco, e os blocos de série mostram um ponto só — o que é

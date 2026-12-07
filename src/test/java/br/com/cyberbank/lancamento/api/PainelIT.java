@@ -173,7 +173,7 @@ class PainelIT {
     }
 
     @Test
-    void o_padrao_sao_doze_meses_ate_o_corrente_e_ambiente_novo_nao_compara() {
+    void o_padrao_sao_doze_meses_ate_o_corrente_com_foco_no_ultimo_mes_fechado() {
         var sessao = novaSessao("painel-padrao");
         YearMonth corrente = YearMonth.from(LocalDate.now(BRASILIA));
         criarConta(sessao, "Nubank", "CORRENTE", 100000L, List.of("PIX"));
@@ -182,7 +182,7 @@ class PainelIT {
 
         assertThat(corpo).containsEntry("ate", corrente.toString())
                 .containsEntry("de", corrente.minusMonths(11).toString())
-                .containsEntry("foco", corrente.toString());
+                .containsEntry("foco", corrente.minusMonths(1).toString());
         assertThat(lista(corpo, "meses")).hasSize(12);
         Map<String, Object> comparacao = mapa(corpo, "comparacao");
         assertThat(comparacao).containsEntry("compara", false);

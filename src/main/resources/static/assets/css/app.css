@@ -671,6 +671,8 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .evo .b-saiu{fill:var(--pink)}
 .evo .b-guardou{stroke:var(--cyan);stroke-width:2}
 .evo .sob{fill:var(--dim)}
+.evo .curso{fill:var(--acid);font-size:9px}
+.aviso-curso{color:var(--acid);border:1px dashed rgba(247,241,60,.4);padding:8px 10px;margin-bottom:6px}
 .evo .sob.neg{fill:var(--pink)}
 .patri polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .patri .l-patrimonio{stroke:var(--ink);stroke-width:2.5}
@@ -711,7 +713,10 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .maior:hover{background:rgba(0,240,255,.04)}
 .maior .desc{font:600 13px var(--disp);color:var(--ink)}
 .maior .vlr{font:700 15px var(--disp);font-variant-numeric:tabular-nums}
+[data-tela="painel"] .panel-head{flex-wrap:wrap;gap:6px 14px}
 @media(max-width:700px){
   .painel-modos{min-width:0;flex:1}
-  .grafico text{font-size:13px}
+  .grafico{overflow-x:auto}
+  .grafico svg{min-width:720px}
+  .grafico text{font-size:12px}
 }

@@ -117,7 +117,10 @@ public class RelatorioController {
         YearMonth deLido = lerMes("de", de,
                 ateLido == null ? null
                         : ateLido.minusMonths(MontarPainelUseCase.MESES_POR_PADRAO - 1), erros);
-        YearMonth focoLido = lerMes("foco", foco, ateLido, erros);
+        YearMonth focoLido = lerMes("foco", foco, null, erros);
+        if (focoLido == null && deLido != null && ateLido != null && foco == null) {
+            focoLido = montarPainel.focoPadrao(deLido, ateLido);
+        }
 
         if (erros.isEmpty()) {
             if (deLido.isAfter(ateLido)) {
