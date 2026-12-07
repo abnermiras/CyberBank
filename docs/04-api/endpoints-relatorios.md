@@ -130,7 +130,8 @@ GET /api/v1/ambientes/1/relatorios/painel?de=2026-10&ate=2026-12
 
   "totais": { "entrouCentavos": 3370800, "saiuCentavos": 2410000,
               "guardouCentavos": 300000, "sobrouCentavos": 960800,
-              "patrimonioNoInicioCentavos": 2300000, "patrimonioNoFimCentavos": 2524000 },
+              "patrimonioNoInicioCentavos": 2300000, "patrimonioNoFimCentavos": 2524000,
+              "patrimonioVariacaoCentavos": 224000 },
 
   "meses": [
     { "mes": "2026-10", "emCurso": false,
@@ -169,7 +170,7 @@ GET /api/v1/ambientes/1/relatorios/painel?de=2026-10&ate=2026-12
 | `meses` | Um por mês do período, em ordem. `emCurso` é o mês corrente. `sobrouCentavos` = entrou − saiu |
 | `entrou`, `saiu`, `guardou` | As mesmas regras do `/resumo`, mês a mês, pelo eixo por fatura |
 | `emCaixaNoFim`, `guardadoNoFim`, `patrimonioNoFim` | Saldo **realizado** no último dia do mês — ou hoje, no mês corrente —, pela mesma consulta de `GET /contas`. Mês no futuro não tem saldo: vem `null` |
-| `totais` | A soma dos meses; `patrimonioNoInicio` é o do último dia antes do período |
+| `totais` | A soma dos meses; `patrimonioNoInicio` é o do último dia antes do período, `patrimonioNoFim` o do último mês que tem saldo, e `patrimonioVariacao` a diferença — `null` se faltar um dos dois |
 | `categorias` | Uma linha por raiz, decrescente pelo total do período, com `porMes` alinhado a `meses` e as filhas que tiveram movimento. Raiz **sem movimento em nenhum mês** some; a que zerou no total mas mexeu num mês fica, porque a matriz mostra o mês. Total negativo é possível (estorno). Quando a raiz tem filhas, o que caiu direto nela vem como mais uma linha com o `categoriaId` dela — senão as filhas não somam a raiz |
 | `comparacao` | Por raiz, o gasto do `foco` contra a média dos 12 meses anteriores (`ComparacaoComAMedia`). `mesesNaMedia` conta só desde o primeiro lançamento do ambiente; com menos de 3, `compara: false` e `linhas` vazia |
 | `comparacao.linhas[]` | `{ categoriaId, nome, cor, noMesCentavos, mediaCentavos, diferencaCentavos, diferencaPercentual }`, pela maior `|diferencaCentavos|`. `diferencaPercentual` é `null` com média zero |

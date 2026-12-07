@@ -7,6 +7,19 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
+Situação em **2026-12-07**: **nasceu o Painel** (branch `painel`, seis commits, ainda fora de
+`main`). É a tela de sentar com calma — meses e anos lado a lado, patrimônio no tempo, categoria
+× mês, o mês em foco contra a média dos 12 anteriores e os maiores gastos —, com
+`GET /relatorios/painel` (`docs/06-interface/painel.md`). **A decisão que mexe em número
+existente:** o gasto passou a contar pelo **eixo por fatura**, que o `lancamento.md` já dizia ser
+o padrão e ninguém tinha implementado — crédito no mês de vencimento da fatura, o resto pela
+`dataEfeito`. **A Home mudou junto** (`CompetenciaDoGasto` é a única implementação), então o
+`SAIU` da Home pode cair em relação a antes, quando uma compra de cartão feita depois do
+fechamento vai para o mês seguinte. O Extrato ganhou `categoriaId`, `de` e `ate`, a porta de volta
+do Painel. **Falta olhar a tela no navegador**: o host não tem Node nem navegador, e o JS do Painel
+só foi revisado à mão. Junto, o `subir.sh` (branch `script-subir`, base da `painel`): sobe o
+compose, carrega o `.env` e roda o Maven **sempre com `-o`** — o Central bloqueia o IP do host.
+
 Situação em **2026-12-06**: **o desenvolvimento mudou de máquina.** O host agora é o
 `homeserverdev` (VM Debian 13 no Hyper-V, 4 núcleos, 4 GB fixos), e é dele que sai o push. O
 Argon2id foi recalibrado ali (65536/3/1, 148–169 ms), e **a aplicação passou a ser servida só

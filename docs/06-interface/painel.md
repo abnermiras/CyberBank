@@ -45,18 +45,20 @@ honesto, não vazio.
 | 2 | **Evolução mês a mês** | Em que mês a vida apertou ou folgou |
 | 3 | **Patrimônio no tempo** | Se estou ficando mais rico ou mais pobre |
 | 4 | **Categorias no período** | Para onde o dinheiro foi, somado |
-| 5 | **Categoria × mês** | Qual categoria disparou em qual mês |
-| 6 | **Foco contra a média** | O que o mês em foco fez de diferente do normal |
+| 5 | **Foco contra a média** | O que o mês em foco fez de diferente do normal |
+| 6 | **Categoria × mês** | Qual categoria disparou em qual mês |
 | 7 | **Maiores gastos** | Os lançamentos que pesaram |
 
-Desce do **resumo** (1) para a **forma no tempo** (2 e 3), depois para o **onde** (4 e 5) e
-termina no **porquê** de um mês (6 e 7).
+Desce do **resumo** (1) para a **forma no tempo** (2 e 3), depois para o **onde** (4), o
+**porquê** do mês em foco (5, ao lado do 4 na tela larga), o **onde no tempo** (6) e termina nos
+lançamentos (7).
 
 ## 1. O período em números
 
-`ENTROU`, `SAIU`, `GUARDOU` e `SOBROU` (entrou − saiu) somados no período, mais o
-**patrimônio no último dia do período** com a variação desde o último dia do mês anterior ao
-período. As cores são as de sinal: entrada em lima, saída em rosa, patrimônio em lima.
+Quatro números: `ENTROU`, `SAIU`, `SOBROU` (entrou − saiu, com o `GUARDOU` embaixo — não é
+gasto, e por isso não sai do sobrou) e o **patrimônio no fim do período**, com a variação desde
+o último dia antes dele. As cores são as de sinal: entrada em lima, saída em rosa; o patrimônio
+é tinta, como na Home.
 
 ## 2. Evolução mês a mês
 
@@ -80,15 +82,7 @@ filtrado pela categoria e pelo período. "Sem categoria" aparece, em cinza, pelo
 Home. **Categoria negativa** (estorno maior que o gasto no período) mostra o sinal e não tem
 barra.
 
-## 5. Categoria × mês
-
-Uma tabela: raízes nas linhas, meses nas colunas, total à direita. **A intensidade da célula é
-relativa à própria linha**: a célula mais forte é o pior mês *daquela* categoria. Com escala
-única, uma categoria pequena ficaria apagada inteira, e a pergunta do bloco — *qual categoria
-disparou* — é sobre cada linha contra ela mesma. A cor é a de identidade da categoria. Clicar
-numa célula leva ao Extrato com a categoria e o mês.
-
-## 6. Foco contra a média
+## 5. Foco contra a média
 
 Para o mês em foco, cada raiz com o gasto do mês, a **média dos 12 meses anteriores** e a
 diferença em R$ e em %, ordenadas pela **maior diferença em R$** — a de 300% sobre R$ 10 importa
@@ -98,6 +92,14 @@ menos que a de 20% sobre R$ 2.000.
 intervalo vale zero. **Com menos de 3 meses de histórico o bloco não compara**, e diz por quê:
 uma média de um mês é o próprio mês, e o sistema não inventa número (regra 7 do `CLAUDE.md`).
 O cálculo é do domínio (`ComparacaoComAMedia`), não da tela.
+
+## 6. Categoria × mês
+
+Uma tabela: raízes nas linhas, meses nas colunas, total à direita. **A intensidade da célula é
+relativa à própria linha**: a célula mais forte é o pior mês *daquela* categoria. Com escala
+única, uma categoria pequena ficaria apagada inteira, e a pergunta do bloco — *qual categoria
+disparou* — é sobre cada linha contra ela mesma. A cor é a de identidade da categoria. Clicar
+numa célula leva ao Extrato com a categoria e o mês.
 
 ## 7. Maiores gastos
 

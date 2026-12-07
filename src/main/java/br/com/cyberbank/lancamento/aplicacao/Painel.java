@@ -42,6 +42,13 @@ public record Painel(YearMonth de, YearMonth ate, YearMonth foco, LocalDate hoje
         return entrouCentavos() - saiuCentavos();
     }
 
+    public Long patrimonioVariacaoCentavos() {
+        Long fim = patrimonioNoFimCentavos();
+        return fim == null || patrimonioNoInicioCentavos == null
+                ? null
+                : fim - patrimonioNoInicioCentavos;
+    }
+
     public Long patrimonioNoFimCentavos() {
         return meses.reversed().stream()
                 .map(MesDoPainel::patrimonioNoFimCentavos)

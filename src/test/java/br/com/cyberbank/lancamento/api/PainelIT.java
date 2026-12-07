@@ -114,6 +114,12 @@ class PainelIT {
         Map<String, Object> totais = mapa(corpo, "totais");
         assertThat(centavos(totais, "saiuCentavos")).isEqualTo(60000);
         assertThat(centavos(totais, "sobrouCentavos")).isEqualTo(240000);
+        assertThat(centavos(totais, "patrimonioNoFimCentavos"))
+                .as("o fim do período é o último mês com saldo: o futuro não conta")
+                .isEqualTo(1240000);
+        assertThat(centavos(totais, "patrimonioVariacaoCentavos"))
+                .as("o ambiente nasceu neste mês: antes dele, patrimônio zero")
+                .isEqualTo(1240000);
     }
 
     @Test

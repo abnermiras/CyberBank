@@ -66,7 +66,7 @@ public class RelatorioController {
 
     public record TotaisResponse(long entrouCentavos, long saiuCentavos, long guardouCentavos,
                                  long sobrouCentavos, Long patrimonioNoInicioCentavos,
-                                 Long patrimonioNoFimCentavos) {
+                                 Long patrimonioNoFimCentavos, Long patrimonioVariacaoCentavos) {
     }
 
     public record MesResponse(String mes, boolean emCurso, long entrouCentavos,
@@ -144,7 +144,8 @@ public class RelatorioController {
                 painel.hoje(),
                 new TotaisResponse(painel.entrouCentavos(), painel.saiuCentavos(),
                         painel.guardouCentavos(), painel.sobrouCentavos(),
-                        painel.patrimonioNoInicioCentavos(), painel.patrimonioNoFimCentavos()),
+                        painel.patrimonioNoInicioCentavos(), painel.patrimonioNoFimCentavos(),
+                        painel.patrimonioVariacaoCentavos()),
                 painel.meses().stream().map(RelatorioController::mes).toList(),
                 painel.categorias().stream().map(RelatorioController::categoriaNoPeriodo).toList(),
                 comparacao(painel.comparacao()),

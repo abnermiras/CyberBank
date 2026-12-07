@@ -2,6 +2,7 @@ const Contexto = { ambiente: null, usuario: null };
 
 const TELAS = [
   { id: 'home', rotulo: 'HOME', icone: '◈' },
+  { id: 'painel', rotulo: 'PAINEL', icone: '▦' },
   { id: 'extrato', rotulo: 'EXTRATO', icone: '≡' },
   { id: 'fatura', rotulo: 'FATURA', icone: '▤' },
   { id: 'series', rotulo: 'SÉRIES', icone: '∞' },
@@ -49,6 +50,7 @@ const ABA_DO_CADASTRO = {
 
 const AO_ENTRAR = {
   home: () => Home.montar(),
+  painel: () => Painel.montar(),
   extrato: (lancamentoId, consulta) => Extrato.montar(lancamentoId, consulta),
   fatura: (cartaoId) => Fatura.montar(cartaoId),
   series: () => Series.montar(),
