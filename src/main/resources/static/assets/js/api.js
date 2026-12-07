@@ -257,6 +257,9 @@ const API = {
   resumoDoMes: (ambienteId, mes) =>
     API.get(API.doAmbiente(ambienteId, '/relatorios/resumo' + (mes ? `?mes=${mes}` : ''))),
 
+  painel: (ambienteId, parametros) =>
+    API.get(API.doAmbiente(ambienteId, `/relatorios/painel?${new URLSearchParams(parametros)}`)),
+
   extrato: (ambienteId, parametros) =>
     API.get(API.doAmbiente(ambienteId, `/lancamentos?${new URLSearchParams(parametros)}`)),
 

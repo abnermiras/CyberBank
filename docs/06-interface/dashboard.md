@@ -12,8 +12,8 @@ status: ativo
 está nela existe para responder isso em cinco segundos, sem clicar em nada.
 
 O critério que corta: **um bloco fica na Home se muda uma decisão de hoje.** Histórico,
-comparação entre meses e detalhe de lançamento não mudam — eles moram no Extrato e nos
-relatórios. A Home é cockpit, não arquivo.
+comparação entre meses e detalhe de lançamento não mudam — o histórico mora no **Painel**
+(`docs/06-interface/painel.md`) e o detalhe no Extrato. A Home é cockpit, não arquivo.
 
 Todos os números vêm de **uma requisição só** (`docs/04-api/endpoints-relatorios.md`): duas
 metades da tela discordando é pior que a tela demorar.
@@ -62,8 +62,8 @@ lançamentos e a fatia do total.
   (`docs/02-dominio/aplicacao-patrimonio.md`).
 - Mês sem gasto é resposta, não erro: a tela diz que o mês ainda não teve gasto.
 
-**Não há seletor de eixo** enquanto não houver fatura, e a razão está em
-`docs/04-api/endpoints-relatorios.md`: sem ela, a compra só cai num mês.
+**O mês é o do eixo por fatura**: a compra no crédito conta no mês em que a fatura vence, e o
+resto pela `dataEfeito` (`docs/02-dominio/lancamento.md`). É o mesmo número do Painel.
 
 ## 3. Pendências
 

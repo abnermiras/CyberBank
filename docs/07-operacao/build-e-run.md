@@ -119,16 +119,30 @@ host de desenvolvimento, e parâmetro copiado de tutorial ou trava o login ou n�
 
 Depois de tomar o seu café, rode, no terminal, dentro de `~/CyberBank`:
 
-1. `docker compose up -d` — sobe o Postgres. Se já estiver de pé, não faz nada.
-2. `set -a; . ./.env; set +a` — carrega o `.env` no terminal.
-3. `./mvnw spring-boot:run` — sobe a aplicação. As migrations pendentes rodam sozinhas.
-4. Abra `https://cyberbank-dev.piratanet.com.br` e aproveite sua aplicação no ar.
+```
+./subir.sh
+```
+
+e abra `https://cyberbank-dev.piratanet.com.br`. O script faz, em ordem, o que antes eram três
+passos à mão:
+
+1. `docker compose up -d --wait` — sobe o Postgres, o nginx e o certbot, e espera o Postgres
+   ficar saudável. Se já estiverem de pé, não faz nada.
+2. `set -a; . ./.env; set +a` — carrega o `.env`. Para se o arquivo não existir.
+3. `./mvnw -o spring-boot:run` — sobe a aplicação. As migrations pendentes rodam sozinhas.
+   Argumentos passados ao script seguem para o Maven.
+
+**O `-o` não é opcional.** Chamar o Maven Central a cada subida faz ele bloquear o IP do host, e
+as dependências já estão no `~/.m2`. Online, só quando o `-o` reclamar de dependência que falta
+— uma dependência nova no `pom.xml` —, uma vez, e de volta ao `-o`. Vale também para
+`test`, `verify` e `resources:resources` no dia a dia.
 
 A aplicação escuta só no `127.0.0.1`: pela rede, `http://<ip>:8080` não responde, e é de
 propósito — o cookie de sessão é `Secure` e só sobrevive em HTTPS (`ADR-0018`).
 
-**O #2 e o #3 rodam no mesmo terminal.** A aplicação só enxerga as variáveis do terminal onde
-foi carregado o `.env`; num terminal novo, o #3 cai na subida reclamando da variável que falta.
+**Sem o script, o #2 e o #3 rodam no mesmo terminal.** A aplicação só enxerga as variáveis do
+terminal onde foi carregado o `.env`; num terminal novo, o #3 cai na subida reclamando da
+variável que falta. O script não tem esse problema: ele carrega o `.env` no próprio processo.
 
 Para desligar: `Ctrl+C` no terminal da aplicação. O Postgres pode ficar de pé; se quiser
 derrubar, `docker compose down` — **nunca** com `-v` no dia a dia, que apaga o banco.
@@ -158,6 +172,7 @@ Daí em diante, a rotina é a de **Todo dia**.
 ## Invariantes
 
 - Maven é o wrapper do repositório; nenhuma versão instalada na máquina participa.
+- No dia a dia o Maven roda offline (`-o`); o Central só é chamado quando falta dependência.
 - O Postgres local é a **mesma versão** de produção.
 - A aplicação nunca conecta com o papel dono das tabelas.
 - Nenhum segredo é versionado; o `.env.exemplo` tem os nomes e nenhum valor.

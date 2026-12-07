@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import br.com.cyberbank.ambiente.dominio.Ambiente;
@@ -73,15 +74,9 @@ public class ListarContasUseCase {
 
         List<Long> inteiras = new ArrayList<>();
         List<Long> soAParte = new ArrayList<>();
-        for (Conta conta : acessiveis) {
-            boolean deUmCartaoEmprestado = !conta.ambienteId().equals(ambienteId)
-                    && !contasInteiras.containsKey(conta.id());
-            (deUmCartaoEmprestado ? soAParte : inteiras).add(conta.id());
-        }
+        separarPorAlcance(acessiveis, ambienteId, contasInteiras.keySet(), inteiras, soAParte);
 
-        Map<Long, Long> saldos = porConta(lancamentos.saldoRealizadoDasContas(inteiras, hoje));
-        saldos.putAll(porConta(
-                lancamentos.saldoRealizadoDoAmbienteNasContas(ambienteId, soAParte, hoje)));
+        Map<Long, Long> saldos = saldosRealizados(ambienteId, inteiras, soAParte, hoje);
         Map<Long, Long> previstos = porConta(lancamentos.previstoDasContas(inteiras, horizonte()));
         previstos.putAll(porConta(
                 lancamentos.previstoDoAmbienteNasContas(ambienteId, soAParte, horizonte())));
@@ -95,6 +90,36 @@ public class ListarContasUseCase {
                                 contasInteiras.get(conta.id()),
                                 cartoesPorContrato.getOrDefault(conta.id(), List.of()))))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> saldosRealizadosEm(Long ambienteId, List<Conta> acessiveis,
+            LocalDate dia) {
+        Set<Long> contasInteiras = compartilhamentos.listarRecebidos(ambienteId).stream()
+                .filter(recebido -> !recebido.ehDeCartao())
+                .map(Compartilhamento::contaId)
+                .collect(Collectors.toSet());
+        List<Long> inteiras = new ArrayList<>();
+        List<Long> soAParte = new ArrayList<>();
+        separarPorAlcance(acessiveis, ambienteId, contasInteiras, inteiras, soAParte);
+        return saldosRealizados(ambienteId, inteiras, soAParte, dia);
+    }
+
+    private static void separarPorAlcance(List<Conta> acessiveis, Long ambienteId,
+            Set<Long> contasInteiras, List<Long> inteiras, List<Long> soAParte) {
+        for (Conta conta : acessiveis) {
+            boolean deUmCartaoEmprestado = !conta.ambienteId().equals(ambienteId)
+                    && !contasInteiras.contains(conta.id());
+            (deUmCartaoEmprestado ? soAParte : inteiras).add(conta.id());
+        }
+    }
+
+    private Map<Long, Long> saldosRealizados(Long ambienteId, List<Long> inteiras,
+            List<Long> soAParte, LocalDate dia) {
+        Map<Long, Long> saldos = porConta(lancamentos.saldoRealizadoDasContas(inteiras, dia));
+        saldos.putAll(porConta(
+                lancamentos.saldoRealizadoDoAmbienteNasContas(ambienteId, soAParte, dia)));
+        return saldos;
     }
 
     private ContaComSaldo.CompartilhadaDe compartilhadaDe(Conta conta, Long ambienteId,

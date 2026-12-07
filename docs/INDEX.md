@@ -134,6 +134,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`fatura.md`](06-interface/fatura.md) | a tela do ciclo do cartao: os tres numeros de cada fatura, a janela que importa e as acoes de pagar, fechar e abrir | ativo |
 | [`importacao.md`](06-interface/importacao.md) | a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento | ativo |
 | [`navegacao.md`](06-interface/navegacao.md) | estrutura de navegacao, onde o ambiente vive na tela e como se lanca | rascunho |
+| [`painel.md`](06-interface/painel.md) | o que o Painel mostra, em que ordem e por que — o mapa inteiro, para decidir com historico | ativo |
 | [`perfil.md`](06-interface/perfil.md) | a tela do proprio usuario: onde se entra, as secoes, o seletor de avatar, os convites, as ofertas de cartao e as pessoas de cada ambiente | ativo |
 | [`reserva.md`](06-interface/reserva.md) | a tela do patrimonio: as aplicacoes, a idade do valor informado e a distincao entre fluxo de caixa e patrimonio | ativo |
 | [`series.md`](06-interface/series.md) | a tela das duas series e o lugar onde se diz, ao lancar no credito, que a cobranca e recorrente e nao parcelada | ativo |
@@ -163,5 +164,5 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 
 ---
 
-**98 documentos · 13 ainda em stub.**
+**99 documentos · 13 ainda em stub.**
 Stub = conteudo inexistente: pergunte, nao deduza.

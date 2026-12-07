@@ -15,6 +15,7 @@ contrato.
 | Rota | O que responde |
 |---|---|
 | `GET .../relatorios/resumo` | Tudo o que a Home mostra de um mês, numa requisição |
+| `GET .../relatorios/painel` | Tudo o que o Painel mostra de um período, numa requisição |
 
 **Um endpoint, não seis.** A Home é um cockpit: ela precisa dos números *juntos* e na mesma
 foto do banco. Seis requisições dariam seis fotos, e num app de dinheiro duas metades de tela
@@ -98,10 +99,11 @@ As mesmas que o protótipo já executava, e que agora valem no servidor:
 **Lançamento sem categoria entra como `categoriaId: null`** quando é `SAIDA`. O dinheiro saiu:
 escondê-lo faria a soma das barras ser menor que o mês, e a tela mentiria por omissão.
 
-**Não há eixo `POR_FATURA` × `POR_COMPRA`**, e a ausência é a regra no lugar certo: o eixo só
-existe quando a mesma compra pode cair em dois meses diferentes, e é a fatura que faz isso
-acontecer (`docs/02-dominio/fatura-cartao.md`). Enquanto ela não existir, competência é o mês
-da `dataEvento`, e um seletor com uma opção só seria enfeite.
+**O mês é o do eixo por fatura** (`docs/02-dominio/lancamento.md`): a compra no crédito conta
+no mês de vencimento da fatura em que entrou, e o resto pela `dataEfeito`. Vale para
+`gastoPorCategoria`, `entrouNoMesCentavos`, `saiuNoMesCentavos` e `guardadoNoMesCentavos` — e é
+a mesma regra, pela mesma implementação, do `/painel`. **Não há seletor de eixo**: o
+*por compra* continua sendo uma leitura válida do domínio, mas nenhuma tela pediu.
 
 | Erro | Quando |
 |---|---|
@@ -109,8 +111,80 @@ da `dataEvento`, e um seletor com uma opção só seria enfeite.
 | `NAO_ENCONTRADO` (404) | Ambiente inexistente **ou sem acesso** |
 | `VALIDACAO` (422) | `mes` fora do formato `AAAA-MM` |
 
+## `GET /api/v1/ambientes/{ambienteId}/relatorios/painel`
+
+O Painel (`docs/06-interface/painel.md`): um período de meses inteiros e um mês em foco.
+
+| Parâmetro | Valor | Para quê |
+|---|---|---|
+| `de` | `AAAA-MM` (padrão: 11 meses antes de `ate`) | Primeiro mês do período |
+| `ate` | `AAAA-MM` (padrão: o mês corrente) | Último mês do período |
+| `foco` | `AAAA-MM` (padrão: `ate`, ou o mês anterior a ele quando `ate` é o mês corrente e o período tem mais de um mês) | O mês da comparação com a média. Precisa estar no período |
+
+```
+GET /api/v1/ambientes/1/relatorios/painel?de=2026-10&ate=2026-12
+
+200 OK
+{
+  "de": "2026-10", "ate": "2026-12", "foco": "2026-11", "hoje": "2026-12-07",
+
+  "totais": { "entrouCentavos": 3370800, "saiuCentavos": 2410000,
+              "guardouCentavos": 300000, "sobrouCentavos": 960800,
+              "patrimonioNoInicioCentavos": 2300000, "patrimonioNoFimCentavos": 2524000,
+              "patrimonioVariacaoCentavos": 224000 },
+
+  "meses": [
+    { "mes": "2026-10", "emCurso": false,
+      "entrouCentavos": 1123600, "saiuCentavos": 830000, "guardouCentavos": 100000,
+      "sobrouCentavos": 293600,
+      "emCaixaNoFimCentavos": 1093600, "guardadoNoFimCentavos": 1342400,
+      "patrimonioNoFimCentavos": 2436000 }
+  ],
+
+  "categorias": [
+    { "categoriaId": 12, "nome": "Moradia", "cor": "AZUL",
+      "totalCentavos": 630000, "lancamentos": 9,
+      "porMes": [210000, 210000, 210000],
+      "filhas": [
+        { "categoriaId": 13, "nome": "Aluguel", "cor": "AZUL",
+          "totalCentavos": 540000, "lancamentos": 3, "porMes": [180000, 180000, 180000] }
+      ] },
+    { "categoriaId": null, "nome": null, "cor": null,
+      "totalCentavos": 12000, "lancamentos": 1, "porMes": [0, 0, 12000], "filhas": [] }
+  ],
+
+  "comparacao": {
+    "foco": "2026-11", "mesesNaMedia": 1, "compara": false,
+    "linhas": []
+  },
+
+  "maiores": [
+    { "id": 88, "dataEvento": "2026-11-28", "descricao": "Geladeira 1/10", "contaId": 4,
+      "categoriaId": 31, "valorCentavos": 50000, "competencia": "2026-12" }
+  ]
+}
+```
+
+| Campo | Como é |
+|---|---|
+| `meses` | Um por mês do período, em ordem. `emCurso` é o mês corrente. `sobrouCentavos` = entrou − saiu |
+| `entrou`, `saiu`, `guardou` | As mesmas regras do `/resumo`, mês a mês, pelo eixo por fatura |
+| `emCaixaNoFim`, `guardadoNoFim`, `patrimonioNoFim` | Saldo **realizado** no último dia do mês — ou hoje, no mês corrente —, pela mesma consulta de `GET /contas`. Mês no futuro não tem saldo: vem `null` |
+| `totais` | A soma dos meses; `patrimonioNoInicio` é o do último dia antes do período, `patrimonioNoFim` o do último mês que tem saldo, e `patrimonioVariacao` a diferença — `null` se faltar um dos dois |
+| `categorias` | Uma linha por raiz, decrescente pelo total do período, com `porMes` alinhado a `meses` e as filhas que tiveram movimento. Raiz **sem movimento em nenhum mês** some; a que zerou no total mas mexeu num mês fica, porque a matriz mostra o mês. Total negativo é possível (estorno). Quando a raiz tem filhas, o que caiu direto nela vem como mais uma linha com o `categoriaId` dela — senão as filhas não somam a raiz |
+| `comparacao` | Por raiz, o gasto do `foco` contra a média dos 12 meses anteriores (`ComparacaoComAMedia`). `mesesNaMedia` conta só desde o primeiro lançamento do ambiente; com menos de 3, `compara: false` e `linhas` vazia |
+| `comparacao.linhas[]` | `{ categoriaId, nome, cor, noMesCentavos, mediaCentavos, diferencaCentavos, diferencaPercentual }`, pela maior `|diferencaCentavos|`. `diferencaPercentual` é `null` com média zero |
+| `maiores` | Até **10** lançamentos `SAIDA` do período, fora categoria de sistema, pelo maior valor. `competencia` é o mês em que ele conta |
+
+| Erro | Quando |
+|---|---|
+| `NAO_AUTENTICADO` (401) | Sem sessão |
+| `NAO_ENCONTRADO` (404) | Ambiente inexistente **ou sem acesso** |
+| `VALIDACAO` (422) | Mês fora do formato `AAAA-MM`, `de` depois de `ate`, período maior que **36 meses**, ou `foco` fora do período |
+
+**O teto de 36 meses** existe porque o patrimônio no tempo é uma consulta de saldo por mês, e o
+servidor é um Pi. Três anos cobrem a pergunta *"estou melhor do que antes?"*.
+
 ## O que ainda não existe
 
-Relatório por período livre, comparação entre meses, orçamento consumido
-(`docs/02-dominio/orcamento.md`, stub), e a parte da fatura — o bloco dela na Home está
-reservado, dizendo o que espera (`docs/06-interface/dashboard.md`).
+Orçamento consumido (`docs/02-dominio/orcamento.md`, stub) e o eixo *por compra* em tela.

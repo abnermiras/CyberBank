@@ -123,6 +123,94 @@
       </div>
     </section>
 
+    <section class="tela hidden" data-tela="painel">
+      <div class="telahead">
+        <div>
+          <div class="eyebrow">O MAPA NO TEMPO // <span id="painelPeriodo">—</span></div>
+          <h2 class="th"><span class="glitch" data-t="Painel">Painel</span></h2>
+        </div>
+        <div class="painel-periodo">
+          <div class="seg painel-modos" id="painelModos" role="group" aria-label="Período">
+            <button type="button" data-modo="MES">MÊS</button>
+            <button type="button" data-modo="ANO">ANO</button>
+            <button type="button" data-modo="DOZE" class="on">12 MESES</button>
+          </div>
+          <button class="btn ghost sm" id="painelAntes" type="button"
+                  aria-label="Período anterior">◀</button>
+          <button class="btn ghost sm" id="painelDepois" type="button"
+                  aria-label="Próximo período">▶</button>
+        </div>
+      </div>
+
+      <div id="avisoPainel"></div>
+
+      <div class="grid4">
+        <div class="panel metric"><span class="lbl">Entrou</span>
+          <span class="val lm" id="pEntrou">—</span><span class="sub">NO PERÍODO</span></div>
+        <div class="panel metric"><span class="lbl">Saiu</span>
+          <span class="val pk" id="pSaiu">—</span><span class="sub">NO PERÍODO · CRÉDITO PELO MÊS DA FATURA</span></div>
+        <div class="panel metric"><span class="lbl">Sobrou</span>
+          <span class="val" id="pSobrou">—</span><span class="sub" id="pGuardou">—</span></div>
+        <div class="panel hot metric"><span class="corner tr"></span><span class="lbl">Patrimônio no fim</span>
+          <span class="val" id="pPatrimonio">—</span><span class="sub" id="pVariacao">—</span></div>
+      </div>
+
+      <section class="panel mt18">
+        <div class="panel-head">
+          <h3>Evolução mês a mês</h3>
+          <span class="tele legenda">
+            <i class="lg entrou"></i>ENTROU <i class="lg saiu"></i>SAIU
+            <i class="lg guardou"></i>GUARDOU · CLIQUE NUM MÊS PARA FOCAR
+          </span>
+        </div>
+        <div id="painelEvolucao" class="grafico"></div>
+      </section>
+
+      <section class="panel mt18">
+        <div class="panel-head">
+          <h3>Patrimônio no tempo</h3>
+          <span class="tele legenda">
+            <i class="lg patrimonio"></i>PATRIMÔNIO <i class="lg caixa"></i>EM CAIXA
+            <i class="lg guardado"></i>GUARDADO · NO ÚLTIMO DIA DE CADA MÊS
+          </span>
+        </div>
+        <div id="painelPatrimonio" class="grafico"></div>
+      </section>
+
+      <div class="grid-2-1 mt18">
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Categorias no período</h3>
+            <span class="tele">SAIU · <b id="painelGastoTotal">—</b></span>
+          </div>
+          <div id="painelCategorias"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Foco contra a média</h3>
+            <span class="tele" id="painelFoco">—</span>
+          </div>
+          <div id="painelComparacao"></div>
+        </section>
+      </div>
+
+      <section class="panel mt18">
+        <div class="panel-head">
+          <h3>Categoria × mês</h3>
+          <span class="tele">A COR É RELATIVA À PRÓPRIA LINHA · CLIQUE ABRE O EXTRATO</span>
+        </div>
+        <div id="painelMatriz" class="matriz-rolagem"></div>
+      </section>
+
+      <section class="panel mt18">
+        <div class="panel-head">
+          <h3>Maiores gastos</h3>
+          <span class="tele">OS 10 QUE MAIS PESARAM NO PERÍODO</span>
+        </div>
+        <div id="painelMaiores"></div>
+      </section>
+    </section>
     <section class="tela hidden" data-tela="extrato">
       <div class="telahead">
         <div>
@@ -146,6 +234,7 @@
             </button>
           </div>
         </div>
+        <div id="filtroDoPainel"></div>
         <div id="totaisDaConta"></div>
         <div id="linhas"></div>
         <button class="btn ghost sm mt10 hidden" id="btnMais" type="button">Carregar mais</button>
@@ -863,6 +952,7 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/avatares.js"></script>
 <script src="assets/js/telas/home.js"></script>
+<script src="assets/js/telas/painel.js"></script>
 <script src="assets/js/telas/cadastro.js"></script>
 <script src="assets/js/telas/contas.js"></script>
 <script src="assets/js/lancar.js"></script>

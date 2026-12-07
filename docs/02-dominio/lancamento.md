@@ -87,8 +87,14 @@ Duas coisas que este eixo **não** é:
   delas. Trocar a data das parcelas mentiria sobre quando a compra aconteceu, e ainda quebraria
   a busca do usuário.
 - **Não vale só para parcelamento.** Lançamento sem fatura — débito, Pix, dinheiro, boleto —
-  conta pela `dataEvento` nos dois eixos, porque não há fatura para discordar dela. O eixo só
-  separa alguma coisa no crédito.
+  conta, no eixo por fatura, pela **`dataEfeito`**: o mês em que o dinheiro sai da conta, que é a
+  mesma pergunta que a fatura responde para o crédito. Só o boleto separa as duas datas — lançado
+  em novembro com vencimento em dezembro, conta em dezembro. No eixo por compra conta pela
+  `dataEvento`, como o resto.
+
+**A regra tem uma implementação só**, `CompetenciaDoGasto`, no pacote de domínio `lancamento`:
+recebe a competência da fatura do lançamento (se houver) e a `dataEfeito`, e devolve o mês. A
+Home e o Painel usam a mesma (`docs/04-api/endpoints-relatorios.md`).
 
 Rolagem, pagamento de fatura, transferência, aporte, resgate e rendimento carregam **categoria
 de sistema**, que nenhum relatório por categoria inclui — então não entram em nenhum dos dois.

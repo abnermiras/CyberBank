@@ -69,7 +69,7 @@ public final class RelatorioDoMes {
         return total;
     }
 
-    private static boolean contaComoGasto(Bucket bucket, CategoriaDoRelatorio categoria) {
+    static boolean contaComoGasto(Bucket bucket, CategoriaDoRelatorio categoria) {
         if (categoria != null && categoria.sistema()) {
             return false;
         }
@@ -80,11 +80,11 @@ public final class RelatorioDoMes {
         return categoria == null ? bucket.sentido() : categoria.sentido();
     }
 
-    private static long comSinal(Bucket bucket) {
+    static long comSinal(Bucket bucket) {
         return bucket.sentido() == Sentido.SAIDA ? bucket.totalCentavos() : -bucket.totalCentavos();
     }
 
-    private static CategoriaDoRelatorio raizDe(
+    static CategoriaDoRelatorio raizDe(
             CategoriaDoRelatorio categoria, Map<Long, CategoriaDoRelatorio> categorias) {
         if (categoria == null) {
             return null;
@@ -93,7 +93,7 @@ public final class RelatorioDoMes {
         return raiz == null ? categoria : raiz;
     }
 
-    private static CategoriaDoRelatorio buscar(
+    static CategoriaDoRelatorio buscar(
             Map<Long, CategoriaDoRelatorio> categorias, Long id) {
         return id == null ? null : categorias.get(id);
     }

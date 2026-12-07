@@ -9,10 +9,12 @@ const Extrato = {
   proximo: null,
   filtroConta: '',
   somentePendentes: false,
+  filtroDoPainel: null,
   maisDeUmaPessoa: false,
   ligado: false,
 
-  async montar(lancamentoId) {
+  async montar(lancamentoId, consulta) {
+    if (consulta) Extrato.filtroDoPainel = Extrato.lerFiltro(consulta);
     if (!Extrato.ligado) {
       Extrato.ligarOuvintes();
       Extrato.ligado = true;
@@ -48,10 +50,34 @@ const Extrato = {
     await Extrato.recarregarLista();
   },
 
+  lerFiltro(consulta) {
+    const categoriaId = consulta.get('categoria');
+    const de = consulta.get('de');
+    const ate = consulta.get('ate');
+    if (!categoriaId && !de && !ate) return null;
+    return { categoriaId, de: de || ate, ate: ate || de };
+  },
+
+  consultaDoFiltro() {
+    const filtro = Extrato.filtroDoPainel;
+    if (!filtro) return '';
+    const consulta = new URLSearchParams();
+    if (filtro.categoriaId) consulta.set('categoria', filtro.categoriaId);
+    if (filtro.de) consulta.set('de', filtro.de);
+    if (filtro.ate) consulta.set('ate', filtro.ate);
+    return `?${consulta}`;
+  },
+
   async recarregarLista(apos) {
     const parametros = { limite: Extrato.LIMITE };
     if (Extrato.filtroConta) parametros.contaId = Extrato.filtroConta;
     if (Extrato.somentePendentes) parametros.pendentes = true;
+    const filtro = Extrato.filtroDoPainel;
+    if (filtro && filtro.categoriaId) parametros.categoriaId = filtro.categoriaId;
+    if (filtro && filtro.de) {
+      parametros.de = filtro.de;
+      parametros.ate = filtro.ate;
+    }
     if (apos) parametros.apos = apos;
 
     try {
@@ -89,7 +115,15 @@ const Extrato = {
 
     document.getElementById('linhas').addEventListener('click', (evento) => {
       const linha = evento.target.closest('[data-lancamento]');
-      if (linha) window.location.hash = `#/extrato/${linha.dataset.lancamento}`;
+      if (linha) {
+        window.location.hash = `#/extrato/${linha.dataset.lancamento}${Extrato.consultaDoFiltro()}`;
+      }
+    });
+
+    document.getElementById('filtroDoPainel').addEventListener('click', async (evento) => {
+      if (!evento.target.closest('[data-limpar-filtro]')) return;
+      Extrato.filtroDoPainel = null;
+      window.location.hash = '#/extrato';
     });
   },
 
@@ -104,12 +138,35 @@ const Extrato = {
       : 'NADA AINDA';
 
     Extrato.desenharTotais();
+    Extrato.desenharFiltroDoPainel();
 
     document.getElementById('linhas').innerHTML = Extrato.itens.length
       ? Extrato.itens.map(Extrato.linha).join('')
-      : `<div class="vazio">${Extrato.somentePendentes
+      : `<div class="vazio">${Extrato.filtroDoPainel
+          ? 'Nada neste filtro.'
+          : Extrato.somentePendentes
           ? 'Nenhuma pendência: todo lançamento tem categoria.'
           : 'Nenhum lançamento ainda. Comece abrindo uma conta com saldo.'}</div>`;
+  },
+
+  desenharFiltroDoPainel() {
+    const alvo = document.getElementById('filtroDoPainel');
+    const filtro = Extrato.filtroDoPainel;
+    if (!filtro) {
+      alvo.innerHTML = '';
+      return;
+    }
+    const partes = [];
+    if (filtro.categoriaId) {
+      partes.push(Formato.texto(Extrato.nomeDaCategoria(Number(filtro.categoriaId)) || 'Categoria'));
+    }
+    if (filtro.de) {
+      partes.push(filtro.de === filtro.ate
+        ? Formato.mes(filtro.de)
+        : `${Formato.mes(filtro.de)} a ${Formato.mes(filtro.ate)}`);
+    }
+    alvo.innerHTML = `<span class="sub-chip filtro-painel">VINDO DO PAINEL · ${partes.join(' · ')}
+      <button class="chip-b" type="button" data-limpar-filtro aria-label="Limpar o filtro">✕</button></span>`;
   },
 
   TOM_DO_PREVISTO(centavos) {

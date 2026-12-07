@@ -61,11 +61,21 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
                     or (:contaId is not null and l.contaId = :contaId
                         and (:somentePendentes = false or l.ambienteId = :ambienteId)))
                and (:somentePendentes = false or l.categoriaId is null)
+               and (:filtraCategoria = false or l.categoriaId in :categorias)
+               and (:filtraPeriodo = false
+                    or (l.faturaId is null and l.dataEfeito between :de and :ate)
+                    or l.faturaId in :faturas)
              order by l.dataEvento desc, l.id desc
             """)
     List<LancamentoEntity> primeiraPagina(@Param("ambienteId") Long ambienteId,
             @Param("contaId") Long contaId,
             @Param("somentePendentes") boolean somentePendentes,
+            @Param("filtraCategoria") boolean filtraCategoria,
+            @Param("categorias") Collection<Long> categorias,
+            @Param("filtraPeriodo") boolean filtraPeriodo,
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("faturas") Collection<Long> faturas,
             Pageable pagina);
 
     @Query("""
@@ -74,6 +84,10 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
                     or (:contaId is not null and l.contaId = :contaId
                         and (:somentePendentes = false or l.ambienteId = :ambienteId)))
                and (:somentePendentes = false or l.categoriaId is null)
+               and (:filtraCategoria = false or l.categoriaId in :categorias)
+               and (:filtraPeriodo = false
+                    or (l.faturaId is null and l.dataEfeito between :de and :ate)
+                    or l.faturaId in :faturas)
                and (l.dataEvento < :dataEvento
                     or (l.dataEvento = :dataEvento and l.id < :id))
              order by l.dataEvento desc, l.id desc
@@ -81,6 +95,12 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
     List<LancamentoEntity> paginaApos(@Param("ambienteId") Long ambienteId,
             @Param("contaId") Long contaId,
             @Param("somentePendentes") boolean somentePendentes,
+            @Param("filtraCategoria") boolean filtraCategoria,
+            @Param("categorias") Collection<Long> categorias,
+            @Param("filtraPeriodo") boolean filtraPeriodo,
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("faturas") Collection<Long> faturas,
             @Param("dataEvento") LocalDate dataEvento,
             @Param("id") Long id,
             Pageable pagina);
@@ -170,36 +190,67 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
             @Param("previsto") Situacao previsto);
 
     @Query("""
-            select l.categoriaId, l.sentido, sum(l.valorCentavos), count(l)
+            select l.faturaId, year(l.dataEfeito), month(l.dataEfeito),
+                   l.categoriaId, l.sentido, sum(l.valorCentavos), count(l)
               from LancamentoEntity l
              where l.ambienteId = :ambienteId
                and l.situacao <> :previsto
-               and l.dataEvento between :de and :ate
                and l.contaId in :contas
-             group by l.categoriaId, l.sentido
+               and ((l.faturaId is null and l.dataEfeito between :de and :ate)
+                    or l.faturaId in :faturas)
+             group by l.faturaId, year(l.dataEfeito), month(l.dataEfeito),
+                      l.categoriaId, l.sentido
             """)
-    List<Object[]> somarPorCategoria(@Param("ambienteId") Long ambienteId,
+    List<Object[]> somarPorCompetencia(@Param("ambienteId") Long ambienteId,
             @Param("de") LocalDate de,
             @Param("ate") LocalDate ate,
+            @Param("faturas") Collection<Long> faturas,
             @Param("contas") Collection<Long> contas,
             @Param("previsto") Situacao previsto);
 
     @Query("""
-            select coalesce(sum(l.valorCentavos), 0)
+            select year(l.dataEfeito), month(l.dataEfeito), coalesce(sum(l.valorCentavos), 0)
               from LancamentoEntity l
              where l.ambienteId = :ambienteId
                and l.situacao <> :previsto
                and l.sentido = :entrada
                and l.transferenciaId is not null
-               and l.dataEvento between :de and :ate
+               and l.dataEfeito between :de and :ate
                and l.contaId in :contas
+             group by year(l.dataEfeito), month(l.dataEfeito)
             """)
-    long somarAportes(@Param("ambienteId") Long ambienteId,
+    List<Object[]> somarAportesPorMes(@Param("ambienteId") Long ambienteId,
             @Param("de") LocalDate de,
             @Param("ate") LocalDate ate,
             @Param("contas") Collection<Long> contas,
             @Param("entrada") Sentido entrada,
             @Param("previsto") Situacao previsto);
+
+    @Query("""
+            select l from LancamentoEntity l
+             where l.ambienteId = :ambienteId
+               and l.situacao <> :previsto
+               and l.sentido = :saida
+               and l.contaId in :contas
+               and (l.categoriaId is null or l.categoriaId not in :sistema)
+               and ((l.faturaId is null and l.dataEfeito between :de and :ate)
+                    or l.faturaId in :faturas)
+             order by l.valorCentavos desc, l.dataEvento desc, l.id desc
+            """)
+    List<LancamentoEntity> maioresGastos(@Param("ambienteId") Long ambienteId,
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("faturas") Collection<Long> faturas,
+            @Param("contas") Collection<Long> contas,
+            @Param("sistema") Collection<Long> sistema,
+            @Param("saida") Sentido saida,
+            @Param("previsto") Situacao previsto,
+            Pageable pagina);
+
+    @Query("""
+            select min(l.dataEfeito) from LancamentoEntity l where l.ambienteId = :ambienteId
+            """)
+    LocalDate primeiraDataEfeito(@Param("ambienteId") Long ambienteId);
 
     @Query("""
             select l.contaId, max(l.dataEvento)
