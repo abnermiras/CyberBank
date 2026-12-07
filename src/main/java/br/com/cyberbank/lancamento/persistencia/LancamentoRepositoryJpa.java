@@ -1,6 +1,7 @@
 package br.com.cyberbank.lancamento.persistencia;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -13,12 +14,14 @@ import br.com.cyberbank.lancamento.dominio.Lancamento;
 import br.com.cyberbank.lancamento.dominio.LancamentoRepository;
 import br.com.cyberbank.lancamento.dominio.Pagina;
 import br.com.cyberbank.lancamento.dominio.RelatorioDoMes;
+import br.com.cyberbank.lancamento.dominio.RelatorioDoPeriodo;
 import br.com.cyberbank.lancamento.dominio.DiaDeConta;
 import br.com.cyberbank.lancamento.dominio.JanelaDoPrevisto;
 import br.com.cyberbank.lancamento.dominio.SaldoDeConta;
 import br.com.cyberbank.lancamento.dominio.Sentido;
 import br.com.cyberbank.lancamento.dominio.Situacao;
 import br.com.cyberbank.lancamento.dominio.TotaisDeFatura;
+import br.com.cyberbank.lancamento.dominio.TotalNoMes;
 import br.com.cyberbank.lancamento.dominio.TotalPorSentido;
 
 import org.springframework.data.domain.PageRequest;
@@ -26,6 +29,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class LancamentoRepositoryJpa implements LancamentoRepository {
+
+    private static final long NENHUM_ID = -1L;
 
     private final LancamentoJpa jpa;
 
@@ -125,24 +130,56 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
     }
 
     @Override
-    public List<RelatorioDoMes.Bucket> somarPorCategoria(
-            Long ambienteId, LocalDate de, LocalDate ate, Collection<Long> contas) {
+    public List<RelatorioDoPeriodo.BucketLido> somarPorCompetencia(Long ambienteId, LocalDate de,
+            LocalDate ate, Collection<Long> faturas, Collection<Long> contas) {
         if (contas.isEmpty()) {
             return List.of();
         }
-        return jpa.somarPorCategoria(ambienteId, de, ate, contas, Situacao.PREVISTO).stream()
-                .map(linha -> new RelatorioDoMes.Bucket(
-                        (Long) linha[0], (Sentido) linha[1],
-                        ((Number) linha[2]).longValue(), ((Number) linha[3]).longValue()))
+        return jpa.somarPorCompetencia(ambienteId, de, ate, naoVazia(faturas), contas,
+                        Situacao.PREVISTO).stream()
+                .map(linha -> new RelatorioDoPeriodo.BucketLido(
+                        (Long) linha[0],
+                        YearMonth.of(((Number) linha[1]).intValue(), ((Number) linha[2]).intValue()),
+                        new RelatorioDoMes.Bucket((Long) linha[3], (Sentido) linha[4],
+                                ((Number) linha[5]).longValue(), ((Number) linha[6]).longValue())))
                 .toList();
     }
 
     @Override
-    public long somarAportes(Long ambienteId, LocalDate de, LocalDate ate, Collection<Long> contas) {
+    public List<TotalNoMes> somarAportesPorMes(Long ambienteId, LocalDate de, LocalDate ate,
+            Collection<Long> contas) {
         if (contas.isEmpty()) {
-            return 0;
+            return List.of();
         }
-        return jpa.somarAportes(ambienteId, de, ate, contas, Sentido.ENTRADA, Situacao.PREVISTO);
+        return jpa.somarAportesPorMes(ambienteId, de, ate, contas, Sentido.ENTRADA,
+                        Situacao.PREVISTO).stream()
+                .map(linha -> new TotalNoMes(
+                        YearMonth.of(((Number) linha[0]).intValue(), ((Number) linha[1]).intValue()),
+                        ((Number) linha[2]).longValue()))
+                .toList();
+    }
+
+    @Override
+    public List<Lancamento> maioresGastos(Long ambienteId, LocalDate de, LocalDate ate,
+            Collection<Long> faturas, Collection<Long> contas,
+            Collection<Long> categoriasDeSistema, int limite) {
+        if (contas.isEmpty()) {
+            return List.of();
+        }
+        return jpa.maioresGastos(ambienteId, de, ate, naoVazia(faturas), contas,
+                        naoVazia(categoriasDeSistema), Sentido.SAIDA, Situacao.PREVISTO,
+                        PageRequest.of(0, limite)).stream()
+                .map(LancamentoRepositoryJpa::paraDominio)
+                .toList();
+    }
+
+    @Override
+    public Optional<LocalDate> primeiraDataEfeito(Long ambienteId) {
+        return Optional.ofNullable(jpa.primeiraDataEfeito(ambienteId));
+    }
+
+    private static Collection<Long> naoVazia(Collection<Long> ids) {
+        return ids.isEmpty() ? List.of(NENHUM_ID) : ids;
     }
 
     @Override

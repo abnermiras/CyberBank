@@ -19,6 +19,9 @@ public final class RelatorioDoPeriodo {
     public record BucketNoMes(YearMonth mes, Bucket bucket) {
     }
 
+    public record BucketLido(Long faturaId, YearMonth mesDoEfeito, Bucket bucket) {
+    }
+
     public record Mes(YearMonth mes, long entrouCentavos, long saiuCentavos) {
     }
 
@@ -28,6 +31,18 @@ public final class RelatorioDoPeriodo {
     }
 
     private RelatorioDoPeriodo() {
+    }
+
+    public static List<BucketNoMes> naCompetencia(List<BucketLido> lidos,
+            Map<Long, YearMonth> competenciasDasFaturas) {
+        return lidos.stream()
+                .map(lido -> new BucketNoMes(
+                        CompetenciaDoGasto.de(
+                                lido.faturaId() == null ? null
+                                        : competenciasDasFaturas.get(lido.faturaId()),
+                                lido.mesDoEfeito()),
+                        lido.bucket()))
+                .toList();
     }
 
     public static Map<YearMonth, List<Bucket>> agruparPorMes(List<BucketNoMes> buckets) {

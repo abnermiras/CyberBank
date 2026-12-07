@@ -33,10 +33,17 @@ public interface LancamentoRepository {
 
     Pagina listarDoAmbiente(Long ambienteId, FiltroDeExtrato filtro, Cursor apos, int limite);
 
-    List<RelatorioDoMes.Bucket> somarPorCategoria(
-            Long ambienteId, LocalDate de, LocalDate ate, Collection<Long> contas);
+    List<RelatorioDoPeriodo.BucketLido> somarPorCompetencia(Long ambienteId, LocalDate de,
+            LocalDate ate, Collection<Long> faturas, Collection<Long> contas);
 
-    long somarAportes(Long ambienteId, LocalDate de, LocalDate ate, Collection<Long> contas);
+    List<TotalNoMes> somarAportesPorMes(Long ambienteId, LocalDate de, LocalDate ate,
+            Collection<Long> contas);
+
+    List<Lancamento> maioresGastos(Long ambienteId, LocalDate de, LocalDate ate,
+            Collection<Long> faturas, Collection<Long> contas,
+            Collection<Long> categoriasDeSistema, int limite);
+
+    Optional<LocalDate> primeiraDataEfeito(Long ambienteId);
 
     List<TotalPorSentido> somarPrevistos(
             Long ambienteId, LocalDate de, LocalDate ate, Collection<Long> contas);

@@ -2,7 +2,9 @@ package br.com.cyberbank.fatura.persistencia;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import br.com.cyberbank.fatura.dominio.Fatura;
@@ -55,6 +57,15 @@ public class FaturaRepositoryJpa implements FaturaRepository {
                         StatusDaFatura.FECHADA, de, ate).stream()
                 .map(FaturaRepositoryJpa::paraDominio)
                 .toList();
+    }
+
+    @Override
+    public Map<Long, YearMonth> competenciasVisiveisEntre(YearMonth de, YearMonth ate) {
+        Map<Long, YearMonth> competencias = new HashMap<>();
+        for (Object[] linha : jpa.competenciasEntre(de.atDay(1), ate.atDay(1))) {
+            competencias.put((Long) linha[0], YearMonth.from((LocalDate) linha[1]));
+        }
+        return competencias;
     }
 
     @Override
