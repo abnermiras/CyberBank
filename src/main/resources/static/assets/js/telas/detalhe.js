@@ -53,7 +53,7 @@ const Detalhe = {
   fechar() {
     Detalhe.esconder();
     if ((window.location.hash || '').startsWith('#/extrato/')) {
-      window.location.hash = '#/extrato';
+      window.location.hash = `#/extrato${Extrato.consultaDoFiltro()}`;
     }
   },
 

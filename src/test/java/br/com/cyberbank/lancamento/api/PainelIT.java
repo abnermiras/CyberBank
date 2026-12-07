@@ -117,6 +117,56 @@ class PainelIT {
     }
 
     @Test
+    void o_extrato_filtrado_mostra_o_que_a_celula_do_painel_somou() {
+        var sessao = novaSessao("painel-extrato");
+        LocalDate hoje = LocalDate.now(BRASILIA);
+        YearMonth corrente = YearMonth.from(hoje);
+        YearMonth seguinte = corrente.plusMonths(1);
+
+        Integer nubank = criarConta(sessao, "Nubank", "CORRENTE", 1000000L, List.of("PIX"));
+        Integer pix = meioDa(sessao, nubank, "PIX");
+        Integer cartao = criarCartao(sessao, "UltraVioleta", 1, 1);
+        Integer credito = meioDa(sessao, cartao, "CREDITO");
+        Integer mercado = criarCategoria(sessao, "Mercado", "SAIDA");
+        Integer feira = criarSubcategoria(sessao, "Feira", mercado);
+        Integer padaria = criarSubcategoria(sessao, "Padaria", mercado);
+        Integer lazer = criarCategoria(sessao, "Lazer", "SAIDA");
+
+        Integer noCredito = lancar(sessao, credito, feira, "SAIDA", 50000, hoje, "Feira grande");
+        Integer noPix = lancar(sessao, pix, padaria, "SAIDA", 8000, hoje, "Pão");
+        lancar(sessao, pix, lazer, "SAIDA", 10000, hoje, "Cinema");
+
+        assertThat(idsDoExtrato(sessao, "?categoriaId=" + mercado + "&de=" + corrente))
+                .as("as filhas entram pela raiz; a compra no crédito é do mês da fatura")
+                .containsExactly(noPix);
+        assertThat(idsDoExtrato(sessao, "?categoriaId=" + mercado + "&ate=" + seguinte))
+                .containsExactly(noCredito);
+        assertThat(idsDoExtrato(sessao, "?categoriaId=" + mercado
+                + "&de=" + corrente + "&ate=" + seguinte))
+                .containsExactlyInAnyOrder(noCredito, noPix);
+
+        var invertido = troca(http().get().uri(caminho(sessao,
+                "/lancamentos?de=" + seguinte + "&ate=" + corrente)), sessao);
+        assertThat(invertido.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Integer> idsDoExtrato(Sessao sessao, String consulta) {
+        var resposta = troca(http().get().uri(caminho(sessao, "/lancamentos" + consulta)), sessao);
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return ((List<Map<String, Object>>) resposta.getBody().get("itens")).stream()
+                .map(item -> (Integer) item.get("id"))
+                .toList();
+    }
+
+    private Integer criarSubcategoria(Sessao sessao, String nome, Integer paiId) {
+        var resposta = troca(http().post().uri(caminho(sessao, "/categorias"))
+                .body(Map.of("nome", nome, "paiId", paiId)), sessao);
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        return (Integer) resposta.getBody().get("id");
+    }
+
+    @Test
     void o_padrao_sao_doze_meses_ate_o_corrente_e_ambiente_novo_nao_compara() {
         var sessao = novaSessao("painel-padrao");
         YearMonth corrente = YearMonth.from(LocalDate.now(BRASILIA));

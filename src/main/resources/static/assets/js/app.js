@@ -49,7 +49,7 @@ const ABA_DO_CADASTRO = {
 
 const AO_ENTRAR = {
   home: () => Home.montar(),
-  extrato: (lancamentoId) => Extrato.montar(lancamentoId),
+  extrato: (lancamentoId, consulta) => Extrato.montar(lancamentoId, consulta),
   fatura: (cartaoId) => Fatura.montar(cartaoId),
   series: () => Series.montar(),
   reserva: () => Reserva.montar(),
@@ -69,7 +69,7 @@ function abrirAba(nome) {
   return ABA_DO_CADASTRO[nome]();
 }
 
-function irPara(id, argumento) {
+function irPara(id, argumento, consulta) {
   const destino = TELAS.some((t) => t.id === id) ? id : 'home';
 
   TELAS.forEach((t) => {
@@ -85,7 +85,7 @@ function irPara(id, argumento) {
   document.getElementById('main').scrollTop = 0;
   document.title = `CYBERBANK // ${destino.toUpperCase()}`;
 
-  if (AO_ENTRAR[destino]) AO_ENTRAR[destino](argumento);
+  if (AO_ENTRAR[destino]) AO_ENTRAR[destino](argumento, consulta);
 }
 
 async function recarregarTelaAtual() {
@@ -94,8 +94,9 @@ async function recarregarTelaAtual() {
 }
 
 function trocarPeloHash() {
-  const [tela, argumento] = (window.location.hash || '').replace(/^#\/?/, '').split('/');
-  irPara(tela, argumento);
+  const [caminho, consulta] = (window.location.hash || '').replace(/^#\/?/, '').split('?');
+  const [tela, argumento] = caminho.split('/');
+  irPara(tela, argumento, new URLSearchParams(consulta || ''));
 }
 
 function atualizarIdentidade(usuario) {

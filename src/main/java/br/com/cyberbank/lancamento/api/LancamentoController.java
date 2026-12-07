@@ -3,10 +3,15 @@ package br.com.cyberbank.lancamento.api;
 import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import br.com.cyberbank.comum.contexto.ContextoDaRequisicao;
+import br.com.cyberbank.comum.erro.ErroDeValidacao;
+import br.com.cyberbank.comum.erro.ValidacaoException;
 import br.com.cyberbank.lancamento.aplicacao.EditarLancamentoUseCase;
 import br.com.cyberbank.lancamento.aplicacao.EstornarLancamentoUseCase;
 import br.com.cyberbank.lancamento.aplicacao.ExcluirLancamentoUseCase;
@@ -140,10 +145,31 @@ public class LancamentoController {
     public ExtratoResponse extrato(@PathVariable Long ambienteId,
             @RequestParam(required = false) Long contaId,
             @RequestParam(defaultValue = "false") boolean pendentes,
+            @RequestParam(required = false) Long categoriaId,
+            @RequestParam(required = false) String de,
+            @RequestParam(required = false) String ate,
             @RequestParam(required = false) String apos,
             @RequestParam(required = false) Integer limite) {
 
-        ExtratoLido lido = listarExtrato.executar(ambienteId, contaId, pendentes, apos, limite);
+        List<ErroDeValidacao> erros = new ArrayList<>();
+        YearMonth deLido = lerMes("de", de, erros);
+        YearMonth ateLido = lerMes("ate", ate, erros);
+        if (deLido == null) {
+            deLido = ateLido;
+        }
+        if (ateLido == null) {
+            ateLido = deLido;
+        }
+        if (erros.isEmpty() && deLido != null && deLido.isAfter(ateLido)) {
+            erros.add(new ErroDeValidacao("ate", "ANTERIOR", "O fim vem depois do início."));
+        }
+        if (!erros.isEmpty()) {
+            throw new ValidacaoException(erros);
+        }
+
+        ExtratoLido lido = listarExtrato.executar(ambienteId,
+                new ListarExtratoUseCase.Pedido(contaId, pendentes, categoriaId, deLido, ateLido),
+                apos, limite);
 
         return new ExtratoResponse(
                 lido.pagina().itens().stream()
@@ -151,6 +177,18 @@ public class LancamentoController {
                                 lido.autores()))
                         .toList(),
                 lido.pagina().proximo() == null ? null : lido.pagina().proximo().codificado());
+    }
+
+    private static YearMonth lerMes(String campo, String valor, List<ErroDeValidacao> erros) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return YearMonth.parse(valor);
+        } catch (DateTimeParseException e) {
+            erros.add(new ErroDeValidacao(campo, "FORMATO", "Use AAAA-MM."));
+            return null;
+        }
     }
 
     @GetMapping("/{lancamentoId}")

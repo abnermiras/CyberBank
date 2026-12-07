@@ -61,11 +61,21 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
                     or (:contaId is not null and l.contaId = :contaId
                         and (:somentePendentes = false or l.ambienteId = :ambienteId)))
                and (:somentePendentes = false or l.categoriaId is null)
+               and (:filtraCategoria = false or l.categoriaId in :categorias)
+               and (:filtraPeriodo = false
+                    or (l.faturaId is null and l.dataEfeito between :de and :ate)
+                    or l.faturaId in :faturas)
              order by l.dataEvento desc, l.id desc
             """)
     List<LancamentoEntity> primeiraPagina(@Param("ambienteId") Long ambienteId,
             @Param("contaId") Long contaId,
             @Param("somentePendentes") boolean somentePendentes,
+            @Param("filtraCategoria") boolean filtraCategoria,
+            @Param("categorias") Collection<Long> categorias,
+            @Param("filtraPeriodo") boolean filtraPeriodo,
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("faturas") Collection<Long> faturas,
             Pageable pagina);
 
     @Query("""
@@ -74,6 +84,10 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
                     or (:contaId is not null and l.contaId = :contaId
                         and (:somentePendentes = false or l.ambienteId = :ambienteId)))
                and (:somentePendentes = false or l.categoriaId is null)
+               and (:filtraCategoria = false or l.categoriaId in :categorias)
+               and (:filtraPeriodo = false
+                    or (l.faturaId is null and l.dataEfeito between :de and :ate)
+                    or l.faturaId in :faturas)
                and (l.dataEvento < :dataEvento
                     or (l.dataEvento = :dataEvento and l.id < :id))
              order by l.dataEvento desc, l.id desc
@@ -81,6 +95,12 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
     List<LancamentoEntity> paginaApos(@Param("ambienteId") Long ambienteId,
             @Param("contaId") Long contaId,
             @Param("somentePendentes") boolean somentePendentes,
+            @Param("filtraCategoria") boolean filtraCategoria,
+            @Param("categorias") Collection<Long> categorias,
+            @Param("filtraPeriodo") boolean filtraPeriodo,
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("faturas") Collection<Long> faturas,
             @Param("dataEvento") LocalDate dataEvento,
             @Param("id") Long id,
             Pageable pagina);

@@ -126,6 +126,15 @@ vez de uma confirmação que a pessoa aprende a clicar sem ler.
 descrição e situação valem para os dois lados; conta, meio e categoria não se corrigem de um
 lado só. O formulário diz isso em vez de esconder os campos calado.
 
+## O filtro que vem do Painel
+
+**O Painel é a porta de entrada, e o Extrato é onde se confere.** Clicar numa célula ou numa
+categoria do Painel abre `#/extrato?categoria=..&de=..&ate=..`, e o Extrato mostra uma etiqueta
+ciano `VINDO DO PAINEL · Mercado · dezembro de 2026 ✕` acima da lista. O filtro mora na URL: abrir
+o detalhe e fechar volta para a mesma lista, e o `✕` limpa. A raiz inclui as filhas, e o mês é o
+do eixo por fatura — o mesmo número que a célula mostrou (`docs/04-api/endpoints-lancamentos.md`).
+O rail leva ao Extrato sem filtro.
+
 ## O filtro de conta responde com números, não só com linhas
 
 Escolher uma conta no filtro passou a mostrar **três números** acima da lista: `SALDO AGORA`,

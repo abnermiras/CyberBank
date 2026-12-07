@@ -31,6 +31,8 @@ import org.springframework.stereotype.Repository;
 public class LancamentoRepositoryJpa implements LancamentoRepository {
 
     private static final long NENHUM_ID = -1L;
+    private static final List<Long> SEM_FILTRO = List.of(NENHUM_ID);
+    private static final LocalDate DIA_QUALQUER = LocalDate.of(1970, 1, 1);
 
     private final LancamentoJpa jpa;
 
@@ -81,9 +83,18 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
             int limite) {
         var pedido = PageRequest.of(0, limite + 1);
 
+        boolean filtraCategoria = filtro.categorias() != null;
+        boolean filtraPeriodo = filtro.periodo() != null;
+        Collection<Long> categorias = filtraCategoria ? naoVazia(filtro.categorias()) : SEM_FILTRO;
+        LocalDate de = filtraPeriodo ? filtro.periodo().de() : DIA_QUALQUER;
+        LocalDate ate = filtraPeriodo ? filtro.periodo().ate() : DIA_QUALQUER;
+        Collection<Long> faturas = filtraPeriodo ? naoVazia(filtro.periodo().faturas()) : SEM_FILTRO;
+
         List<LancamentoEntity> lidos = apos == null
-                ? jpa.primeiraPagina(ambienteId, filtro.contaId(), filtro.somentePendentes(), pedido)
+                ? jpa.primeiraPagina(ambienteId, filtro.contaId(), filtro.somentePendentes(),
+                        filtraCategoria, categorias, filtraPeriodo, de, ate, faturas, pedido)
                 : jpa.paginaApos(ambienteId, filtro.contaId(), filtro.somentePendentes(),
+                        filtraCategoria, categorias, filtraPeriodo, de, ate, faturas,
                         apos.dataEvento(), apos.id(), pedido);
 
         return Pagina.de(lidos.stream().map(LancamentoRepositoryJpa::paraDominio).toList(), limite);
