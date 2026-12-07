@@ -46,7 +46,8 @@ localize a tarefa na tabela abaixo, leia **apenas** os docs listados e vá.
 | Categorização automática | `docs/02-dominio/regras-categorizacao.md` + `docs/02-dominio/categoria.md` |
 | Fatura, parcelamento, recorrência | `docs/02-dominio/fatura-cartao.md` + `docs/02-dominio/recorrencia.md` |
 | Pagar fatura, rolagem, corrigir fatura paga | `docs/02-dominio/fatura-pagamento.md` |
-| Dashboard / relatórios | `docs/06-interface/dashboard.md` + `docs/04-api/endpoints-relatorios.md` |
+| Home / relatório do mês | `docs/06-interface/dashboard.md` + `docs/04-api/endpoints-relatorios.md` |
+| Painel (histórico, meses, anos, patrimônio no tempo) | `docs/06-interface/painel.md` + `docs/04-api/endpoints-relatorios.md` |
 | Deploy, ambiente, incidente | `docs/07-operacao/deploy.md` ou `docs/07-operacao/runbook.md` |
 | Montar o homeserverprod / troca de servidores | `docs/07-operacao/passagem-para-homeserver.md` |
 | Escrever/ajustar testes | `docs/07-operacao/testes.md` |

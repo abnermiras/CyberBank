@@ -111,6 +111,7 @@ esperando, senão ensina que o app está quebrado.
 | Tela | Responde |
 |---|---|
 | **Home** | Quanto tenho, quanto sobra, o que está pendente, como está a fatura |
+| **Painel** | O mapa no tempo: meses e anos lado a lado, categorias, patrimônio e os maiores gastos — `docs/06-interface/painel.md` |
 | **Extrato** | Todo movimento do ambiente, filtrável por conta e por pendência. A linha abre o **detalhe** do lançamento (`docs/06-interface/extrato.md`) |
 | **Fatura** | O ciclo do cartão e as ações de fechar, pagar e abrir (só na última fechada) — `docs/06-interface/fatura.md` |
 | **Reserva** | Contas, aplicações e a diferença entre fluxo de caixa e patrimônio |

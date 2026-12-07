@@ -23,11 +23,11 @@ O Extrato. **Pagina por cursor, não por página numerada.**
 |---|---|---|
 | `contaId` | id | Filtra por conta. Ausente: **só o que o ambiente lançou**. Numa conta **compartilhada** traz os lançamentos de **todos** os ambientes — a única forma de o extrato cruzar ambientes. Conta sem acesso: lista vazia |
 | `pendentes` | `true`, `false` (padrão: `false`) | A fila de pendências, que é exatamente `categoria IS NULL` |
+| `categoriaId`, `de`, `ate` | id, `AAAA-MM` | A porta do Painel, e o Extrato mostra exatamente o que a célula somou. **A raiz inclui as filhas**; os meses são os do eixo por fatura (`docs/02-dominio/lancamento.md`), e um sem o outro vale um mês só. Mês malformado ou `de` depois de `ate`: `VALIDACAO`. Categoria de outro ambiente: lista vazia |
 | `limite` | 1 a 200 (padrão: 50) | Quantos por página |
 | `apos` | cursor opaco | Continua a listagem. Veio no `proximo` da página anterior |
 
-Ordem: `dataEvento` **decrescente**, e `id` decrescente para desempatar. A chave de ordenação
-é única, que é o que sustenta o cursor.
+Ordem: `dataEvento` **decrescente**, e `id` decrescente para desempatar — chave única, que sustenta o cursor.
 
 ```
 GET /api/v1/ambientes/1/lancamentos?limite=2
