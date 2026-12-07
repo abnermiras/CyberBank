@@ -707,6 +707,12 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .matriz td a:hover{text-decoration:underline}
 .matriz td.neg{color:var(--pink)}
 .matriz td.total{font-weight:700;border-left:1px solid var(--line)}
+.matriz tbody th .abre-filhas{color:inherit}
+.matriz tr.aberta th,.matriz tr.aberta td{border-bottom-color:transparent}
+.matriz tr.filha th{padding-left:24px;font:500 10px var(--disp);letter-spacing:.08em;
+  color:color-mix(in srgb, var(--k) 75%, var(--ink))}
+.matriz tr.filha td{font-size:10px}
+.matriz tr.filha td.total{font-weight:600}
 .maior{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:10px 6px;
   border-bottom:1px solid var(--line);cursor:pointer}
 .maior:last-child{border-bottom:0}
