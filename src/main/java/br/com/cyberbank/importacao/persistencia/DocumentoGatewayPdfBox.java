@@ -43,7 +43,7 @@ public class DocumentoGatewayPdfBox implements DocumentoGateway {
             linhas = textoDePdf.linhas(arquivo);
             return switch (tipo) {
                 case BOLETO_CONDOMINIO_NEON -> ComposicaoNeon.ler(linhas, diaLocal.hoje());
-                case HOLERITE -> throw new RegraDeDominioException(
+                case HOLERITE, OFX_CARTAO -> throw new RegraDeDominioException(
                         CodigoDeErro.DOCUMENTO_DE_OUTRO_TIPO);
             };
         } catch (RegraDeDominioException recusa) {

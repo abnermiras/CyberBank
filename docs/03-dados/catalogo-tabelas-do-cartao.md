@@ -75,7 +75,7 @@ O papel dono ganha em `lancamento` as duas políticas que elas usam, escritas `T
 `lancamento_liquidado_pelas_funcoes` (`UPDATE` só de `PROVISIONADO` para `REALIZADO`, em
 lançamento de fatura).
 
-## `parcelamento` — família do ambiente (`V011`)
+## `parcelamento` — família do ambiente (`V011`, `V021`)
 
 **Uma compra só, dividida em N.** A `recorrencia` — N eventos independentes — é outra tabela,
 logo abaixo: quando **todas** as regras mudam por tipo, não é um tipo, são duas coisas
@@ -88,6 +88,7 @@ logo abaixo: quando **todas** as regras mudam por tipo, não é um tipo, são du
 | `conta_id` · `meio_id` · `categoria_id` | `bigint` | não / não / sim | — | A conta `CARTAO`, o cartão e a categoria que as parcelas **herdam ao nascer** |
 | `valor_da_compra_centavos` | `bigint` | não | — | **Guardado**, e é a única coisa aqui que se poderia derivar das parcelas — ver abaixo |
 | `parcelas` | `smallint` | não | — | O N. Fechado desde o nascimento: mudar o N seria outra compra |
+| `primeira_parcela` | `smallint` | não | `1` | A primeira que existe no sistema. Maior que 1 só na compra importada que começou antes do histórico (`V021`, `docs/02-dominio/recorrencia.md`) |
 | `data_da_compra` | `date` | não | — | Vira a `dataEvento` de **todas** as parcelas (`ADR-0006`) |
 | `descricao` | `varchar(200)` | não | — | |
 | `criado_em` | `timestamptz` | não | `now()` | |
@@ -106,6 +107,7 @@ acaba quando a última parcela é paga.
 | `fk_parcelamento_conta` · `fk_parcelamento_meio` | Chaves **simples** desde a `V018`, pela razão do `lancamento`: o destino parcela no cartão emprestado, e a série é dele enquanto o contrato é da origem |
 | `ck_parcelamento_parcelas` | `BETWEEN 2 AND 99`. **Uma parcela é uma compra à vista** |
 | `ck_parcelamento_valor_positivo` | `> 0` |
+| `ck_parcelamento_primeira_parcela` | `BETWEEN 1 AND parcelas` |
 | `ix_parcelamento_ambiente` | A lista do ambiente |
 
 `ENABLE` + `FORCE ROW LEVEL SECURITY`, com uma política `ALL` por `ambiente_id` — **sem o `OR`

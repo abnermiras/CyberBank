@@ -54,6 +54,9 @@ public enum CodigoDeErro {
     PDF_ILEGIVEL(422, "Não foi possível ler este PDF"),
     DOCUMENTO_DE_OUTRO_TIPO(422, "Este arquivo não é um documento do tipo escolhido"),
     COMPOSICAO_NAO_CONFERE(422, "A leitura deste documento não fecha com o valor dele"),
+    OFX_INVALIDO(422, "Envie um arquivo OFX de até 1 MB"),
+    FATURA_NAO_IMPORTAVEL(409, "Esta fatura não recebe importação: importe antes a fatura seguinte"),
+    CASAMENTO_INVALIDO(409, "O lançamento sugerido não casa mais com esta linha. Leia o arquivo de novo"),
     MEIO_NAO_E_BOLETO(409, "Este meio não é um boleto"),
     LINHA_JA_LANCADA(409, "Esta linha do documento já foi lançada"),
     MEIO_FORA_DA_CONTA_CORRENTE(409, "Este meio não move uma conta corrente");

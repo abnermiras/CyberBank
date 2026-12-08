@@ -32,6 +32,11 @@ logs/
 # a barreira para o dia em que alguem copiar um para dentro.
 *.pdf
 
+# OFX real de banco e cartao: traz transacoes e o identificador da conta. Mora fora do
+# projeto (~/Arquivos); fixture de teste e sintetica.
+*.ofx
+*.OFX
+
 # Cookie jar dos roteiros de conferencia no navegador
 ck*.txt
 cookies.txt

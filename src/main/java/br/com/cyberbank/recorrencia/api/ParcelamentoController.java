@@ -93,7 +93,8 @@ public class ParcelamentoController {
         List<ParcelaResponse> itens = new ArrayList<>(parcelas.size());
         for (int indice = 0; indice < parcelas.size(); indice++) {
             Lancamento parcela = parcelas.get(indice);
-            itens.add(new ParcelaResponse(parcela.id(), indice + 1, parcela.valorCentavos(),
+            itens.add(new ParcelaResponse(parcela.id(), p.primeiraParcela() + indice,
+                    parcela.valorCentavos(),
                     parcela.faturaId(), parcela.situacao().name()));
         }
 

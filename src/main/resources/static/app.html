@@ -343,7 +343,7 @@
       <section class="panel" id="impDocumento">
         <div class="panel-head">
           <h3>Documento</h3>
-          <span class="tele">UM PDF POR ENVIO · ATÉ 2 MB</span>
+          <span class="tele">UM ARQUIVO POR ENVIO</span>
         </div>
 
         <div class="row">
@@ -353,6 +353,7 @@
               <option value="">— escolha o tipo —</option>
               <option value="BOLETO_CONDOMINIO_NEON">Boleto Condomínio - Neon</option>
               <option value="HOLERITE">Holerite</option>
+              <option value="FATURA_OFX">Fatura de cartão (OFX)</option>
             </select>
           </div>
           <div class="field hidden" id="impCampoConta">
@@ -369,6 +370,17 @@
               ativo. Abra uma conta ou acrescente um meio em
               <a href="#/cadastro">Cadastro → Contas e meios</a>.</p>
           </div>
+          <div class="field hidden" id="ofxCampos">
+            <label for="ofxCartao">2 · Cartão e banco</label>
+            <select id="ofxCartao"></select>
+            <p class="dica hidden mt10" id="ofxSemCartao">Nenhum cartão de crédito ativo. Abra um em
+              <a href="#/cadastro">Cadastro → Contas e meios</a>.</p>
+            <select id="ofxBanco" class="mt10" aria-label="Banco que emitiu o arquivo">
+              <option value="">— banco que emitiu o arquivo —</option>
+              <option value="NUBANK">Nubank</option>
+              <option value="GENERICO">Outro banco</option>
+            </select>
+          </div>
         </div>
 
         <label class="imp-envio" id="impEnvio" aria-disabled="true">
@@ -383,9 +395,17 @@
           <span class="tele" id="holEnvioDica">ESCOLHA A CONTA ANTES</span>
         </label>
 
+        <label class="imp-envio hidden" id="ofxEnvio" aria-disabled="true">
+          <input id="ofxArquivo" type="file" accept=".ofx,.OFX,application/x-ofx">
+          <span class="imp-envio-titulo" id="ofxEnvioTitulo">3 · Solte o OFX aqui, ou clique para escolher</span>
+          <span class="tele" id="ofxEnvioDica">ESCOLHA O CARTÃO E O BANCO ANTES</span>
+        </label>
+
+        <div class="hidden mt18" id="ofxConferencia"></div>
+
         <p class="rodape-regra">O arquivo é <b>lido e descartado</b>: não fica no banco, nem em
           disco, nem no log. O boleto traz CPF, endereço e a senha do portal da administradora; o
-          holerite, salário, matrícula e conta. Guardar o arquivo seria guardar tudo isso.</p>
+          holerite, salário, matrícula e conta; o OFX, o número do cartão e todas as compras. Guardar o arquivo seria guardar tudo isso.</p>
       </section>
 
       <section class="panel hidden" id="impLeitura">
@@ -421,6 +441,24 @@
           <b>um lançamento</b>, com a data de pagamento, na conta escolhida. O salário entra bruto
           e cada desconto sai da mesma conta. Se você sair agora, o que foi salvo está salvo; as
           linhas que sobraram voltam quando este holerite for enviado de novo.</p>
+      </section>
+
+      <section class="panel hidden" id="ofxLeitura">
+        <div class="panel-head">
+          <h3>Fatura de cartão</h3>
+          <button class="btn sm ghost" type="button" id="ofxOutro">Enviar outra</button>
+        </div>
+        <div class="tele" id="ofxResumo"></div>
+
+        <div id="ofxFatura" class="mt18"></div>
+        <div id="ofxGrid" class="mt18"></div>
+        <div id="ofxRodape"></div>
+        <div id="ofxBarra"></div>
+
+        <p class="rodape-regra">Cada linha nova marcada vira <b>um lançamento na fatura escolhida</b>;
+          a parcela vira o parcelamento inteiro, com as parcelas seguintes nas faturas seguintes. A
+          linha que casa não cria nada: só fica registrado que ela veio deste arquivo. Se você sair
+          agora, o que foi salvo está salvo; o resto volta quando esta fatura for enviada de novo.</p>
       </section>
     </section>
 
@@ -965,6 +1003,7 @@
 <script src="assets/js/telas/perfil.js"></script>
 <script src="assets/js/telas/importacao.js"></script>
 <script src="assets/js/telas/importacao-holerite.js"></script>
+<script src="assets/js/telas/importacao-fatura-ofx.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

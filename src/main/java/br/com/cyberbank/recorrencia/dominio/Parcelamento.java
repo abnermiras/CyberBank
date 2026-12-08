@@ -16,6 +16,7 @@ public record Parcelamento(
         Long categoriaId,
         long valorDaCompraCentavos,
         int parcelas,
+        int primeiraParcela,
         LocalDate dataDaCompra,
         String descricao,
         Instant criadoEm) {
@@ -40,7 +41,46 @@ public record Parcelamento(
         }
 
         return new Parcelamento(null, ambienteId, contaId, meioId, categoriaId,
-                valorDaCompraCentavos, parcelas, dataDaCompra, descricao.trim(), agora);
+                valorDaCompraCentavos, parcelas, 1, dataDaCompra, descricao.trim(), agora);
+    }
+
+    public static Parcelamento importado(Long ambienteId, Long contaId, Long meioId,
+            Long categoriaId, long valorDaParcelaCentavos, int parcelas, int primeiraParcela,
+            LocalDate dataDaParcela, String descricao, Instant agora) {
+
+        Parcelamento base = novo(ambienteId, contaId, meioId, categoriaId,
+                valorDaParcelaCentavos * parcelas, parcelas,
+                dataDaParcela.minusMonths(primeiraParcela - 1L), descricao, agora);
+        if (primeiraParcela < 1 || primeiraParcela > parcelas) {
+            throw new ValidacaoException(List.of(new ErroDeValidacao("parcela", "FORA_DA_FAIXA",
+                    "A parcela está entre 1 e o total de parcelas.")));
+        }
+        return base.comPrimeiraParcela(primeiraParcela);
+    }
+
+    public boolean estendePara(int parcela) {
+        return parcela == primeiraParcela - 1;
+    }
+
+    public Parcelamento comAParcelaAnterior() {
+        if (primeiraParcela <= 1) {
+            throw new ValidacaoException(List.of(new ErroDeValidacao("parcela", "FORA_DA_FAIXA",
+                    "Este parcelamento já começa na primeira parcela.")));
+        }
+        return comPrimeiraParcela(primeiraParcela - 1);
+    }
+
+    public List<Long> valoresQueExistem() {
+        return valoresDasParcelas().subList(primeiraParcela - 1, parcelas);
+    }
+
+    public long valorDaParcela(int parcela) {
+        return valoresDasParcelas().get(parcela - 1);
+    }
+
+    private Parcelamento comPrimeiraParcela(int primeira) {
+        return new Parcelamento(id, ambienteId, contaId, meioId, categoriaId,
+                valorDaCompraCentavos, parcelas, primeira, dataDaCompra, descricao, criadoEm);
     }
 
     public List<Long> valoresDasParcelas() {
@@ -70,7 +110,7 @@ public record Parcelamento(
 
         return new Parcelamento(id, ambienteId, contaId, meioId,
                 novaCategoriaId == null ? categoriaId : novaCategoriaId,
-                valor, parcelas, dataDaCompra, texto.trim(), criadoEm);
+                valor, parcelas, primeiraParcela, dataDaCompra, texto.trim(), criadoEm);
     }
 
     private static void validarValor(Long valorDaCompraCentavos, List<ErroDeValidacao> erros) {

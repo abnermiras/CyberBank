@@ -1,5 +1,7 @@
 package br.com.cyberbank.importacao.persistencia;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -33,6 +35,36 @@ public class OrigemRepositoryJpa implements OrigemRepository {
         try {
             jpa.saveAndFlush(new OrigemDeImportacaoEntity(origem.ambienteId(), origem.fonte(),
                     origem.documento(), (short) origem.linha(), origem.lancamentoId()));
+        } catch (DataIntegrityViolationException linhaRepetida) {
+            throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
+        }
+    }
+
+    @Override
+    public Set<String> documentosLancados(Long ambienteId, TipoDeDocumento fonte,
+            Collection<String> documentos) {
+        return documentos.isEmpty()
+                ? Set.of()
+                : Set.copyOf(jpa.documentos(ambienteId, fonte, documentos));
+    }
+
+    @Override
+    public List<Long> lancamentosDaCompra(Long ambienteId, String compra) {
+        return jpa.lancamentosDaCompra(ambienteId, compra);
+    }
+
+    @Override
+    public Set<Long> lancamentosComOrigem(Long ambienteId, Collection<Long> lancamentoIds) {
+        return lancamentoIds.isEmpty()
+                ? Set.of()
+                : Set.copyOf(jpa.comOrigem(ambienteId, lancamentoIds));
+    }
+
+    @Override
+    public void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId) {
+        try {
+            jpa.saveAndFlush(new OrigemDeImportacaoEntity(ambienteId, TipoDeDocumento.OFX_CARTAO,
+                    chave, (short) 1, compra, lancamentoId));
         } catch (DataIntegrityViolationException linhaRepetida) {
             throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
         }

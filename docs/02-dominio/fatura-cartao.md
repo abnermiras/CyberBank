@@ -141,6 +141,7 @@ pagamento previsto, que é `PREVISTO`, não conta. Sem cálculo especial
 | Compra parcelada em N | 1ª parcela na `ABERTA`; as N−1 seguintes nas `FUTURA` seguintes, **criadas na hora se não existirem** |
 | Ocorrência de recorrência do cartão | A fatura que **acabou de abrir** — o gatilho é o fechamento da anterior (`docs/02-dominio/recorrencia.md`) |
 | Estorno de uma compra de fatura já fechada | A `ABERTA`. Não mexe na fechada: é fato novo, com data própria |
+| **Transação importada do OFX da fatura** | A fatura que o usuário **confirmou** na importação, de qualquer status — e a do passado nasce ali, já paga (`ADR-0019`) |
 
 A regra da data foi descartada de propósito. A `dataFechamento` do sistema é uma **estimativa
 do que o emissor faz** — o dia exato varia entre emissores, e uma compra do dia do fechamento
@@ -261,8 +262,8 @@ fechar e abrir são **do ambiente dono do contrato**, e quem recebeu o cartão p
   **exatamente uma** fatura `ABERTA`.
 - Lançamento de crédito nasce pelo **status**, nunca pela data: a compra à vista e a 1ª
   parcela na `ABERTA`, a parcela *k* na *k*-ésima fatura a partir dela — criada como
-  `FUTURA` se ainda não existir. **Nenhum nasce em `FECHADA`.** Depois disso, só a edição do
-  usuário move um lançamento de fatura.
+  `FUTURA` se ainda não existir. **Nenhum nasce em `FECHADA`**, salvo o importado (`ADR-0019`).
+  Depois disso, só a edição do usuário move um lançamento de fatura.
 - O valor da fatura **nunca é armazenado**: é sempre a soma dos lançamentos dela.
 - **Nenhum estado de fatura impede edição de lançamento.** Fatura fechada não congela nada.
 - Só a **última fatura fechada, e só enquanto o `a pagar` dela for maior que zero**, pode ser

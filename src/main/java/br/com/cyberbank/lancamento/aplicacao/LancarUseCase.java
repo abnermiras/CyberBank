@@ -54,6 +54,22 @@ public class LancarUseCase {
     public Lancamento executar(Long ambienteId, Long autorId, Long meioId, Long categoriaId,
             Sentido sentido, Long valorCentavos, LocalDate dataEvento,
             LocalDate dataEfeitoInformada, String descricao, String estabelecimento) {
+        return lancar(ambienteId, autorId, meioId, categoriaId, sentido, valorCentavos,
+                dataEvento, dataEfeitoInformada, descricao, estabelecimento, null);
+    }
+
+    @Transactional
+    public Lancamento executarNaFatura(Long ambienteId, Long autorId, Long meioId,
+            Long categoriaId, Sentido sentido, Long valorCentavos, LocalDate dataEvento,
+            String descricao, Long faturaId) {
+        return lancar(ambienteId, autorId, meioId, categoriaId, sentido, valorCentavos,
+                dataEvento, null, descricao, null, faturaId);
+    }
+
+    private Lancamento lancar(Long ambienteId, Long autorId, Long meioId, Long categoriaId,
+            Sentido sentido, Long valorCentavos, LocalDate dataEvento,
+            LocalDate dataEfeitoInformada, String descricao, String estabelecimento,
+            Long faturaEscolhidaId) {
 
         Meio meio = meios.buscarAcessivel(meioId, ambienteId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
@@ -69,12 +85,17 @@ public class LancarUseCase {
 
         Lancamento aLancar;
         if (meio.temFatura()) {
-            Fatura aberta = faturas.buscarAbertaDaConta(conta.id())
+            Fatura destino = (faturaEscolhidaId == null
+                    ? faturas.buscarAbertaDaConta(conta.id())
+                    : faturas.buscarAcessivel(faturaEscolhidaId)
+                            .filter(fatura -> fatura.contaId().equals(conta.id())))
                     .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
 
             aLancar = Lancamento.deCompraNoCredito(ambienteId, conta.id(), meio.id(), categoriaId,
-                    autorId, sentido, valorCentavos, dataEvento, descricao, aberta.id(),
+                    autorId, sentido, valorCentavos, dataEvento, descricao, destino.id(),
                     estabelecimento, relogio.instant());
+        } else if (faturaEscolhidaId != null) {
+            throw new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO);
         } else {
             LocalDate dataEfeito = meio.dataEfeitoPara(dataEvento, dataEfeitoInformada);
             Situacao situacao = dataEfeito.isAfter(hoje) ? Situacao.PREVISTO : Situacao.REALIZADO;

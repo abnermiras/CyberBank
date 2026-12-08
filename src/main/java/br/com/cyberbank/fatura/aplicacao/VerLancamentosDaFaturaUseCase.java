@@ -19,6 +19,8 @@ import br.com.cyberbank.lancamento.dominio.LancamentoRepository;
 import br.com.cyberbank.lancamento.dominio.Sentido;
 import br.com.cyberbank.meio.dominio.Meio;
 import br.com.cyberbank.meio.dominio.MeioRepository;
+import br.com.cyberbank.recorrencia.dominio.Parcelamento;
+import br.com.cyberbank.recorrencia.dominio.ParcelamentoRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,15 +35,18 @@ public class VerLancamentosDaFaturaUseCase {
     private final MeioRepository meios;
     private final CategoriaRepository categorias;
     private final AmbienteRepository ambientes;
+    private final ParcelamentoRepository parcelamentos;
 
     public VerLancamentosDaFaturaUseCase(FaturaRepository faturas,
             LancamentoRepository lancamentos, MeioRepository meios,
-            CategoriaRepository categorias, AmbienteRepository ambientes) {
+            CategoriaRepository categorias, AmbienteRepository ambientes,
+            ParcelamentoRepository parcelamentos) {
         this.faturas = faturas;
         this.lancamentos = lancamentos;
         this.meios = meios;
         this.categorias = categorias;
         this.ambientes = ambientes;
+        this.parcelamentos = parcelamentos;
     }
 
     @Transactional(readOnly = true)
@@ -159,8 +164,12 @@ public class VerLancamentosDaFaturaUseCase {
 
         ambienteDoParcelamento.forEach((parcelamentoId, ambienteId) -> {
             List<Lancamento> irmas = lancamentos.listarDoParcelamento(parcelamentoId, ambienteId);
+            Parcelamento parcelamento = parcelamentos.buscarDoAmbiente(parcelamentoId, ambienteId)
+                    .orElse(null);
+            int primeira = parcelamento == null ? 1 : parcelamento.primeiraParcela();
+            int total = parcelamento == null ? irmas.size() : parcelamento.parcelas();
             for (int indice = 0; indice < irmas.size(); indice++) {
-                posicao.put(irmas.get(indice).id(), new int[] { indice + 1, irmas.size() });
+                posicao.put(irmas.get(indice).id(), new int[] { primeira + indice, total });
             }
         });
         return posicao;

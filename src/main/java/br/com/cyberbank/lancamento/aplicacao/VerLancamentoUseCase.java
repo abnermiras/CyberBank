@@ -162,14 +162,14 @@ public class VerLancamentoUseCase {
         List<Lancamento> irmas =
                 lancamentos.listarDoParcelamento(lancamento.parcelamentoId(), ambienteId);
 
-        int numero = 1;
+        Parcelamento parcelamento = serie.get();
+        int numero = parcelamento.primeiraParcela();
         for (int indice = 0; indice < irmas.size(); indice++) {
             if (irmas.get(indice).id().equals(lancamento.id())) {
-                numero = indice + 1;
+                numero = parcelamento.primeiraParcela() + indice;
             }
         }
 
-        Parcelamento parcelamento = serie.get();
         return new DetalheDoLancamento.SerieDoLancamento(parcelamento.id(), numero,
                 parcelamento.parcelas(), parcelamento.valorDaCompraCentavos(),
                 parcelamento.dataDaCompra().toString());

@@ -54,7 +54,7 @@ public class EditarParcelamentoUseCase {
         Parcelamento depois = parcelamentos.salvar(
                 antes.corrigido(novoValorDaCompra, novaCategoriaId, novaDescricao));
 
-        List<Long> valores = depois.valoresDasParcelas();
+        List<Long> valores = depois.valoresQueExistem();
         List<Lancamento> atuais = lancamentos.listarDoParcelamento(parcelamentoId, ambienteId);
 
         List<Lancamento> redistribuidas = new ArrayList<>(atuais.size());

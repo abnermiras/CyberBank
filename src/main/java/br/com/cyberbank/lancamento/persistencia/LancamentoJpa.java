@@ -28,8 +28,14 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
 
     boolean existsByRecorrenciaIdAndFaturaId(Long recorrenciaId, Long faturaId);
 
-    List<LancamentoEntity> findByParcelamentoIdAndAmbienteIdOrderByIdAsc(Long parcelamentoId,
-            Long ambienteId);
+    @Query(value = """
+            SELECT l.* FROM lancamento l
+            LEFT JOIN fatura f ON f.id = l.fatura_id
+            WHERE l.parcelamento_id = :parcelamentoId AND l.ambiente_id = :ambienteId
+            ORDER BY f.data_vencimento NULLS LAST, l.id
+            """, nativeQuery = true)
+    List<LancamentoEntity> parcelasNaOrdemDasFaturas(@Param("parcelamentoId") Long parcelamentoId,
+            @Param("ambienteId") Long ambienteId);
 
     void deleteByParcelamentoIdAndAmbienteId(Long parcelamentoId, Long ambienteId);
 

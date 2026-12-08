@@ -15,7 +15,7 @@ e salva**. É diferente de **capturar** (notificação, voz), que não passa por
 
 **O boleto existe de ponta a ponta**: leitura, origem e salvar (pacote `importacao`, `V019`,
 `docs/04-api/endpoints-importacoes.md`) e a tela (`docs/06-interface/importacao.md`). O
-holerite está em construção; o OFX não começou.
+holerite também. A **fatura de cartão por OFX** está em construção; o OFX de extrato não começou.
 
 ## Fontes
 
@@ -23,7 +23,8 @@ holerite está em construção; o OFX não começou.
 |---|---|---|---|---|
 | Boleto de condomínio | PDF digital (texto selecionável) | cada linha da **composição da cobrança** que o usuário escolher | `05-integracoes/boleto-condominio` | construída |
 | Holerite | PDF digital (texto selecionável) | cada linha do **quadro de vencimentos e descontos** que o usuário escolher | `05-integracoes/holerite` | em construção |
-| Extrato do banco | OFX | cada transação, **menos** o pagamento de boleto já lançado | `05-integracoes/ofx` | stub — depois do boleto |
+| Fatura de cartão | OFX, de qualquer banco | cada transação da fatura que o usuário escolher, **menos** o pagamento da fatura anterior, e casando com o que o cartão já tem | `05-integracoes/ofx` | em construção |
+| Extrato do banco | OFX | cada transação, **menos** o pagamento de boleto já lançado | `05-integracoes/ofx` | depois da fatura |
 
 ## O que existe, e o que não existe
 
@@ -62,7 +63,8 @@ Lembrar o ignorado exigiria guardar estado de importação, e reler é raro.
 | **Recusado** | Qualquer outra coisa: arquivo inválido, tipo errado, layout desconhecido, linha incompleta, soma que não bate | O motivo. **Nenhum item, nada lançado** |
 
 O "valor do documento" é de cada fonte: no boleto, o da linha digitável; no holerite, a soma dos
-totais de vencimentos e descontos (`05-integracoes/holerite`).
+totais de vencimentos e descontos (`05-integracoes/holerite`); na fatura por OFX, o total da
+fatura — o do arquivo ou, se ele não confere, o que o usuário digita (`05-integracoes/ofx`).
 
 Não existe leitura parcial nem "lido com diferença". *(Grid incompleto vira lançamento que
 parece certo. A conferência da soma é o que torna seguro confiar numa extração frágil.)*
@@ -79,12 +81,13 @@ lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
 | `ambiente` | o ambiente ativo de quem salvou | regra comum (`lancamento.md`) |
 | `autor` | quem clicou em salvar | regra comum |
 | `conta` | a escolhida antes do envio | usuário |
-| `meioDePagamento` | boleto: o meio **`BOLETO`** daquela conta. Holerite: o escolhido **no lote**, entre os meios ativos da conta | fonte ou usuário |
+| `meioDePagamento` | boleto: o meio **`BOLETO`** daquela conta. Holerite: o escolhido **no lote**, entre os meios ativos da conta. Fatura: o **cartão** (meio de crédito) escolhido antes do envio | fonte ou usuário |
 | `sentido` | boleto: `SAIDA`, e item de valor **negativo** vira `ENTRADA`. Holerite: o escolhido **no lote** | fonte ou usuário |
 | `valor` | o do item, em centavos, sem sinal | fonte — **não editável** |
 | `descricao` | o texto do grid, **editável**; por padrão, o lido no documento | usuário |
-| `dataEvento` | a data proposta do item: no boleto, o **vencimento**; no holerite, a **data de pagamento** | fonte |
-| `dataEfeito` e `situacao` | pela regra do meio. Boleto: vencimento futuro → `PREVISTO`; vencimento passado → `REALIZADO` na data do vencimento | `meio-de-pagamento.md` |
+| `dataEvento` | a data proposta do item: no boleto, o **vencimento**; no holerite, a **data de pagamento**; na fatura, a **data da transação** (na parcela, a data estimada da compra — `02-dominio/recorrencia`) | fonte |
+| `dataEfeito` e `situacao` | pela regra do meio. Boleto: vencimento futuro → `PREVISTO`; vencimento passado → `REALIZADO` na data do vencimento. Fatura: a do crédito, `PROVISIONADO` até a fatura encerrar | `meio-de-pagamento.md` |
+| `fatura` | só na fatura por OFX: **a fatura confirmada pelo usuário**, de qualquer status (`ADR-0019`) | usuário |
 | `categoria` | a escolhida no salvar, **obrigatória** nesta tela; a subcategoria segue `docs/02-dominio/categoria.md` | usuário |
 
 O valor não se edita porque quebraria a conferência da soma. A descrição se edita, e o que o
@@ -115,6 +118,30 @@ sozinho.
 O boleto passado que não foi pago no vencimento se conserta como qualquer boleto: corrigindo o
 lançamento (`meio-de-pagamento.md`).
 
+## Fatura de cartão: o item diante do que já existe
+
+Na fatura por OFX o cartão quase nunca está vazio: o usuário lançou compras à mão, uma
+importação anterior trouxe parte da fatura em andamento, um parcelamento já provisionou a
+parcela deste mês. Por isso **cada item volta da leitura com um estado**, e só o **novo** vira
+lançamento novo:
+
+| Estado | Quando | O que o salvar faz |
+|---|---|---|
+| **Já importado** | Existe origem com a `chave` do item (`05-integracoes/ofx`) | Nada. A tela o mostra recolhido |
+| **Lançado à mão** | Um lançamento **sem origem** do mesmo cartão, mesmo sentido, **mesmo valor** e `dataEvento` a até **3 dias** da transação, que não é parcela | Se o usuário **confirma o casamento**: grava a origem **nesse lançamento** e não cria outro. Se recusa, lança como novo |
+| **Parcela existente** | Uma parcela `k` de um parcelamento do cartão com o mesmo N, valor a até N centavos e a mesma `compra` na origem — ou, sem origem, na fatura de destino | Casa como acima. A de parcelamento com origem casa sem perguntar; a sem origem é sugestão |
+| **Parcela nova** | Parcela `k/N` sem parcelamento que case | Cria o parcelamento (`02-dominio/recorrencia`) |
+| **Parcela anterior** | Parcela `k/N` de um parcelamento do cartão cuja primeira parcela no sistema é a `k + 1` | Estende o parcelamento para trás (`02-dominio/recorrencia`) |
+| **Novo** | Nenhum dos anteriores | Lançar ou ignorar, como no boleto |
+
+**Casar com o que o usuário digitou é sempre sugestão confirmada**, nunca automático: valor e
+data iguais são indício, não prova. Casar não move o lançamento de fatura, não troca a descrição
+nem a categoria dele: só grava a origem. *(Mover seria a importação decidindo pelo usuário; se a
+fatura está errada, a edição normal resolve.)*
+
+**A linha de pagamento da fatura anterior não é item** e não casa com nada: volta como
+informação. Na fatura passada, o pagamento entra pela própria importação (`ADR-0019`).
+
 ## Sem duplicar
 
 | Chave | Escopo | Na repetição |
@@ -123,7 +150,9 @@ lançamento (`meio-de-pagamento.md`).
 
 A identidade do documento é de cada fonte — no boleto, a linha digitável
 (`05-integracoes/boleto-condominio`); no holerite, datas e totais, sem empregador
-(`05-integracoes/holerite`). A **descrição não entra** na chave: editá-la não fura a
+(`05-integracoes/holerite`). **Na fatura por OFX a identidade é de cada linha**, não do arquivo:
+o `documento` é a `chave` da transação e a `linha` é sempre 1 (`05-integracoes/ofx`), porque a
+fatura em andamento volta reexportada com linhas novas e as posições mudam. A **descrição não entra** na chave: editá-la não fura a
 proteção. Documento com todas as linhas lançadas abre com o grid vazio.
 
 | O que acontece ao lançamento | A origem |
@@ -141,12 +170,14 @@ Numa **tabela própria do pacote de importação**, e não em coluna do lançame
 | Coluna | Regra |
 |---|---|
 | `ambiente` | O do lançamento. RLS como todo dado (`ADR-0002`) |
-| `fonte` | O tipo do documento: `BOLETO_CONDOMINIO_NEON` ou `HOLERITE`; a fonte do OFX depois |
-| `documento` | A identidade do documento na fonte, só dígitos. No boleto, a linha digitável |
+| `fonte` | O tipo do documento: `BOLETO_CONDOMINIO_NEON`, `HOLERITE` ou `OFX_CARTAO` |
+| `documento` | A identidade do documento na fonte: só dígitos no boleto e no holerite; a `chave` em hex na fatura por OFX |
+| `compra` | Só na parcela importada: a chave da compra parcelada (`05-integracoes/ofx`). É o que acha o mesmo parcelamento nos meses seguintes |
 | `linha` | A posição da linha no documento |
 | `lancamentoId` | O lançamento que nasceu dela. Chave estrangeira com `ON DELETE CASCADE` |
 
-**Único:** (`ambiente`, `fonte`, `documento`, `linha`). A tabela não guarda valor nem total.
+**Único:** (`ambiente`, `fonte`, `documento`, `linha`), e um lançamento tem no máximo uma
+origem. A tabela não guarda valor nem total.
 
 Quem grava lançamento e origem juntos, na mesma transação, é a camada de aplicação: o
 lançamento **não sabe que a importação existe** (`ADR-0010`, regra 8 do `CLAUDE.md`). O
@@ -173,6 +204,7 @@ Como não há importação guardada, o casamento parte da origem: os lançamento
 - Leitura que não confere não produz item.
 - Nenhum arquivo importado é guardado.
 - O débito do OFX que paga um boleto lançado não gera lançamento.
+- Casar um item com um lançamento que já existe só grava a origem: não move, não reescreve.
 
 ## Decisões em aberto
 
@@ -182,8 +214,8 @@ Como não há importação guardada, o casamento parte da origem: os lançamento
 
 ## O que ainda não existe
 
-O OFX e a conciliação com o boleto. O holerite é construído em três fatias: leitor, banco e
-API, tela (`05-integracoes/holerite`, *Pronto quando*).
+O OFX de extrato e a conciliação com o boleto. A fatura por OFX é construída em fatias:
+leitor, banco, aplicação e API, tela (`05-integracoes/ofx`, *Pronto quando*).
 
 ## Fronteiras com outros docs
 
@@ -191,7 +223,8 @@ API, tela (`05-integracoes/holerite`, *Pronto quando*).
 |---|---|
 | Como o PDF do boleto é lido, e por que não é guardado | `05-integracoes/boleto-condominio` |
 | Como o PDF do holerite é lido | `05-integracoes/holerite` |
-| Como o OFX é lido | `05-integracoes/ofx` |
+| Como o OFX é lido, os perfis por banco e a chave de cada linha | `05-integracoes/ofx` |
+| Em que fatura o item importado nasce | `ADR-0019` |
 | A tela do tipo, da conta, do envio e do grid | `06-interface/importacao` |
 | Campos e invariantes do lançamento | `02-dominio/lancamento` |
 | A regra de datas e situação do boleto | `02-dominio/meio-de-pagamento` |

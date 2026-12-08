@@ -2,7 +2,7 @@
 id: 04-api/endpoints-importacoes
 titulo: Endpoints de importacoes
 dono: contrato dos endpoints de leitura de documento e de lancamento dos itens lidos
-ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite, 04-api/convencoes]
+ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx, 04-api/convencoes]
 status: ativo
 ---
 
@@ -192,10 +192,108 @@ pagamento dentro do `documento`.
 | `LINHA_JA_LANCADA` (409) | Alguma das linhas já tem origem neste ambiente. **Nada do lote entra** |
 | `MEIO_INATIVO`, `CONTA_INATIVA`, `CATEGORIA_NAO_ESCOLHIVEL`, `CATEGORIA_DE_OUTRO_SENTIDO` | Os do lançamento |
 
+## Fatura de cartão (OFX)
+
+Endpoints próprios, sob `.../importacoes/faturas-ofx` (`docs/05-integracoes/ofx.md`). Os dois
+passos são os mesmos, e o servidor não guarda nada entre eles. **A fatura de destino não muda os
+estados dos itens**: a tela troca a fatura no select sem ler de novo.
+
+### `POST /api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx/leituras`
+
+`multipart/form-data`:
+
+| Parte | Valor |
+|---|---|
+| `arquivo` | O OFX, até **1 MB** |
+| `contaId` | A conta `CARTAO` |
+| `perfil` | `NUBANK` ou `GENERICO` |
+| `totalDaFatura` | Opcional: o total como o app do banco mostra, em centavos, **positivo quando há o que pagar**. Só quando a leitura voltou sem conferir |
+
+```
+200 OK
+{ "contaId": 4, "perfil": "NUBANK",
+  "periodo": { "de": "2027-02-11", "ate": "2027-03-11" },
+  "conferencia": { "situacao": "CONFERIDA", "por": "ARQUIVO", "somaLida": 25175, "total": 25175 },
+  "faturaSugerida": "2027-03",
+  "faturas": [
+    { "competencia": "2027-03", "faturaId": 12, "status": "ABERTA",
+      "dataFechamento": "2027-03-11", "dataVencimento": "2027-03-18" },
+    { "competencia": "2027-02", "faturaId": 11, "status": "FECHADA",
+      "dataFechamento": "2027-02-11", "dataVencimento": "2027-02-18" },
+    { "competencia": "2027-01", "faturaId": null, "status": "CRIAR",
+      "dataFechamento": "2027-01-11", "dataVencimento": "2027-01-18" } ],
+  "pagamentos": [ { "data": "2027-02-20", "descricao": "Pagamento recebido", "valor": 30000 } ],
+  "itens": [
+    { "chave": "9f2c…", "data": "2027-03-05", "descricao": "Padaria Central", "valor": -5000,
+      "estado": "LANCADO_A_MAO", "lancamentoId": 381, "parcela": null },
+    { "chave": "41ab…", "data": "2027-03-05", "descricao": "IOF de \"Loja X\"", "valor": -175,
+      "estado": "NOVO", "lancamentoId": null, "parcela": null },
+    { "chave": "c07e…", "data": "2027-02-11", "descricao": "Loja Y - Parcela 2/5", "valor": -20000,
+      "estado": "PARCELA_NOVA", "lancamentoId": null,
+      "parcela": { "numero": 2, "de": 5, "compra": "77d1…", "textoBase": "Loja Y" } } ] }
+```
+
+*(Exemplo fictício, o do `05-integracoes/ofx`. Itens `JA_IMPORTADO` também vêm, para a tela
+mostrar recolhidos e fechar a conta do rodapé.)*
+
+| Campo | Nota |
+|---|---|
+| `conferencia` | `situacao`: `CONFERIDA`, `TOTAL_NECESSARIO` ou `NAO_CONFERE`; `por`: `ARQUIVO` (o `BALAMT`) ou `USUARIO` (o `totalDaFatura`). Valores positivos quando há o que pagar. **Sem `CONFERIDA`, `itens`, `faturas` e `pagamentos` voltam vazios** |
+| `faturaSugerida` | A competência sugerida pelas datas. **Quem confirma é o usuário** |
+| `faturas` | As do cartão em que se pode importar, mais **uma** com `status: CRIAR`: a imediatamente anterior à mais antiga (`ADR-0019`), com as datas do ciclo |
+| `pagamentos` | Linhas de pagamento da fatura anterior. Só informação: não são itens |
+| `itens[].estado` | `NOVO`, `JA_IMPORTADO`, `LANCADO_A_MAO`, `PARCELA_EXISTENTE`, `PARCELA_NOVA` ou `PARCELA_ANTERIOR` (estende o parcelamento para trás) — `02-dominio/importacao-conciliacao` |
+| `itens[].lancamentoId` | Em `LANCADO_A_MAO` e `PARCELA_EXISTENTE`: o lançamento com que o item casa |
+| `itens[].valor` | Em centavos, **com sinal**: compra é negativa e vira `SAIDA`; crédito é positivo e vira `ENTRADA` |
+
+**Erros:** `OFX_INVALIDO` (422: não é OFX, vazio, acima de 1 MB, sem transação, data ou valor ilegível),
+`VALIDACAO` (sem `contaId` ou `perfil`), `CORPO_INVALIDO` (`perfil` fora da lista),
+`NAO_ENCONTRADO` (a conta não existe ou não é acessível), `CONTA_NAO_E_CARTAO` (409).
+
+### `POST /api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx/lancamentos`
+
+Lança um lote **na fatura confirmada**, numa transação só. Cada item ou **casa** com um
+lançamento que já existe (`casarCom`) ou **nasce** com a categoria do lote.
+
+```
+POST /api/v1/ambientes/1/importacoes/faturas-ofx/lancamentos
+{ "contaId": 4, "meioId": 5, "competencia": "2027-01", "categoriaId": 9,
+  "pagamento": { "contaId": 1, "data": "2027-01-18", "valor": 25175 },
+  "itens": [
+    { "chave": "c07e…", "data": "2027-02-11", "descricao": "Loja Y", "valor": -20000,
+      "parcela": { "numero": 2, "de": 5, "compra": "77d1…" }, "casarCom": null },
+    { "chave": "9f2c…", "data": "2027-03-05", "descricao": "Padaria Central", "valor": -5000,
+      "parcela": null, "casarCom": 381 } ] }
+
+201 Created
+{ "faturaId": 10, "faturaCriada": true,
+  "itens": [
+    { "chave": "c07e…", "lancamentoId": 402, "casado": false, "parcelamentoId": 33 },
+    { "chave": "9f2c…", "lancamentoId": 381, "casado": true, "parcelamentoId": null } ] }
+```
+
+| Campo | Nota |
+|---|---|
+| `competencia` | A fatura confirmada. Se ela ainda não existe, só pode ser a `CRIAR` da leitura, e então `pagamento` é **obrigatório**; nas outras, `pagamento` é proibido |
+| `pagamento` | Conta, dia e valor, positivo. Vira o pagamento da fatura criada (`02-dominio/fatura-pagamento`) |
+| `categoriaId` | Obrigatória se algum item **nasce**; ignorada nos que casam. Tem de casar com o sentido de cada item que nasce |
+| `itens[].casarCom` | O lançamento sugerido pela leitura. O servidor confere de novo que ele é do cartão, não tem origem e tem o mesmo valor (a parcela, a até N centavos) |
+| `itens[].parcela` | Na parcela: cria o parcelamento, estende para trás ou casa, pela regra de `02-dominio/recorrencia` |
+
+**O servidor confia na `chave`, no `valor` e na `data` que a tela devolve**, como no boleto: o que
+isso deixa fazer é o que o lançamento manual já deixa. A origem impede a mesma chave duas vezes.
+
+**Erros:** `VALIDACAO` (422, todos de uma vez: `competencia`, `meioId`, `categoriaId`,
+`pagamento`, `itens` vazio, e por item `chave`, `descricao`, `valor` zero, `parcela`
+incoerente), `NAO_ENCONTRADO` (404), `FATURA_NAO_IMPORTAVEL` (409: a competência não existe e
+não é a imediatamente anterior à mais antiga), `LINHA_JA_LANCADA` (409: alguma `chave` já tem
+origem), `CASAMENTO_INVALIDO` (409: o `casarCom` não serve mais), e os do lançamento e do
+pagamento de fatura. **Nada do lote entra.**
+
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
 | Item, origem e o que impede duplicar | `02-dominio/importacao-conciliacao` |
-| Como o PDF é lido e o que vai para o log | `05-integracoes/boleto-condominio`, `05-integracoes/holerite` |
+| Como o arquivo é lido e o que vai para o log | `05-integracoes/boleto-condominio`, `05-integracoes/holerite`, `05-integracoes/ofx` |
 | O lançamento que nasce de cada item | `04-api/endpoints-lancamentos` |

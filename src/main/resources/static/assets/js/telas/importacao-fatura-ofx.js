@@ -1,0 +1,697 @@
+const ImportacaoFaturaOfx = {
+  TAMANHO_MAXIMO: 1024 * 1024,
+  BANCOS: { NUBANK: 'Nubank', GENERICO: 'Outro banco' },
+  GRUPOS: [
+    { chave: 'novos', titulo: 'Novos', estados: ['NOVO', 'PARCELA_NOVA', 'PARCELA_ANTERIOR'] },
+    { chave: 'manuais', titulo: 'Já lançados à mão', estados: ['LANCADO_A_MAO'] },
+    { chave: 'parcelas', titulo: 'Parcelas já lançadas', estados: ['PARCELA_EXISTENTE'] },
+  ],
+  MENSAGENS: {
+    LINHA_JA_LANCADA:
+      'Alguma das linhas marcadas já foi lançada, talvez em outra aba. Nada deste lote entrou: envie o arquivo de novo para ver o que falta.',
+    CASAMENTO_INVALIDO:
+      'Um lançamento sugerido mudou desde a leitura. Nada deste lote entrou: envie o arquivo de novo.',
+    FATURA_NAO_IMPORTAVEL:
+      'Esta fatura não recebe importação. O histórico entra do mais novo para o mais antigo: importe antes a fatura seguinte.',
+  },
+
+  meioId: '',
+  perfil: '',
+  arquivo: null,
+  total: '',
+  leitura: null,
+  competencia: '',
+  itens: [],
+  importado: 0,
+  lancado: 0,
+  ignorado: 0,
+  categoriaId: '',
+  pagamento: { contaId: '', data: '', valor: '' },
+  sugeridos: {},
+  confirmandoIgnorar: false,
+  ocupado: false,
+  ligado: false,
+
+  zerar() {
+    if (!ImportacaoFaturaOfx.ligado) {
+      ImportacaoFaturaOfx.ligarOuvintes();
+      ImportacaoFaturaOfx.ligado = true;
+    }
+    ImportacaoFaturaOfx.meioId = '';
+    ImportacaoFaturaOfx.perfil = '';
+    ImportacaoFaturaOfx.recomecar();
+  },
+
+  recomecar() {
+    ImportacaoFaturaOfx.arquivo = null;
+    ImportacaoFaturaOfx.total = '';
+    ImportacaoFaturaOfx.leitura = null;
+    ImportacaoFaturaOfx.competencia = '';
+    ImportacaoFaturaOfx.itens = [];
+    ImportacaoFaturaOfx.importado = 0;
+    ImportacaoFaturaOfx.lancado = 0;
+    ImportacaoFaturaOfx.ignorado = 0;
+    ImportacaoFaturaOfx.categoriaId = '';
+    ImportacaoFaturaOfx.sugeridos = {};
+    ImportacaoFaturaOfx.confirmandoIgnorar = false;
+    document.getElementById('ofxArquivo').value = '';
+    document.getElementById('ofxLeitura').classList.add('hidden');
+    document.getElementById('ofxConferencia').classList.add('hidden');
+  },
+
+  travado() {
+    return ImportacaoFaturaOfx.leitura !== null || ImportacaoFaturaOfx.ocupado
+      || ImportacaoFaturaOfx.arquivo !== null;
+  },
+
+  esconder() {
+    document.getElementById('ofxCampos').classList.add('hidden');
+    document.getElementById('ofxEnvio').classList.add('hidden');
+    document.getElementById('ofxConferencia').classList.add('hidden');
+  },
+
+  cartoes() {
+    return Importacao.meios
+      .filter((meio) => meio.tipo === 'CREDITO' && !meio.inativo)
+      .filter((meio) => {
+        const conta = Importacao.contas.find((c) => c.id === meio.contaId);
+        return conta && !conta.inativa && conta.tipo === 'CARTAO';
+      });
+  },
+
+  meio() {
+    return Importacao.meios.find((m) => String(m.id) === ImportacaoFaturaOfx.meioId);
+  },
+
+  conta() {
+    const meio = ImportacaoFaturaOfx.meio();
+    return meio ? Importacao.contas.find((c) => c.id === meio.contaId) : null;
+  },
+
+  desenharEtapas() {
+    const travado = ImportacaoFaturaOfx.travado();
+    const cartoes = ImportacaoFaturaOfx.cartoes();
+    if (!cartoes.some((m) => String(m.id) === ImportacaoFaturaOfx.meioId)) ImportacaoFaturaOfx.meioId = '';
+    if (cartoes.length === 1) ImportacaoFaturaOfx.meioId = String(cartoes[0].id);
+
+    document.getElementById('ofxCampos').classList.remove('hidden');
+    document.getElementById('ofxSemCartao').classList.toggle('hidden', cartoes.length > 0);
+
+    const cartao = document.getElementById('ofxCartao');
+    cartao.classList.toggle('hidden', !cartoes.length);
+    cartao.innerHTML = (cartoes.length > 1 ? '<option value="">— escolha o cartão —</option>' : '')
+      + cartoes.map((m) => `<option value="${m.id}">${
+        Formato.texto(Contas.identidadeDoMeio(m, Importacao.contas))}</option>`).join('');
+    cartao.value = ImportacaoFaturaOfx.meioId;
+    cartao.disabled = travado;
+
+    const banco = document.getElementById('ofxBanco');
+    banco.value = ImportacaoFaturaOfx.perfil;
+    banco.disabled = travado;
+
+    const pronto = Boolean(ImportacaoFaturaOfx.meioId && ImportacaoFaturaOfx.perfil) && !travado;
+    const envio = document.getElementById('ofxEnvio');
+    envio.classList.toggle('hidden', ImportacaoFaturaOfx.leitura !== null
+      || (ImportacaoFaturaOfx.arquivo !== null && !ImportacaoFaturaOfx.ocupado));
+    envio.classList.toggle('lendo', ImportacaoFaturaOfx.ocupado);
+    envio.setAttribute('aria-disabled', String(!pronto));
+    document.getElementById('ofxArquivo').disabled = !pronto;
+
+    document.getElementById('ofxEnvioTitulo').textContent = ImportacaoFaturaOfx.ocupado
+      ? 'Lendo a fatura…'
+      : '3 · Solte o OFX aqui, ou clique para escolher';
+    let dica = 'O OFX DA FATURA, BAIXADO DO APP OU DO SITE DO BANCO';
+    if (ImportacaoFaturaOfx.ocupado) dica = 'NADA É LANÇADO NESTE PASSO';
+    else if (!ImportacaoFaturaOfx.meioId || !ImportacaoFaturaOfx.perfil) dica = 'ESCOLHA O CARTÃO E O BANCO ANTES';
+    document.getElementById('ofxEnvioDica').textContent = dica;
+  },
+
+  falha(erro) {
+    return ImportacaoFaturaOfx.MENSAGENS[erro.codigo] || erro.paraGente();
+  },
+
+  async enviar(arquivo) {
+    if (!arquivo || document.getElementById('ofxArquivo').disabled) return;
+    if (arquivo.size === 0 || arquivo.size > ImportacaoFaturaOfx.TAMANHO_MAXIMO) {
+      Importacao.avisar(API.MENSAGENS.OFX_INVALIDO);
+      document.getElementById('ofxArquivo').value = '';
+      return;
+    }
+    ImportacaoFaturaOfx.arquivo = arquivo;
+    ImportacaoFaturaOfx.total = '';
+    await ImportacaoFaturaOfx.ler(null);
+  },
+
+  async ler(total) {
+    const conta = ImportacaoFaturaOfx.conta();
+    ImportacaoFaturaOfx.ocupado = true;
+    Importacao.avisar('');
+    Importacao.desenharEtapas();
+    try {
+      const leitura = await API.lerFaturaOfx(Contexto.ambiente.id, {
+        arquivo: ImportacaoFaturaOfx.arquivo,
+        contaId: conta.id,
+        perfil: ImportacaoFaturaOfx.perfil,
+        totalDaFatura: total,
+      });
+      await ImportacaoFaturaOfx.receber(leitura);
+    } catch (erro) {
+      ImportacaoFaturaOfx.arquivo = null;
+      if (tratarFalha(erro)) return;
+      Importacao.avisar(ImportacaoFaturaOfx.falha(erro));
+    } finally {
+      ImportacaoFaturaOfx.ocupado = false;
+      document.getElementById('ofxArquivo').value = '';
+      Importacao.desenharEtapas();
+    }
+  },
+
+  async receber(leitura) {
+    if (leitura.conferencia.situacao !== 'CONFERIDA') {
+      ImportacaoFaturaOfx.desenharConferencia(leitura.conferencia);
+      return;
+    }
+    document.getElementById('ofxConferencia').classList.add('hidden');
+    ImportacaoFaturaOfx.leitura = leitura;
+    ImportacaoFaturaOfx.competencia = leitura.faturaSugerida || '';
+    ImportacaoFaturaOfx.importado = -Importacao.soma(
+      leitura.itens.filter((item) => item.estado === 'JA_IMPORTADO'));
+    ImportacaoFaturaOfx.lancado = 0;
+    ImportacaoFaturaOfx.ignorado = 0;
+    ImportacaoFaturaOfx.categoriaId = '';
+    ImportacaoFaturaOfx.confirmandoIgnorar = false;
+    ImportacaoFaturaOfx.itens = leitura.itens
+      .filter((item) => item.estado !== 'JA_IMPORTADO')
+      .map((item) => ({
+        ...item,
+        descricao: item.parcela && item.parcela.textoBase ? item.parcela.textoBase : item.descricao,
+        marcado: item.estado === 'PARCELA_EXISTENTE',
+        comoNovo: false,
+      }));
+    ImportacaoFaturaOfx.prepararPagamento();
+    await ImportacaoFaturaOfx.buscarSugeridos();
+    ImportacaoFaturaOfx.desenharLeitura();
+  },
+
+  async buscarSugeridos() {
+    const ids = ImportacaoFaturaOfx.itens
+      .filter((item) => item.lancamentoId)
+      .map((item) => item.lancamentoId);
+    const achados = await Promise.all(ids.map((id) =>
+      API.verLancamento(Contexto.ambiente.id, id).catch(() => null)));
+    ImportacaoFaturaOfx.sugeridos = {};
+    achados.forEach((lancamento, i) => {
+      if (lancamento) ImportacaoFaturaOfx.sugeridos[ids[i]] = lancamento;
+    });
+  },
+
+  desenharConferencia(conferencia) {
+    const alvo = document.getElementById('ofxConferencia');
+    alvo.classList.remove('hidden');
+    const naoConfere = conferencia.situacao === 'NAO_CONFERE';
+    const diferenca = naoConfere && conferencia.total !== null
+      ? ` A diferença é de <b>${Formato.dinheiro(Math.abs(conferencia.somaLida - conferencia.total))}</b>.` : '';
+    alvo.innerHTML = `
+      <div class="aviso ${naoConfere ? 'err' : 'info'}">
+        ${naoConfere
+    ? `A soma das linhas, <b>${Formato.dinheiro(conferencia.somaLida)}</b>, não bate com o total de <b>${Formato.dinheiro(conferencia.total)}</b>.${diferenca} Nada foi lido.`
+    : `O arquivo não traz um total em que dê para confiar. A soma das linhas é <b>${Formato.dinheiro(conferencia.somaLida)}</b>.`}
+        Digite o total da fatura como o app do banco mostra.
+      </div>
+      <div class="row mt10">
+        <div class="field">
+          <label for="ofxTotal">Total da fatura</label>
+          <input id="ofxTotal" type="text" inputmode="decimal" placeholder="0,00"
+                 value="${Formato.texto(ImportacaoFaturaOfx.total)}">
+        </div>
+        <div class="hstack gap10" style="align-items:flex-end">
+          <button class="btn primary" type="button" data-acao="conferir">Conferir</button>
+          <button class="btn ghost" type="button" data-acao="desistir">Enviar outro</button>
+        </div>
+      </div>`;
+  },
+
+  faturaEscolhida() {
+    return (ImportacaoFaturaOfx.leitura.faturas || [])
+      .find((f) => f.competencia === ImportacaoFaturaOfx.competencia) || null;
+  },
+
+  prepararPagamento() {
+    const fatura = ImportacaoFaturaOfx.faturaEscolhida();
+    const conta = ImportacaoFaturaOfx.conta();
+    ImportacaoFaturaOfx.pagamento = {
+      contaId: conta && conta.contaPagadoraPadraoId ? String(conta.contaPagadoraPadraoId) : '',
+      data: fatura ? fatura.dataVencimento : '',
+      valor: (ImportacaoFaturaOfx.leitura.conferencia.total / 100).toFixed(2).replace('.', ','),
+    };
+  },
+
+  desenharLeitura() {
+    const leitura = ImportacaoFaturaOfx.leitura;
+    const meio = ImportacaoFaturaOfx.meio();
+    document.getElementById('ofxLeitura').classList.remove('hidden');
+    const pagamentos = leitura.pagamentos.length
+      ? ` · PAGAMENTO DA ANTERIOR ${leitura.pagamentos.map((p) =>
+        `<b>${Formato.dinheiro(p.valor)}</b> EM ${Formato.dia(p.data)}`).join(', ')}`
+      : '';
+    document.getElementById('ofxResumo').innerHTML = [
+      `CARTÃO <b>${Formato.texto(meio ? Contas.identidadeDoMeio(meio, Importacao.contas) : '—')}</b>`,
+      `BANCO <b>${Formato.texto(ImportacaoFaturaOfx.BANCOS[leitura.perfil] || leitura.perfil)}</b>`,
+      `PERÍODO <b>${Formato.dia(leitura.periodo.de)} – ${Formato.dia(leitura.periodo.ate)}</b>`,
+      `TOTAL <b>${Formato.dinheiro(leitura.conferencia.total)}</b> ${
+        leitura.conferencia.por === 'USUARIO' ? 'DIGITADO' : 'DO ARQUIVO'}`,
+    ].join(' · ') + pagamentos;
+
+    ImportacaoFaturaOfx.desenharFatura();
+    ImportacaoFaturaOfx.desenharGrid();
+    ImportacaoFaturaOfx.desenharRodape();
+    ImportacaoFaturaOfx.desenharBarra();
+  },
+
+  rotuloDaFatura(fatura) {
+    if (fatura.status === 'CRIAR') return `Criar a fatura de ${Formato.mes(fatura.competencia)}`;
+    return `${Formato.mes(fatura.competencia)} · ${fatura.status} · fecha ${
+      Formato.dia(fatura.dataFechamento)} · vence ${Formato.dia(fatura.dataVencimento)}`;
+  },
+
+  desenharFatura() {
+    const leitura = ImportacaoFaturaOfx.leitura;
+    const fatura = ImportacaoFaturaOfx.faturaEscolhida();
+    const outra = ImportacaoFaturaOfx.competencia !== leitura.faturaSugerida;
+    const aCriar = fatura && fatura.status === 'CRIAR';
+    const correntes = Importacao.contas.filter((c) => c.tipo !== 'CARTAO' && !c.inativa);
+    const p = ImportacaoFaturaOfx.pagamento;
+
+    document.getElementById('ofxFatura').innerHTML = `
+      <div class="row">
+        <div class="field">
+          <label for="ofxCompetencia">4 · Fatura de destino <i>— sugerida pelas datas</i></label>
+          <select id="ofxCompetencia" data-acao="competencia" ${ImportacaoFaturaOfx.ocupado ? 'disabled' : ''}>
+            ${ImportacaoFaturaOfx.competencia ? '' : '<option value="">— escolha a fatura —</option>'}
+            ${leitura.faturas.map((f) => `<option value="${f.competencia}">${
+              Formato.texto(ImportacaoFaturaOfx.rotuloDaFatura(f))}</option>`).join('')}
+          </select>
+          ${outra && fatura ? `<p class="dica mt10">O banco fechou esta fatura em <b>${
+            Formato.dia(leitura.periodo.ate)}</b>; o ciclo do cartão no sistema está diferente.</p>` : ''}
+        </div>
+      </div>
+      ${aCriar ? `
+      <div class="row mt10">
+        <div class="field">
+          <label for="ofxPagaConta">Pago com <i>— a fatura do passado nasce paga</i></label>
+          <select id="ofxPagaConta" data-acao="paga-conta">
+            <option value="">— escolha a conta —</option>
+            ${correntes.map((c) => `<option value="${c.id}">${Formato.texto(c.nome)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="ofxPagaData">Dia do pagamento</label>
+          <input id="ofxPagaData" type="date" data-acao="paga-data" value="${p.data}">
+        </div>
+        <div class="field">
+          <label for="ofxPagaValor">Valor pago</label>
+          <input id="ofxPagaValor" type="text" inputmode="decimal" data-acao="paga-valor"
+                 value="${Formato.texto(p.valor)}">
+        </div>
+      </div>` : ''}`;
+    document.getElementById('ofxCompetencia').value = ImportacaoFaturaOfx.competencia;
+    if (aCriar) document.getElementById('ofxPagaConta').value = p.contaId;
+  },
+
+  grupoDe(item) {
+    if (item.comoNovo) return 'novos';
+    return ImportacaoFaturaOfx.GRUPOS.find((g) => g.estados.includes(item.estado)).chave;
+  },
+
+  desenharGrid() {
+    const alvo = document.getElementById('ofxGrid');
+    const itens = ImportacaoFaturaOfx.itens;
+    const jaImportados = ImportacaoFaturaOfx.leitura.itens
+      .filter((item) => item.estado === 'JA_IMPORTADO');
+    const recolhido = jaImportados.length
+      ? `<div class="imp-grupo tele">JÁ IMPORTADOS · <b>${jaImportados.length}</b> · ${
+        Formato.dinheiro(-Importacao.soma(jaImportados))}</div>`
+      : '';
+
+    if (!itens.length) {
+      const nadaVeio = ImportacaoFaturaOfx.leitura.itens.length === jaImportados.length;
+      alvo.innerHTML = `
+        <div class="vazio">
+          ${nadaVeio ? 'Todas as linhas desta fatura já foram importadas.' : '<b>Tudo resolvido.</b>'}
+          <div class="hstack gap10 mt18" style="justify-content:center">
+            <button class="btn sm" type="button" data-acao="outro">Enviar outra fatura</button>
+            <a class="btn sm ghost" href="#/fatura/${ImportacaoFaturaOfx.conta().id}">Ver a fatura</a>
+          </div>
+        </div>${recolhido}`;
+      return;
+    }
+
+    const todas = itens.every((item) => item.marcado);
+    alvo.innerHTML = `
+      <div class="imp-linha cabeca">
+        <input type="checkbox" data-acao="todas" aria-label="Marcar todas as linhas" ${todas ? 'checked' : ''}>
+        <span class="tele">DESCRIÇÃO <i>— EDITÁVEL NOS NOVOS</i></span>
+        <span class="tele col-data">DATA</span>
+        <span class="tele" style="text-align:right">VALOR</span>
+      </div>
+      ${ImportacaoFaturaOfx.GRUPOS.map((grupo) => {
+    const doGrupo = itens.filter((item) => ImportacaoFaturaOfx.grupoDe(item) === grupo.chave);
+    if (!doGrupo.length) return '';
+    return `<div class="imp-grupo tele">${grupo.titulo.toUpperCase()} · <b>${doGrupo.length}</b></div>`
+          + doGrupo.map((item) => ImportacaoFaturaOfx.linha(item, grupo.chave)).join('');
+  }).join('')}
+      ${recolhido}`;
+  },
+
+  marcaDaParcela(item) {
+    if (!item.parcela) return '';
+    const { numero, de } = item.parcela;
+    let complemento = '';
+    if (item.estado === 'PARCELA_NOVA') complemento = numero === de ? ' · ÚLTIMA' : ` · CRIA ${numero} A ${de}`;
+    else if (item.estado === 'PARCELA_ANTERIOR') complemento = ' · ESTENDE';
+    return `<span class="tele imp-sub">PARCELA ${numero}/${de}${complemento}</span>`;
+  },
+
+  linha(item, grupo) {
+    const credito = item.valor > 0;
+    const sugerido = ImportacaoFaturaOfx.sugeridos[item.lancamentoId];
+    const editavel = grupo === 'novos';
+    const aoLado = !editavel && sugerido
+      ? `<span class="tele imp-sub">CASA COM: ${Formato.texto(sugerido.descricao)} · ${
+        Formato.dia(sugerido.dataEvento)}${sugerido.categoria ? ` · ${Formato.texto(sugerido.categoria.nome)}` : ''}${
+        grupo === 'manuais' ? ' · <button class="link" type="button" data-acao="como-novo">lançar como novo</button>' : ''}</span>`
+      : '';
+    return `
+      <div class="imp-linha${item.marcado ? ' marcada' : ''}${credito ? ' credito' : ''}" data-chave="${item.chave}">
+        <input type="checkbox" data-acao="marcar" aria-label="Marcar ${Formato.texto(item.descricao)}"
+               ${item.marcado ? 'checked' : ''}>
+        <span>
+          ${editavel
+    ? `<input type="text" maxlength="200" data-acao="descrever" value="${Formato.texto(item.descricao)}"
+                    aria-label="Descrição de ${Formato.texto(item.descricao)}">`
+    : `<span>${Formato.texto(item.descricao)}</span>`}
+          ${ImportacaoFaturaOfx.marcaDaParcela(item)}${aoLado}
+        </span>
+        <span class="d">${Formato.dia(item.data)}</span>
+        <span class="v${credito ? ' pos' : ''}">${Formato.dinheiro(-item.valor)}${
+          credito ? '<span class="tele" style="display:block">VIRA ENTRADA</span>' : ''}</span>
+      </div>`;
+  },
+
+  desenharRodape() {
+    const falta = -Importacao.soma(ImportacaoFaturaOfx.itens);
+    const numero = (rotulo, centavos, tom, sub) => `
+      <div class="metric">
+        <span class="lbl">${rotulo}</span>
+        <span class="val ${tom}">${Formato.dinheiro(centavos)}</span>
+        <span class="sub">${sub}</span>
+      </div>`;
+    document.getElementById('ofxRodape').innerHTML = `
+      <div class="imp-rodape">
+        ${numero('Total da fatura', ImportacaoFaturaOfx.leitura.conferencia.total, '', 'CONFERIDO')}
+        ${numero('Lançado', ImportacaoFaturaOfx.importado + ImportacaoFaturaOfx.lancado, 'lm', 'IMPORTADO, CASADO OU SALVO')}
+        ${numero('Ignorado', ImportacaoFaturaOfx.ignorado, '', 'SAIU DAQUI SEM LANÇAR')}
+        ${numero('Falta', falta, falta ? 'ac' : 'cy', falta ? 'AINDA NO GRID' : 'NADA NO GRID')}
+      </div>`;
+  },
+
+  casa(item) {
+    return !item.comoNovo && Boolean(item.lancamentoId);
+  },
+
+  desenharBarra() {
+    const alvo = document.getElementById('ofxBarra');
+    const marcados = ImportacaoFaturaOfx.itens.filter((item) => item.marcado);
+    const nascem = marcados.filter((item) => !ImportacaoFaturaOfx.casa(item));
+    const n = marcados.length;
+
+    if (!ImportacaoFaturaOfx.itens.length) {
+      alvo.innerHTML = '';
+      return;
+    }
+
+    if (ImportacaoFaturaOfx.confirmandoIgnorar && n) {
+      alvo.innerHTML = `
+        <div class="imp-barra">
+          <div class="confirma">
+            <span class="tele">${n === 1 ? 'A LINHA SOME' : `AS ${n} LINHAS SOMEM`} DAQUI, SEM LANÇAR
+              NADA. SE VOCÊ ENVIAR ESTA FATURA DE NOVO, ${n === 1 ? 'ELA VOLTA' : 'ELAS VOLTAM'}.</span>
+            <button class="btn sm danger" type="button" data-acao="ignorar-confirmado">Ignorar (${n})</button>
+            <button class="btn sm ghost" type="button" data-acao="cancelar">Cancelar</button>
+          </div>
+        </div>`;
+      return;
+    }
+    ImportacaoFaturaOfx.confirmandoIgnorar = false;
+
+    const sentidos = new Set(nascem.map((item) => (item.valor > 0 ? 'ENTRADA' : 'SAIDA')));
+    const misturado = sentidos.size > 1;
+    const sentido = sentidos.size === 1 ? [...sentidos][0] : 'SAIDA';
+    const opcoes = Importacao.opcoesDeCategoria(sentido);
+    if (!opcoes.ids.includes(ImportacaoFaturaOfx.categoriaId)) ImportacaoFaturaOfx.categoriaId = '';
+
+    const fatura = ImportacaoFaturaOfx.faturaEscolhida();
+    const aCriar = fatura && fatura.status === 'CRIAR';
+    const p = ImportacaoFaturaOfx.pagamento;
+    const pagamentoOk = !aCriar || (p.contaId && p.data && Formato.centavos(p.valor) > 0);
+    const semDescricao = nascem.some((item) => !item.descricao.trim());
+    const precisaCategoria = nascem.length > 0;
+    const podeSalvar = n > 0 && fatura && !misturado && !semDescricao && pagamentoOk
+      && (!precisaCategoria || ImportacaoFaturaOfx.categoriaId !== '') && !ImportacaoFaturaOfx.ocupado;
+
+    let dica = '';
+    if (!fatura) dica = 'Escolha a fatura de destino.';
+    else if (misturado) dica = 'Você marcou compra e crédito novos juntos. A categoria é de um sentido só: salve cada sentido num lote.';
+    else if (semDescricao) dica = 'Toda linha nova marcada precisa de descrição.';
+    else if (!pagamentoOk) dica = 'A fatura do passado nasce paga: diga a conta, o dia e o valor do pagamento.';
+    else if (precisaCategoria && !opcoes.ids.length) dica = `Nenhuma categoria de <b>${sentido === 'SAIDA' ? 'saída' : 'entrada'}</b> ainda. Crie uma no <a href="#/cadastro">Cadastro</a>.`;
+    else if (!n) dica = 'Marque as linhas. As novas da mesma categoria vão num lote; as que casam não pedem categoria.';
+
+    const casam = n - nascem.length;
+    const rotulo = casam && nascem.length ? `Salvar e casar (${n})` : (casam ? `Casar (${n})` : `Salvar (${n})`);
+    alvo.innerHTML = `
+      <div class="imp-barra">
+        <div class="field">
+          <label for="ofxCategoria">Categoria <i>— ${precisaCategoria
+    ? `de ${sentido === 'SAIDA' ? 'saída' : 'entrada'}, para as novas marcadas` : 'as que casam não pedem'}</i></label>
+          <select id="ofxCategoria" data-acao="categoria" ${misturado || !precisaCategoria || !opcoes.ids.length ? 'disabled' : ''}>
+            <option value="">— escolha a categoria —</option>${opcoes.html}
+          </select>
+        </div>
+        <button class="btn primary" type="button" data-acao="salvar" ${podeSalvar ? '' : 'disabled'}>${
+          ImportacaoFaturaOfx.ocupado ? 'Salvando…' : rotulo}</button>
+        <button class="btn ghost" type="button" data-acao="ignorar"
+                ${n && !ImportacaoFaturaOfx.ocupado ? '' : 'disabled'}>Ignorar (${n})</button>
+        ${dica ? `<p class="dica">${dica}</p>` : ''}
+      </div>`;
+    document.getElementById('ofxCategoria').value = ImportacaoFaturaOfx.categoriaId;
+  },
+
+  itemDa(elemento) {
+    const chave = elemento.closest('[data-chave]').dataset.chave;
+    return ImportacaoFaturaOfx.itens.find((item) => item.chave === chave);
+  },
+
+  async salvar() {
+    const marcados = ImportacaoFaturaOfx.itens.filter((item) => item.marcado);
+    const fatura = ImportacaoFaturaOfx.faturaEscolhida();
+    if (!marcados.length || !fatura) return;
+    const aCriar = fatura.status === 'CRIAR';
+    const p = ImportacaoFaturaOfx.pagamento;
+    const nascem = marcados.filter((item) => !ImportacaoFaturaOfx.casa(item));
+
+    ImportacaoFaturaOfx.ocupado = true;
+    Importacao.avisar('');
+    ImportacaoFaturaOfx.desenharBarra();
+    try {
+      const resposta = await API.lancarItensDeFaturaOfx(Contexto.ambiente.id, {
+        contaId: ImportacaoFaturaOfx.conta().id,
+        meioId: Number(ImportacaoFaturaOfx.meioId),
+        competencia: fatura.competencia,
+        categoriaId: nascem.length ? Number(ImportacaoFaturaOfx.categoriaId) : null,
+        pagamento: aCriar
+          ? { contaId: Number(p.contaId), data: p.data, valor: Formato.centavos(p.valor) }
+          : null,
+        itens: marcados.map((item) => ({
+          chave: item.chave,
+          data: item.data,
+          descricao: ImportacaoFaturaOfx.casa(item) ? item.descricao : item.descricao.trim(),
+          valor: item.valor,
+          parcela: item.parcela
+            ? { numero: item.parcela.numero, de: item.parcela.de, compra: item.parcela.compra }
+            : null,
+          casarCom: ImportacaoFaturaOfx.casa(item) ? item.lancamentoId : null,
+        })),
+      });
+      if (resposta.faturaCriada) {
+        fatura.faturaId = resposta.faturaId;
+        fatura.status = 'FECHADA';
+      }
+      ImportacaoFaturaOfx.lancado -= Importacao.soma(marcados);
+      ImportacaoFaturaOfx.itens = ImportacaoFaturaOfx.itens.filter((item) => !item.marcado);
+      ImportacaoFaturaOfx.categoriaId = '';
+      const n = marcados.length;
+      Importacao.avisar(`${n} linha${n > 1 ? 's' : ''} na fatura de ${Formato.mes(fatura.competencia)}${
+        resposta.faturaCriada ? ', criada já paga' : ''}.`, 'ok');
+    } catch (erro) {
+      if (tratarFalha(erro)) return;
+      Importacao.avisar(ImportacaoFaturaOfx.falha(erro));
+    } finally {
+      ImportacaoFaturaOfx.ocupado = false;
+      ImportacaoFaturaOfx.desenharLeitura();
+    }
+  },
+
+  ignorar() {
+    const marcados = ImportacaoFaturaOfx.itens.filter((item) => item.marcado);
+    ImportacaoFaturaOfx.ignorado -= Importacao.soma(marcados);
+    ImportacaoFaturaOfx.itens = ImportacaoFaturaOfx.itens.filter((item) => !item.marcado);
+    ImportacaoFaturaOfx.confirmandoIgnorar = false;
+    Importacao.avisar('');
+    ImportacaoFaturaOfx.desenharLeitura();
+  },
+
+  pendente() {
+    return ImportacaoFaturaOfx.leitura !== null
+      && ImportacaoFaturaOfx.itens.length > 0
+      && !document.querySelector('[data-tela="importacao"]').classList.contains('hidden');
+  },
+
+  ligarOuvintes() {
+    document.getElementById('ofxCartao').addEventListener('change', (evento) => {
+      ImportacaoFaturaOfx.meioId = evento.target.value;
+      Importacao.avisar('');
+      Importacao.desenharEtapas();
+    });
+
+    document.getElementById('ofxBanco').addEventListener('change', (evento) => {
+      ImportacaoFaturaOfx.perfil = evento.target.value;
+      Importacao.avisar('');
+      Importacao.desenharEtapas();
+    });
+
+    document.getElementById('ofxArquivo').addEventListener('change', (evento) => {
+      ImportacaoFaturaOfx.enviar(evento.target.files[0]);
+    });
+
+    const envio = document.getElementById('ofxEnvio');
+    envio.addEventListener('dragover', (evento) => {
+      evento.preventDefault();
+      if (!document.getElementById('ofxArquivo').disabled) envio.classList.add('sobre');
+    });
+    envio.addEventListener('dragleave', () => envio.classList.remove('sobre'));
+    envio.addEventListener('drop', (evento) => {
+      evento.preventDefault();
+      envio.classList.remove('sobre');
+      const arquivos = evento.dataTransfer.files;
+      if (arquivos.length !== 1) {
+        Importacao.avisar('Solte um arquivo só: uma fatura por envio.');
+        return;
+      }
+      ImportacaoFaturaOfx.enviar(arquivos[0]);
+    });
+
+    const recomecar = () => {
+      ImportacaoFaturaOfx.recomecar();
+      Importacao.avisar('');
+      Importacao.desenharEtapas();
+    };
+    document.getElementById('ofxOutro').addEventListener('click', recomecar);
+
+    const conferencia = document.getElementById('ofxConferencia');
+    conferencia.addEventListener('input', (evento) => {
+      if (evento.target.id === 'ofxTotal') ImportacaoFaturaOfx.total = evento.target.value;
+    });
+    conferencia.addEventListener('click', async (evento) => {
+      const botao = evento.target.closest('button[data-acao]');
+      if (!botao || ImportacaoFaturaOfx.ocupado) return;
+      if (botao.dataset.acao === 'desistir') {
+        recomecar();
+        return;
+      }
+      const total = Formato.centavos(ImportacaoFaturaOfx.total);
+      if (!total || total <= 0) {
+        Importacao.avisar('Digite o total da fatura, maior que zero.');
+        return;
+      }
+      await ImportacaoFaturaOfx.ler(total);
+    });
+
+    const leitura = document.getElementById('ofxLeitura');
+
+    leitura.addEventListener('change', (evento) => {
+      const acao = evento.target.dataset.acao;
+      if (acao === 'todas') {
+        ImportacaoFaturaOfx.itens.forEach((item) => { item.marcado = evento.target.checked; });
+        ImportacaoFaturaOfx.confirmandoIgnorar = false;
+        ImportacaoFaturaOfx.desenharGrid();
+        ImportacaoFaturaOfx.desenharBarra();
+      } else if (acao === 'marcar') {
+        const item = ImportacaoFaturaOfx.itemDa(evento.target);
+        item.marcado = evento.target.checked;
+        ImportacaoFaturaOfx.confirmandoIgnorar = false;
+        evento.target.closest('[data-chave]').classList.toggle('marcada', item.marcado);
+        document.querySelector('#ofxGrid [data-acao="todas"]').checked =
+          ImportacaoFaturaOfx.itens.every((i) => i.marcado);
+        ImportacaoFaturaOfx.desenharBarra();
+      } else if (acao === 'categoria') {
+        ImportacaoFaturaOfx.categoriaId = evento.target.value;
+        ImportacaoFaturaOfx.desenharBarra();
+        document.getElementById('ofxCategoria').focus();
+      } else if (acao === 'competencia') {
+        ImportacaoFaturaOfx.competencia = evento.target.value;
+        ImportacaoFaturaOfx.prepararPagamento();
+        ImportacaoFaturaOfx.desenharFatura();
+        ImportacaoFaturaOfx.desenharBarra();
+      } else if (acao === 'paga-conta') {
+        ImportacaoFaturaOfx.pagamento.contaId = evento.target.value;
+        ImportacaoFaturaOfx.desenharBarra();
+      }
+    });
+
+    leitura.addEventListener('input', (evento) => {
+      const acao = evento.target.dataset.acao;
+      if (acao === 'descrever') {
+        ImportacaoFaturaOfx.itemDa(evento.target).descricao = evento.target.value;
+      } else if (acao === 'paga-data') {
+        ImportacaoFaturaOfx.pagamento.data = evento.target.value;
+      } else if (acao === 'paga-valor') {
+        ImportacaoFaturaOfx.pagamento.valor = evento.target.value;
+      } else {
+        return;
+      }
+      ImportacaoFaturaOfx.desenharBarra();
+    });
+
+    leitura.addEventListener('click', async (evento) => {
+      const botao = evento.target.closest('button[data-acao]');
+      if (!botao || botao.disabled) return;
+      const acao = botao.dataset.acao;
+      if (acao === 'salvar') {
+        await ImportacaoFaturaOfx.salvar();
+      } else if (acao === 'como-novo') {
+        const item = ImportacaoFaturaOfx.itemDa(botao);
+        item.comoNovo = true;
+        item.marcado = false;
+        ImportacaoFaturaOfx.desenharGrid();
+        ImportacaoFaturaOfx.desenharBarra();
+      } else if (acao === 'ignorar') {
+        ImportacaoFaturaOfx.confirmandoIgnorar = true;
+        ImportacaoFaturaOfx.desenharBarra();
+      } else if (acao === 'ignorar-confirmado') {
+        ImportacaoFaturaOfx.ignorar();
+      } else if (acao === 'cancelar') {
+        ImportacaoFaturaOfx.confirmandoIgnorar = false;
+        ImportacaoFaturaOfx.desenharBarra();
+      } else if (acao === 'outro') {
+        recomecar();
+      }
+    });
+
+    window.addEventListener('beforeunload', (evento) => {
+      if (!ImportacaoFaturaOfx.pendente()) return;
+      evento.preventDefault();
+      evento.returnValue = '';
+    });
+  },
+};

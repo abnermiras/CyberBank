@@ -52,6 +52,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`decisoes/ADR-0016-agregado-do-contrato-atravessa-por-funcao.md`](01-arquitetura/decisoes/ADR-0016-agregado-do-contrato-atravessa-por-funcao.md) | como quem recebe um cartão emprestado ve os numeros do contrato inteiro e liquida a fatura sem enxergar nem alterar o lancamento dos outros | ativo |
 | [`decisoes/ADR-0017-pdfbox-para-ler-pdf.md`](01-arquitetura/decisoes/ADR-0017-pdfbox-para-ler-pdf.md) | por que o PDFBox e nao outra biblioteca, e as condicoes em que ele pode abrir um arquivo | ativo |
 | [`decisoes/ADR-0018-https-por-proxy-reverso.md`](01-arquitetura/decisoes/ADR-0018-https-por-proxy-reverso.md) | por que um proxy reverso e nao TLS na aplicacao, e por que o certificado sai do Let's Encrypt sem abrir porta | ativo |
+| [`decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md`](01-arquitetura/decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md) | por que o lancamento importado nasce na fatura escolhida, a fatura passada nasce paga e de tras para frente, e o parcelamento pode comecar antes do historico | ativo |
 | [`decisoes/README.md`](01-arquitetura/decisoes/README.md) | índice das ADRs e regra de quando escrever uma | ativo |
 | [`estrutura-de-pastas.md`](01-arquitetura/estrutura-de-pastas.md) | a arvore do projeto, a convencao de pacotes, onde criar cada arquivo novo e o que nao se versiona | ativo |
 | [`modulos.md`](01-arquitetura/modulos.md) | quais assuntos existem, quem pode depender de quem, e como dois assuntos conversam | ativo |
@@ -116,7 +117,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`boleto-condominio.md`](05-integracoes/boleto-condominio.md) | como o PDF do boleto de condominio entra, como e lido sem ser guardado e o mapeamento das linhas para item importado | rascunho |
 | [`captura-notificacao.md`](05-integracoes/captura-notificacao.md) | o caminho da notificacao do banco ate virar lancamento pendente | stub |
 | [`holerite.md`](05-integracoes/holerite.md) | como o PDF do holerite entra, como e lido sem ser guardado e o mapeamento das linhas para item importado | rascunho |
-| [`ofx.md`](05-integracoes/ofx.md) | leitura de arquivos OFX/extrato e mapeamento para lancamento | stub |
+| [`ofx.md`](05-integracoes/ofx.md) | OFX de fatura de cartao: leitor generico, perfis por banco, conferencia, identidade de cada linha | ativo |
 | [`open-finance.md`](05-integracoes/open-finance.md) | avaliacao e eventual uso do Open Finance Brasil | stub |
 | [`telegram-bot.md`](05-integracoes/telegram-bot.md) | comandos, fluxo de conversa e integracao tecnica com a API do Telegram | stub |
 | [`vault-segredos.md`](05-integracoes/vault-segredos.md) | onde e como segredos sao guardados e lidos | stub |

@@ -631,6 +631,13 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .imp-linha .v{font:700 15px var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .imp-linha .v.pos{color:var(--lime)}
 
+.imp-grupo{margin:14px 0 6px;color:var(--muted)}
+.imp-grupo b{color:var(--ink)}
+.imp-sub{display:block;margin-top:4px;color:var(--muted)}
+.imp-sub .link{background:none;border:0;padding:0;font:inherit;color:var(--cyan);cursor:pointer;
+  text-decoration:underline}
+#ofxCampos select + select{display:block}
+
 .imp-rodape{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px;
   padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .imp-rodape .metric .val{font-size:clamp(17px,1.6vw,22px);white-space:nowrap}

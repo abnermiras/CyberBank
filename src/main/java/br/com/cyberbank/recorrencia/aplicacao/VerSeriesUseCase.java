@@ -69,9 +69,14 @@ public class VerSeriesUseCase {
                 .mapToLong(Lancamento::valorCentavos)
                 .sum();
 
-        int liquidadas = (int) parcelas.stream()
+        int liquidadas = parcelamento.primeiraParcela() - 1 + (int) parcelas.stream()
                 .filter(p -> p.situacao() == Situacao.REALIZADO)
                 .count();
+
+        long restante = parcelas.stream()
+                .filter(p -> p.situacao() != Situacao.REALIZADO)
+                .mapToLong(Lancamento::valorCentavos)
+                .sum();
 
         LocalDate proxima = parcelas.stream()
                 .filter(p -> p.situacao() != Situacao.REALIZADO)
@@ -80,6 +85,6 @@ public class VerSeriesUseCase {
                 .orElse(null);
 
         return new SerieNaLista.ParcelamentoVivo(parcelamento, liquidadas, liquidado,
-                parcelamento.valorDaCompraCentavos() - liquidado, proxima);
+                restante, proxima);
     }
 }

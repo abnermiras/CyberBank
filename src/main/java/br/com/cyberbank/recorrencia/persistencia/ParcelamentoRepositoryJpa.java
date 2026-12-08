@@ -43,12 +43,13 @@ public class ParcelamentoRepositoryJpa implements ParcelamentoRepository {
     private static ParcelamentoEntity paraEntidade(Parcelamento p) {
         return new ParcelamentoEntity(p.id(), p.ambienteId(), p.contaId(), p.meioId(),
                 p.categoriaId(), p.valorDaCompraCentavos(), (short) p.parcelas(),
-                p.dataDaCompra(), p.descricao(), p.criadoEm());
+                (short) p.primeiraParcela(), p.dataDaCompra(), p.descricao(), p.criadoEm());
     }
 
     private static Parcelamento paraDominio(ParcelamentoEntity e) {
         return new Parcelamento(e.getId(), e.getAmbienteId(), e.getContaId(), e.getMeioId(),
                 e.getCategoriaId(), e.getValorDaCompraCentavos(), e.getParcelas().intValue(),
-                e.getDataDaCompra(), e.getDescricao(), e.getCriadoEm());
+                e.getPrimeiraParcela().intValue(), e.getDataDaCompra(), e.getDescricao(),
+                e.getCriadoEm());
     }
 }

@@ -67,6 +67,8 @@ const API = {
     CONVITE_NAO_PENDENTE: 'Este convite já foi respondido ou cancelado.',
     DONO_NAO_SAI: 'O dono não sai do ambiente: o ambiente não fica sem dono.',
     ARQUIVO_INVALIDO: 'Envie um PDF de até 2 MB.',
+    OFX_INVALIDO: 'Envie o arquivo OFX da fatura, de até 1 MB.',
+    CONTA_NAO_E_CARTAO: 'Esta conta não é um cartão de crédito.',
     PDF_ILEGIVEL:
       'Este PDF não se deixa ler: está protegido por senha, tem mais de 5 páginas ou é uma imagem escaneada. Baixe o boleto de novo no site ou no app da administradora.',
     DOCUMENTO_DE_OUTRO_TIPO: 'Este arquivo não é um documento do tipo escolhido.',
@@ -298,6 +300,18 @@ const API = {
 
   lancarItensDeHolerite: (ambienteId, corpo) =>
     API.post(API.doAmbiente(ambienteId, '/importacoes/holerites/lancamentos'), corpo),
+
+  lerFaturaOfx(ambienteId, { arquivo, contaId, perfil, totalDaFatura }) {
+    const formulario = new FormData();
+    formulario.append('arquivo', arquivo);
+    formulario.append('contaId', contaId);
+    formulario.append('perfil', perfil);
+    if (totalDaFatura) formulario.append('totalDaFatura', totalDaFatura);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/faturas-ofx/leituras'), formulario);
+  },
+
+  lancarItensDeFaturaOfx: (ambienteId, corpo) =>
+    API.post(API.doAmbiente(ambienteId, '/importacoes/faturas-ofx/lancamentos'), corpo),
 
   diario: (ambienteId, dia) => API.get(API.doAmbiente(ambienteId, `/eventos?dia=${dia}`)),
 

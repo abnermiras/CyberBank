@@ -2,13 +2,13 @@
 id: 06-interface/importacao
 titulo: Importação
 dono: a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento
-ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite]
+ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx]
 status: ativo
 ---
 
 # Importação
 
-A tela em que o usuário **sobe um arquivo** (boleto de condomínio ou holerite) e transforma
+A tela em que o usuário **sobe um arquivo** (boleto de condomínio, holerite ou fatura de cartão em OFX) e transforma
 as linhas lidas em lançamentos, **um lote de cada vez**, até não sobrar nada.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
@@ -22,7 +22,7 @@ de `docs/04-api/endpoints-importacoes.md`. O holerite tem módulo próprio
 
 | Etapa | O que mostra | Regra |
 |---|---|---|
-| **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon** ou **Holerite** |
+| **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon**, **Holerite** ou **Fatura de cartão (OFX)** |
 | **2. Conta** | Combo das contas em que o usuário pode lançar **e que têm meio `BOLETO` ativo** | Só aparece depois do tipo. Vazio → diz por quê e aponta onde se cria o meio na conta. Com **uma conta só**, ela já vem escolhida |
 | **3. Envio** | Área de soltar arquivo e botão de escolher | **Um PDF.** Só habilita com tipo e conta escolhidos. Escolher o arquivo já envia: não há botão de ler. Arquivo vazio ou acima de 2 MB é recusado antes de sair do navegador |
 | **4. Grid** | Os itens lidos que ainda não viraram lançamento | Marcar, categorizar, salvar ou ignorar |
@@ -120,6 +120,45 @@ número.
 
 Estados vazios, recusa, ignorar, sair com linhas no grid e papel só leitura: como no boleto,
 com "holerite" no texto. As mensagens de recusa que falam do documento têm versão do holerite.
+
+## A fatura de cartão (OFX)
+
+Escolher **Fatura de cartão (OFX)** no tipo troca as etapas 2 a 4. Ele não reaproveita o grid do
+boleto: cada linha tem um estado diante do que o cartão já tem (`02-dominio/importacao-conciliacao`).
+
+| Etapa | Regra |
+|---|---|
+| **2. Cartão e banco** | Combo dos meios de **crédito** ativos, com o nome da conta `CARTAO` (`UltraVioleta · Físico ****4242`); com um só, já vem escolhido. Combo do banco: **Nubank** ou **Outro banco** |
+| **3. Envio** | Um `.ofx`, escolher já envia. Vazio ou acima de 1 MB é recusado no navegador. Se a leitura pede o total, aparece o campo **Total da fatura**, com a soma lida ao lado, e um botão **Conferir** que reenvia o mesmo arquivo |
+| **4. Fatura e grid** | O select da fatura de destino, já na sugerida, e o grid agrupado por estado |
+
+**O select da fatura** lista as faturas da leitura com competência, status e datas. A opção
+**Criar a fatura de <mês>** abre, logo abaixo, o bloco do **pagamento**: conta (a pagadora padrão
+do cartão), dia (o vencimento) e valor (o total conferido), todos editáveis. Escolher uma fatura
+diferente da sugerida mostra um aviso: *"o banco fechou esta fatura em <DTEND>; o ciclo do
+cartão no sistema está diferente"*.
+
+Acima do grid: o cartão, o banco, o período do arquivo, o total conferido (e se veio do arquivo
+ou do que o usuário digitou) e as linhas de pagamento da fatura anterior, como informação.
+
+**O grid tem grupos**, nesta ordem, cada um com o seu número:
+
+| Grupo | O que mostra | Ação |
+|---|---|---|
+| **Novos** | Descrição editável (na parcela, já o texto-base, sem o `k/N`), data, valor e, na parcela, a marca `PARCELA 2/5 · CRIA 2 A 5` (ou `· ESTENDE`) | Marcar; pede a categoria do lote |
+| **Já lançados à mão** | A linha do OFX e, abaixo, o lançamento sugerido (descrição, data, categoria) | Vem desmarcada: marcar é casar, sem categoria. **Lançar como novo** move a linha para Novos |
+| **Parcelas já lançadas** | A parcela do OFX e a do parcelamento | Já vêm marcadas: casam |
+| **Já importados** | Recolhido, só o número e o total | Nenhuma |
+
+**Uma barra só** leva tudo o que está marcado: o botão diz **Salvar (n)**, **Casar (n)** ou
+**Salvar e casar (n)**, e ao lado fica **Ignorar (n)**, como no boleto.
+
+O primeiro salvar numa fatura **a criar** leva o pagamento junto; a resposta traz a fatura
+criada, e daí em diante o select mostra ela como `FECHADA`. O rodapé é o do boleto: Total da
+fatura, Lançado (já importados + casados + salvos), Ignorado e Falta.
+
+Estados vazios, recusa, sair com linhas no grid e papel só leitura: como no boleto, com
+"fatura" no texto. A recusa de soma mostra a soma lida, o total e a diferença.
 
 ## Onde a tela vive
 

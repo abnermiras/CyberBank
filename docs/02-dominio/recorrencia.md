@@ -45,6 +45,7 @@ de modelagem.
 | `ambiente` | O de quem comprou |
 | `valorDaCompra` | Inteiro em centavos. **Guardado** — é ele que torna verificável a invariante da soma |
 | `parcelas` | O N. Fechado desde o nascimento |
+| `primeiraParcela` | A primeira que existe no sistema: **1**, salvo na compra importada que começou antes do histórico (abaixo) |
 | `dataDaCompra` | Vira a `dataEvento` de todas as parcelas (`ADR-0006`) |
 | `descricao`, `categoria`, `cartao` | O que as parcelas herdam ao nascer |
 
@@ -80,6 +81,22 @@ todas `PROVISIONADAS` na data da compra (`ADR-0006`), cada uma na fatura do seu 
 ninguém corrigir nada. A soma das parcelas é **sempre** igual ao valor da compra, e o
 arredondamento é do sistema: o usuário não edita uma parcela sozinha, porque isso quebraria a
 soma. Editar o parcelamento muda o valor da compra, e o sistema redistribui as N.
+
+### A compra importada que começou antes do histórico
+
+O OFX da fatura traz parcelas no meio do caminho — `Parcela 10/12` de uma compra feita antes de
+o cartão existir no sistema (`05-integracoes/ofx`, `ADR-0019`). As parcelas de 1 a
+`primeiraParcela − 1` aconteceram fora do sistema e **não são criadas**.
+
+| Caso na importação | O que acontece |
+|---|---|
+| Parcela `k/N` sem parcelamento que case | Nasce o parcelamento com `primeiraParcela = k` e as parcelas `k..N`: a `k` na fatura confirmada, as seguintes nas seguintes, criadas como `FUTURA` se faltarem |
+| A fatura importada é a anterior, e traz a `k − 1` | O mesmo parcelamento **ganha a parcela para trás**: ela nasce na fatura importada e `primeiraParcela` vira `k − 1` |
+| A parcela `k` já existe | Casa com ela (`02-dominio/importacao-conciliacao`). Valor a até N centavos de diferença é o arredondamento do emissor: **casa sem corrigir** — casar só grava a origem, e o usuário ajusta editando o parcelamento |
+
+O **valor da compra** é estimado como o valor da parcela × N, e a **data da compra** como a data
+da parcela menos `k − 1` meses — o OFX traz a data do ciclo, não a da compra. São estimativas, e
+o usuário as corrige editando o parcelamento.
 
 ### Editar
 
@@ -222,7 +239,8 @@ do que o caso comum, e o caso comum não deve pagar o preço do raro.
   maioria das vezes, nenhum dos dois.
 - `Parcelamento` guarda o valor da compra; `Recorrencia` não tem valor total nenhum.
 - Todas as parcelas de um parcelamento têm o **mesmo valor total de compra**: se a soma
-  delas não bate com o valor da compra, é bug.
+  delas não bate com o valor da compra, é bug. Com `primeiraParcela > 1`, a soma das que
+  existem bate com o valor da compra menos as `primeiraParcela − 1` que ficaram fora.
 - O centavo do arredondamento vai na **primeira** parcela, e o usuário não edita parcela
   isolada.
 - Uma recorrência **não tem valor total** — perguntar "quanto custa a Netflix" só faz

@@ -36,6 +36,9 @@ public class ParcelamentoEntity {
     @Column(nullable = false)
     private Short parcelas;
 
+    @Column(name = "primeira_parcela", nullable = false)
+    private Short primeiraParcela;
+
     @Column(name = "data_da_compra", nullable = false)
     private LocalDate dataDaCompra;
 
@@ -49,8 +52,8 @@ public class ParcelamentoEntity {
     }
 
     public ParcelamentoEntity(Long id, Long ambienteId, Long contaId, Long meioId,
-            Long categoriaId, long valorDaCompraCentavos, Short parcelas, LocalDate dataDaCompra,
-            String descricao, Instant criadoEm) {
+            Long categoriaId, long valorDaCompraCentavos, Short parcelas, Short primeiraParcela,
+            LocalDate dataDaCompra, String descricao, Instant criadoEm) {
         this.id = id;
         this.ambienteId = ambienteId;
         this.contaId = contaId;
@@ -58,6 +61,7 @@ public class ParcelamentoEntity {
         this.categoriaId = categoriaId;
         this.valorDaCompraCentavos = valorDaCompraCentavos;
         this.parcelas = parcelas;
+        this.primeiraParcela = primeiraParcela;
         this.dataDaCompra = dataDaCompra;
         this.descricao = descricao;
         this.criadoEm = criadoEm;
@@ -89,6 +93,10 @@ public class ParcelamentoEntity {
 
     public Short getParcelas() {
         return parcelas;
+    }
+
+    public Short getPrimeiraParcela() {
+        return primeiraParcela;
     }
 
     public LocalDate getDataDaCompra() {

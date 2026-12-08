@@ -110,7 +110,7 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
 
     @Override
     public List<Lancamento> listarDoParcelamento(Long parcelamentoId, Long ambienteId) {
-        return jpa.findByParcelamentoIdAndAmbienteIdOrderByIdAsc(parcelamentoId, ambienteId)
+        return jpa.parcelasNaOrdemDasFaturas(parcelamentoId, ambienteId)
                 .stream()
                 .map(LancamentoRepositoryJpa::paraDominio)
                 .toList();

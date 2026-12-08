@@ -32,6 +32,9 @@ public class OrigemDeImportacaoEntity {
     @Column(nullable = false)
     private short linha;
 
+    @Column
+    private String compra;
+
     @Column(name = "lancamento_id", nullable = false)
     private Long lancamentoId;
 
@@ -40,6 +43,12 @@ public class OrigemDeImportacaoEntity {
 
     public OrigemDeImportacaoEntity(Long ambienteId, TipoDeDocumento fonte, String documento,
             short linha, Long lancamentoId) {
+        this(ambienteId, fonte, documento, linha, null, lancamentoId);
+    }
+
+    public OrigemDeImportacaoEntity(Long ambienteId, TipoDeDocumento fonte, String documento,
+            short linha, String compra, Long lancamentoId) {
+        this.compra = compra;
         this.ambienteId = ambienteId;
         this.fonte = fonte;
         this.documento = documento;

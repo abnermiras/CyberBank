@@ -8,7 +8,8 @@ import br.com.cyberbank.comum.erro.ValidacaoException;
 public enum TipoDeDocumento {
 
     BOLETO_CONDOMINIO_NEON,
-    HOLERITE;
+    HOLERITE,
+    OFX_CARTAO;
 
     public static TipoDeDocumento exigido(TipoDeDocumento tipo) {
         if (tipo == null) {
