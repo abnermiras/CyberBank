@@ -224,6 +224,12 @@ const API = {
   excluirParcelamento: (ambienteId, id) =>
     API.remover(API.doAmbiente(ambienteId, `/parcelamentos/${id}`)),
 
+  editarParcelamento: (ambienteId, id, corpo) =>
+    API.patch(API.doAmbiente(ambienteId, `/parcelamentos/${id}`), corpo),
+
+  previaDoParcelamento: (ambienteId, id, valor) =>
+    API.get(API.doAmbiente(ambienteId, `/parcelamentos/${id}/previa?valor=${valor}`)),
+
   listarFaturas: (ambienteId, contaId) =>
     API.get(API.doAmbiente(ambienteId, `/faturas?contaId=${contaId}`)),
 

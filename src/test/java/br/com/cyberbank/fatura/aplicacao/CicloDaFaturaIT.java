@@ -1,6 +1,7 @@
 package br.com.cyberbank.fatura.aplicacao;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -515,6 +516,63 @@ class CicloDaFaturaIT {
                 .sum())
                 .as("as dez parcelas passam a valer R$ 20,00, e a compra inteira vale R$ 200,00")
                 .isEqualTo(20000);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void a_previa_da_correcao_mostra_cada_fatura_que_muda_e_quais_ja_foram_pagas() {
+        RELOGIO.em(LocalDate.of(2026, 9, 10));
+        Sessao sessao = novaSessao("previadacorrecao");
+        Integer nubank = criarCorrente(sessao, "Nubank");
+        Integer cartao = criarCartao(sessao, "UltraVioleta");
+        Integer meio = cartaoDe(sessao, cartao);
+
+        var criado = post(sessao, "/parcelamentos", new HashMap<>(Map.of(
+                "meioId", meio, "valor", 3000, "parcelas", 3,
+                "dataEvento", "2026-09-10", "descricao", "Curso")));
+        Integer parcelamento = (Integer) criado.getBody().get("id");
+
+        sessao = avancarPara(sessao, LocalDate.of(2026, 10, 2));
+        rotinaDiaria.executar();
+        var aPagar = faturas(sessao, cartao).stream()
+                .filter(f -> Boolean.TRUE.equals(f.get("recebePagamento")))
+                .findFirst().orElseThrow();
+        post(sessao, "/faturas/" + aPagar.get("id") + "/pagamentos", new HashMap<>(Map.of(
+                "contaPagadoraId", nubank, "valor", aPagar.get("aPagarCentavos"))));
+
+        var mesmoValor = troca(http().get().uri(caminho(sessao,
+                "/parcelamentos/" + parcelamento + "/previa?valor=3000")), sessao);
+        assertThat(mesmoValor.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<?>) mesmoValor.getBody().get("faturas")).isEmpty();
+
+        var previa = troca(http().get().uri(caminho(sessao,
+                "/parcelamentos/" + parcelamento + "/previa?valor=6001")), sessao).getBody();
+        assertThat(previa).containsEntry("valorAntes", 3000).containsEntry("valorDepois", 6001);
+        var mudam = (List<Map<String, Object>>) previa.get("faturas");
+        assertThat(mudam).extracting(f -> f.get("paga"), f -> f.get("totalAntes"),
+                        f -> f.get("totalDepois"), f -> f.get("diferenca"))
+                .containsExactly(
+                        tuple(true, 1000, 2001, 1001),
+                        tuple(false, 1000, 2000, 1000),
+                        tuple(false, 1000, 2000, 1000));
+        assertThat(mudam.get(0)).containsEntry("faturaId", aPagar.get("id"));
+
+        var corrigido = troca(http().patch()
+                .uri(caminho(sessao, "/parcelamentos/" + parcelamento))
+                .body(Map.of("valor", 6001)), sessao);
+        assertThat(corrigido.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        var depois = faturas(sessao, cartao);
+        for (Map<String, Object> mudou : mudam) {
+            assertThat(depois).filteredOn(f -> mudou.get("faturaId").equals(f.get("id")))
+                    .singleElement()
+                    .satisfies(f -> assertThat(f).containsEntry("totalCentavos",
+                            mudou.get("totalDepois")));
+        }
+
+        var invalida = troca(http().get().uri(caminho(sessao,
+                "/parcelamentos/" + parcelamento + "/previa?valor=0")), sessao);
+        assertThat(invalida.getStatusCode().value()).isEqualTo(422);
     }
 
     @Test

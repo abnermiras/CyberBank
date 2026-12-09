@@ -126,7 +126,7 @@ GET /api/v1/ambientes/1/series
       "valorDaCompraCentavos": 500000, "parcelas": 3, "dataDaCompra": "2026-09-18",
       "descricao": "Aulas de espanhol", "parcelasLiquidadas": 1,
       "liquidadoCentavos": 166668, "restanteCentavos": 333332,
-      "proximaParcelaEm": "2026-09-18" } ] }
+      "proximaParcelaEm": "2026-09-18", "primeiraParcela": 1 } ] }
 ```
 
 **`jaCobradoCentavos` é soma de ocorrências, não total da série** — recorrência não tem total,
@@ -134,8 +134,40 @@ e este número é histórico: quanto já passou. **`restanteCentavos` do parcela
 o que falta de uma compra cujo total existe e é fixo. Os dois nomes são diferentes de
 propósito.
 
+`primeiraParcela` maior que 1 é o parcelamento que nasceu de uma parcela importada: as anteriores
+nunca existiram no sistema, e valor e data da compra são estimados
+(`docs/02-dominio/recorrencia.md`).
+
 *Liquidada* é a parcela `REALIZADO` — quem liquida é o encerramento da fatura
 (`docs/02-dominio/fatura-pagamento.md`), não o pagamento sozinho.
+
+## `GET /api/v1/ambientes/{ambienteId}/parcelamentos/{parcelamentoId}/previa?valor=`
+
+O que o `PATCH` com aquele `valor` faria com as faturas, **sem fazer**. É a pergunta que a tela
+responde antes de confirmar: *editar série nunca muda uma fatura paga sem mostrar quais*.
+Leitura, então qualquer papel do ambiente pode pedir.
+
+```
+GET /api/v1/ambientes/1/parcelamentos/4/previa?valor=600000
+
+200 OK
+{ "valorAntes": 500000, "valorDepois": 600000,
+  "faturas": [
+    { "faturaId": 12, "competencia": "2026-10", "status": "FECHADA", "paga": true,
+      "totalAntes": 48900, "totalDepois": 82234, "diferenca": 33334 },
+    { "faturaId": 13, "competencia": "2026-11", "status": "ABERTA", "paga": false,
+      "totalAntes": 166666, "totalDepois": 199999, "diferenca": 33333 } ] }
+```
+
+Só entram as faturas cujo total **muda**, em ordem de competência; sem `valor`, ou com o valor
+atual, `faturas` é vazio. A diferença sai das parcelas **que existem** — no importado, as
+anteriores à `primeiraParcela` não estão em fatura nenhuma — e o centavo de sobra vai para a
+primeira, como no `PATCH`. `paga` é a fatura com algum pagamento (`pagoCentavos > 0`).
+
+| Código | Quando |
+|---|---|
+| `NAO_ENCONTRADO` (404) | Parcelamento de outro ambiente ou inexistente |
+| `VALIDACAO` (422) | `valor` não positivo |
 
 ## `PATCH /api/v1/ambientes/{ambienteId}/parcelamentos/{parcelamentoId}`
 

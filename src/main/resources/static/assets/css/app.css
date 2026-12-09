@@ -579,6 +579,15 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .serie.parcelada{border-left-color:var(--cyan)}
 .serie.parcelada:hover{box-shadow:0 0 0 1px rgba(0,240,255,.1),0 14px 44px rgba(0,0,0,.55)}
 .serie.encerrada{border-left-color:var(--dim);opacity:.58}
+.serie .det-acoes{padding-top:12px}
+.serie-previa{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+.serie-previa th{text-align:left;color:var(--dim);font-weight:500;padding:4px 6px;
+  border-bottom:1px solid rgba(255,255,255,.08)}
+.serie-previa td{padding:6px;border-bottom:1px solid rgba(255,255,255,.05)}
+.serie-previa .num{text-align:right;font-variant-numeric:tabular-nums}
+.serie-previa tr.paga td{color:var(--pink)}
+.serie-previa .num{white-space:nowrap}
+@media (max-width:600px){.serie-previa{font-size:10.5px}.serie-previa th,.serie-previa td{padding:5px 3px}}
 .serie.encerrada:hover{box-shadow:none}
 
 .serie-tipo{font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase;

@@ -11,15 +11,18 @@ import br.com.cyberbank.recorrencia.aplicacao.EditarParcelamentoUseCase;
 import br.com.cyberbank.recorrencia.aplicacao.ExcluirParcelamentoUseCase;
 import br.com.cyberbank.recorrencia.aplicacao.ParcelamentoComParcelas;
 import br.com.cyberbank.recorrencia.aplicacao.ParcelarCompraUseCase;
+import br.com.cyberbank.recorrencia.aplicacao.PreverCorrecaoDoParcelamentoUseCase;
 import br.com.cyberbank.recorrencia.dominio.Parcelamento;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -42,13 +45,20 @@ public class ParcelamentoController {
     public record CorrecaoRequest(Long valor, Long categoriaId, String descricao) {
     }
 
+    public record PreviaResponse(long valorAntes, long valorDepois,
+            List<PreverCorrecaoDoParcelamentoUseCase.FaturaQueMuda> faturas) {
+    }
+
     private final ParcelarCompraUseCase parcelarCompra;
     private final EditarParcelamentoUseCase editarParcelamento;
     private final ExcluirParcelamentoUseCase excluirParcelamento;
+    private final PreverCorrecaoDoParcelamentoUseCase preverCorrecao;
 
     public ParcelamentoController(ParcelarCompraUseCase parcelarCompra,
             EditarParcelamentoUseCase editarParcelamento,
-            ExcluirParcelamentoUseCase excluirParcelamento) {
+            ExcluirParcelamentoUseCase excluirParcelamento,
+            PreverCorrecaoDoParcelamentoUseCase preverCorrecao) {
+        this.preverCorrecao = preverCorrecao;
         this.parcelarCompra = parcelarCompra;
         this.editarParcelamento = editarParcelamento;
         this.excluirParcelamento = excluirParcelamento;
@@ -67,6 +77,15 @@ public class ParcelamentoController {
                 .created(URI.create("/api/v1/ambientes/" + ambienteId + "/parcelamentos/"
                         + criado.parcelamento().id()))
                 .body(paraResposta(criado));
+    }
+
+    @GetMapping("/{parcelamentoId}/previa")
+    public PreviaResponse prever(@PathVariable Long ambienteId,
+            @PathVariable Long parcelamentoId, @RequestParam(required = false) Long valor) {
+
+        PreverCorrecaoDoParcelamentoUseCase.Previa previa =
+                preverCorrecao.executar(ambienteId, parcelamentoId, valor);
+        return new PreviaResponse(previa.valorAntes(), previa.valorDepois(), previa.faturas());
     }
 
     @PatchMapping("/{parcelamentoId}")

@@ -79,6 +79,24 @@ class ParcelamentoTest {
         assertThatThrownBy(() -> de(-500000, 10)).isInstanceOf(ValidacaoException.class);
     }
 
+    @Test
+    void a_diferenca_de_cada_parcela_leva_o_centavo_na_primeira() {
+        Parcelamento corrigido = de(3000, 3).corrigido(6001L, null, null);
+
+        assertThat(corrigido.diferencasPara(List.of(1000L, 1000L, 1000L)))
+                .containsExactly(1001L, 1000L, 1000L);
+    }
+
+    @Test
+    void a_diferenca_do_importado_conta_so_as_parcelas_que_existem() {
+        Parcelamento importado = Parcelamento.importado(7L, 9L, 5L, 11L, 1000L, 5, 3, COMPRA,
+                "Loja Z", AGORA);
+
+        assertThat(importado.corrigido(4000L, null, null)
+                .diferencasPara(List.of(1000L, 1000L, 1000L)))
+                .containsExactly(-200L, -200L, -200L);
+    }
+
     private static Parcelamento de(long valorCentavos, int parcelas) {
         return Parcelamento.novo(7L, 9L, 5L, 11L, valorCentavos, parcelas, COMPRA,
                 "Aulas de espanhol", AGORA);

@@ -26,7 +26,7 @@ public class SerieController {
     public record ParcelamentoNaListaResponse(Long id, Long contaId, Long meioId,
             Long categoriaId, long valorDaCompraCentavos, int parcelas, LocalDate dataDaCompra,
             String descricao, int parcelasLiquidadas, long liquidadoCentavos,
-            long restanteCentavos, LocalDate proximaParcelaEm) {
+            long restanteCentavos, LocalDate proximaParcelaEm, int primeiraParcela) {
     }
 
     public record SeriesResponse(List<RecorrenciaNaListaResponse> recorrencias,
@@ -61,6 +61,6 @@ public class SerieController {
         return new ParcelamentoNaListaResponse(p.id(), p.contaId(), p.meioId(), p.categoriaId(),
                 p.valorDaCompraCentavos(), p.parcelas(), p.dataDaCompra(), p.descricao(),
                 vivo.parcelasLiquidadas(), vivo.liquidadoCentavos(), vivo.restanteCentavos(),
-                vivo.proximaParcelaEm());
+                vivo.proximaParcelaEm(), p.primeiraParcela());
     }
 }

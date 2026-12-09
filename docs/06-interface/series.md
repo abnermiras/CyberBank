@@ -90,15 +90,36 @@ só existe quando esta fatura fechar.
 segundo formulário de lançamento, com os mesmos campos e outro caminho de erro — e o lugar
 onde a pessoa pensa em dinheiro saindo é o `+`.
 
+## Editar e excluir parcelamento
+
+Todo cartão de parcelamento — quitado também, porque corrigir categoria vale para ele — tem
+**Editar** e **Excluir**. Papel `LEITOR` não vê os dois (`.so-escrita`).
+
+**Editar** abre um modal com valor da compra, categoria de saída e descrição. O número de
+parcelas não está lá: mudar o N seria outra compra. Ao mudar o valor, a tela pede a prévia e
+mostra a tabela **Faturas que mudam** — mês, situação, total antes, depois e a diferença —, com
+as **pagas em rosa** e a frase de que o pagamento não é tocado. Havendo fatura paga, o botão
+deixa de ser *Salvar* e vira **"Salvar e alterar N faturas pagas"**: a confirmação diz o que
+ela faz. Categoria e descrição sozinhas não mudam total nenhum, e a prévia diz isso.
+
+O parcelamento que nasceu de uma **parcela importada** (`primeiraParcela > 1`) abre com o aviso
+de que valor e data foram **estimados**: é aqui que a importação manda corrigir
+(`docs/02-dominio/recorrencia.md`).
+
+**Excluir** confirma no próprio cartão, como o detalhe do lançamento, e o texto separa as duas
+coisas que a pessoa pode estar querendo: excluir é *nunca correspondeu a nada*; dinheiro
+devolvido pela loja é estorno.
+
+A recorrência continua sem ação: o rodapé da tela diz que editar e cancelar assinatura ainda
+não existem, e que ela vai perguntar o escopo.
+
 ## O que ainda não existe
 
 | O que falta | Por quê |
 |---|---|
-| **Alterar e cancelar série** | A tela diz, no rodapé, que as duas não se comportam igual — parcelamento não pergunta, recorrência pergunta o escopo. Enquanto o `PATCH` não existe (`docs/04-api/endpoints-series.md`), prometer o botão seria pior que não ter |
-| **Mostrar quais faturas mudam antes de confirmar** | É a regra que falta para o editar existir: mexer numa fatura paga é permitido, mas nunca como efeito colateral silencioso (`docs/02-dominio/recorrencia.md`) |
+| **Editar e cancelar recorrência** | O `PATCH` e o `DELETE` de recorrência não existem (`docs/04-api/endpoints-series.md`), e o editar dela pergunta o escopo. Botão que abre um modal que não salva é pior que a ausência dele, então o cartão da recorrência não tem nenhum |
 | **Recorrência fora do cartão** | Sem fatura não há gatilho. A aba `CRÉDITO` é o único lugar com o segmento, e nas outras ele não aparece |
 | **Filtro por cartão** | Com poucas séries as duas grades inteiras cabem na tela; filtro entra quando alguém tiver o problema |
-| **Botão no cartão** | Os cartões não têm ação nenhuma enquanto `PATCH` e `DELETE` não existirem: botão que abre um modal que não salva é pior que a ausência dele |
 
 ## Fronteiras com outros docs
 

@@ -12,8 +12,8 @@ status: rascunho
 > código é `recorrencia/`, pelo nome deste doc (`ADR-0008`). O **parcelamento** existe desde o
 > cartão. A **recorrência** existe **só no crédito**: quem dispara a ocorrência é o fechamento
 > da fatura, e fora do cartão o ciclo é o mês — a rotina de virada que faria isso ainda não
-> existe, e `MEIO_NAO_RECORRE` recusa enquanto não existir. Falta **editar e cancelar** série
-> pela tela.
+> existe, e `MEIO_NAO_RECORRE` recusa enquanto não existir. O parcelamento se edita e se
+> exclui pela tela de Séries; falta **editar e cancelar recorrência**.
 
 São **duas coisas diferentes** que geram várias linhas no extrato. Tratar as duas com a
 mesma regra é o erro que este doc existe para impedir.
@@ -114,6 +114,11 @@ O procedimento, parcela a parcela:
 3. Parcela em fatura **paga** → altera, e **o pagamento não é tocado**: se o total subiu, o
    que a fatura voltou a dever rola para a aberta; se caiu, sobra crédito na conta `CARTAO`
    (`docs/02-dominio/fatura-pagamento.md`).
+
+**Antes de confirmar, a tela mostra quais faturas mudam**, com o total antes e depois e as
+pagas destacadas: editar série nunca muda o valor de uma fatura paga como efeito colateral
+silencioso. A conta da prévia é a mesma do editar — os valores novos das parcelas que existem,
+menos os atuais, somados por fatura — e mora no domínio do parcelamento.
 
 O passo 3 não custa nada além do óbvio: como saldo é sempre a soma dos lançamentos e
 nunca um total armazenado (`docs/02-dominio/conta.md`), reescrever o valor **já refaz
@@ -272,7 +277,7 @@ do que o caso comum, e o caso comum não deve pagar o preço do raro.
 | **Editar e cancelar recorrência** | A regra está escrita — editar **pergunta** o escopo, cancelar desliga e o passado fica —, e não há caminho na API nem na tela. Quem errou o valor cadastra outra e convive com a antiga |
 | **Recorrência fora do cartão** | Débito e boleto não têm fatura que dispare a ocorrência, e a rotina de virada do mês não existe. `MEIO_NAO_RECORRE` (409) recusa, em vez de aceitar uma regra que nunca lançaria nada |
 | **A ocorrência prevista de um ciclo que fechou** | Fechar não muda situação nenhuma, então a ocorrência não cobrada continua `PREVISTO` na fatura fechada. Quem resolve isso é a conciliação (`docs/02-dominio/importacao-conciliacao.md`), casando a ocorrência com o que veio do emissor |
-| **Mostrar quais faturas mudam antes de confirmar** | A regra está escrita — *editar série nunca muda o valor de uma fatura paga sem mostrar quais* —, e a borda ainda devolve só as parcelas redistribuídas. A tela de Séries é onde esse aviso cabe, e ela ainda não edita nada |
+| **Mostrar quais faturas mudam ao editar recorrência** | Existe para o parcelamento (`GET /parcelamentos/{id}/previa`); a recorrência ganha a sua quando o editar dela existir, e a conta depende do escopo escolhido |
 | **Antecipar parcelas** | Fase 2 (`docs/00-produto/roadmap.md`) |
 
 **Decidido:** todas as parcelas continuam com `dataEvento` **da compra**, e quem espalha os

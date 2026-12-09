@@ -2,17 +2,27 @@ const Series = {
   dados: null,
   contas: [],
   meios: [],
+  arvore: [],
+  excluindo: null,
+  editando: null,
+  previa: null,
+  espera: null,
+  ligado: false,
 
   async montar() {
     try {
-      const [series, contas, meios] = await Promise.all([
+      const [series, contas, meios, arvore] = await Promise.all([
         API.series(Contexto.ambiente.id),
         API.listarContas(Contexto.ambiente.id),
         API.listarMeios(Contexto.ambiente.id),
+        API.arvoreDeCategorias(Contexto.ambiente.id),
       ]);
       Series.dados = series;
       Series.contas = contas.itens;
       Series.meios = meios.itens;
+      Series.arvore = arvore.itens.filter((raiz) => !raiz.sistema);
+      Series.excluindo = null;
+      Series.ligar();
     } catch (erro) {
       if (tratarFalha(erro)) return;
       document.getElementById('seriesCorpo').innerHTML =
@@ -78,16 +88,9 @@ const Series = {
         data da compra, cada uma na fatura do seu mês. Quando a loja estorna, ela devolve o
         <b>total de uma vez</b> e as parcelas seguem correndo.</p>
 
-      <section class="panel mt28">
-        <div class="panel-head"><h3>O que ainda não dá para fazer aqui</h3></div>
-        <p class="rodape-regra"><b>Alterar e cancelar série</b> ainda não existem nesta tela —
-          por isso nenhum cartão tem botão. Quando existirem, as duas não vão se comportar
-          igual, e as etiquetas no alto de cada cartão já dizem qual é qual: parcelamento
-          <b>altera todas</b> as parcelas e não pergunta; recorrência <b>pergunta</b> se muda
-          só o futuro ou o passado também. Nenhuma fatura precisa ser reaberta para isso —
-          fatura fechada não congela nada. O que falta é mostrar <b>quais</b> faturas mudam de
-          valor antes de confirmar.</p>
-      </section>`;
+      <p class="rodape-regra mt28"><b>Editar e cancelar assinatura</b> ainda não existem.
+        Quando existirem, a recorrência vai <b>perguntar</b> se muda só o futuro ou o passado
+        também; o parcelamento altera todas as parcelas e não pergunta.</p>`;
   },
 
   cartaoDaRecorrencia(r) {
@@ -161,7 +164,221 @@ const Series = {
         ${p.proximaParcelaEm && !quitado
           ? `<div class="serie-proxima">▸ PRÓXIMA PARCELA ${Formato.dia(p.proximaParcelaEm)}</div>`
           : ''}
+        ${Series.acoesDoParcelamento(p)}
       </article>`;
+  },
+
+  acoesDoParcelamento(p) {
+    if (Series.excluindo === p.id) {
+      return `<div class="det-acoes so-escrita">
+          <span class="tele" style="color:var(--pink)">Exclui a compra e as ${p.parcelas}
+            parcelas, como se nunca tivesse existido. Se a loja devolveu o dinheiro, isso é
+            estorno, não exclusão.</span>
+          <button class="btn sm danger" type="button" data-serie="excluir" data-id="${p.id}">Confirmar</button>
+          <button class="btn sm ghost" type="button" data-serie="cancelar">Cancelar</button>
+        </div>`;
+    }
+    return `<div class="det-acoes so-escrita">
+        <button class="btn sm" type="button" data-serie="editar" data-id="${p.id}">Editar</button>
+        <button class="btn sm danger" type="button" data-serie="confirmar" data-id="${p.id}">Excluir</button>
+      </div>`;
+  },
+
+  ligar() {
+    if (Series.ligado) return;
+    Series.ligado = true;
+
+    document.getElementById('seriesCorpo').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-serie]');
+      if (!botao) return;
+      const id = Number(botao.dataset.id);
+      const acao = botao.dataset.serie;
+      if (acao === 'confirmar') { Series.excluindo = id; Series.desenhar(); }
+      if (acao === 'cancelar') { Series.excluindo = null; Series.desenhar(); }
+      if (acao === 'excluir') Series.excluir(id, botao);
+      if (acao === 'editar') Series.abrirEdicao(id);
+    });
+
+    const modal = document.getElementById('modalSerie');
+    document.getElementById('btnFecharSerie').addEventListener('click', Series.fecharEdicao);
+    modal.addEventListener('click', (evento) => {
+      if (evento.target.id === 'modalSerie') Series.fecharEdicao();
+      if (evento.target.id === 'serieSalvar') Series.salvar();
+    });
+    modal.addEventListener('input', (evento) => {
+      if (evento.target.id === 'serieValor') Series.agendarPrevia();
+    });
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !modal.hidden) Series.fecharEdicao();
+    });
+  },
+
+  async excluir(id, botao) {
+    botao.disabled = true;
+    try {
+      await API.excluirParcelamento(Contexto.ambiente.id, id);
+    } catch (erro) {
+      if (tratarFalha(erro)) return;
+      botao.disabled = false;
+      alert(erro.paraGente());
+      return;
+    }
+    await Series.montar();
+  },
+
+  abrirEdicao(id) {
+    const p = Series.dados.parcelamentos.find((umo) => umo.id === id);
+    if (!p) return;
+    Series.editando = p;
+    Series.previa = null;
+
+    document.getElementById('serieCorpo').innerHTML = `
+      ${p.primeiraParcela > 1
+        ? `<div class="aviso err">Este parcelamento nasceu de uma parcela importada: o valor
+            da compra e a data foram <b>estimados</b>. Confira com a fatura.</div>`
+        : ''}
+      <div class="tele" style="margin-bottom:12px">${p.parcelas}X · COMPRA DE ${Formato.dia(p.dataDaCompra)} ·
+        ALTERA AS ${p.parcelas - p.primeiraParcela + 1} PARCELAS QUE EXISTEM</div>
+      <div class="row">
+        <div class="field">
+          <label for="serieValor">Valor da compra</label>
+          <input id="serieValor" type="text" inputmode="decimal"
+            value="${Series.paraCampo(p.valorDaCompraCentavos)}">
+        </div>
+        <div class="field">
+          <label for="serieCategoria">Categoria</label>
+          <select id="serieCategoria">${Series.opcoesDeCategoria(p.categoriaId)}</select>
+        </div>
+      </div>
+      <div class="field mt10">
+        <label for="serieDescricao">Descrição</label>
+        <input id="serieDescricao" type="text" maxlength="200"
+          value="${Formato.texto(p.descricao)}">
+      </div>
+      <div id="seriePrevia" class="mt10"></div>
+      <div class="det-acoes">
+        <span class="tele" id="serieErro" style="color:var(--pink)"></span>
+        <button class="btn sm primary" type="button" id="serieSalvar">Salvar</button>
+      </div>`;
+
+    document.getElementById('modalSerie').hidden = false;
+    Series.desenharPrevia();
+  },
+
+  fecharEdicao() {
+    clearTimeout(Series.espera);
+    Series.editando = null;
+    document.getElementById('modalSerie').hidden = true;
+  },
+
+  paraCampo(centavos) {
+    return (centavos / 100).toFixed(2).replace('.', ',');
+  },
+
+  opcoesDeCategoria(atual) {
+    const raizes = Series.arvore.filter((raiz) => raiz.sentido === 'SAIDA'
+      && (!raiz.inativa || raiz.id === atual || raiz.filhas.some((f) => f.id === atual)));
+    const opcao = (c) => `<option value="${c.id}"${c.id === atual ? ' selected' : ''}>
+      ${Formato.texto(c.nome)}</option>`;
+
+    return (atual ? '' : '<option value="">— sem categoria —</option>')
+      + raizes.filter((raiz) => raiz.escolhivel || raiz.id === atual).map(opcao).join('')
+      + raizes.map((raiz) => {
+        const filhas = raiz.filhas.filter((f) => f.escolhivel || f.id === atual);
+        if (!filhas.length) return '';
+        return `<optgroup label="${Formato.texto(raiz.nome)}">${filhas.map(opcao).join('')}</optgroup>`;
+      }).join('');
+  },
+
+  agendarPrevia() {
+    clearTimeout(Series.espera);
+    Series.espera = setTimeout(Series.buscarPrevia, 350);
+  },
+
+  async buscarPrevia() {
+    const p = Series.editando;
+    if (!p) return;
+    const valor = Formato.centavos(document.getElementById('serieValor').value);
+    if (!valor || valor <= 0 || valor === p.valorDaCompraCentavos) {
+      Series.previa = null;
+      Series.desenharPrevia();
+      return;
+    }
+    try {
+      const previa = await API.previaDoParcelamento(Contexto.ambiente.id, p.id, valor);
+      if (Series.editando !== p) return;
+      Series.previa = previa;
+    } catch (erro) {
+      if (tratarFalha(erro)) return;
+      Series.previa = null;
+      document.getElementById('serieErro').textContent = erro.paraGente();
+    }
+    Series.desenharPrevia();
+  },
+
+  desenharPrevia() {
+    const alvo = document.getElementById('seriePrevia');
+    const salvar = document.getElementById('serieSalvar');
+    const previa = Series.previa;
+    document.getElementById('serieErro').textContent = '';
+
+    if (!previa || !previa.faturas.length) {
+      alvo.innerHTML = '<p class="rodape-regra">Nenhuma fatura muda de total. Categoria e '
+        + 'descrição passam para todas as parcelas.</p>';
+      salvar.textContent = 'Salvar';
+      return;
+    }
+
+    const pagas = previa.faturas.filter((f) => f.paga).length;
+    salvar.textContent = pagas
+      ? `Salvar e alterar ${pagas} ${pagas === 1 ? 'fatura paga' : 'faturas pagas'}`
+      : 'Salvar';
+
+    alvo.innerHTML = `
+      <div class="eyebrow">Faturas que mudam // ${Formato.dinheiro(previa.valorAntes)} →
+        ${Formato.dinheiro(previa.valorDepois)}</div>
+      <table class="serie-previa">
+        <thead><tr><th>Fatura</th><th>Situação</th><th class="num">Antes</th>
+          <th class="num">Depois</th><th class="num">Diferença</th></tr></thead>
+        <tbody>${previa.faturas.map((f) => `
+          <tr class="${f.paga ? 'paga' : ''}">
+            <td>${Formato.mes(f.competencia)}</td>
+            <td>${f.paga ? 'PAGA' : Formato.texto(f.status)}</td>
+            <td class="num">${Formato.dinheiro(f.totalAntes)}</td>
+            <td class="num">${Formato.dinheiro(f.totalDepois)}</td>
+            <td class="num">${f.diferenca > 0 ? '+' : ''}${Formato.dinheiro(f.diferenca)}</td>
+          </tr>`).join('')}</tbody>
+      </table>
+      ${pagas
+        ? `<p class="rodape-regra" style="color:var(--pink)">O pagamento não é tocado: se o
+            total subiu, a diferença rola para a fatura aberta; se caiu, vira crédito no
+            cartão.</p>`
+        : ''}`;
+  },
+
+  async salvar() {
+    const p = Series.editando;
+    const valor = Formato.centavos(document.getElementById('serieValor').value);
+    const categoria = document.getElementById('serieCategoria').value;
+    const descricao = document.getElementById('serieDescricao').value.trim();
+    const corpo = {};
+    if (valor !== p.valorDaCompraCentavos) corpo.valor = valor;
+    if (categoria && Number(categoria) !== p.categoriaId) corpo.categoriaId = Number(categoria);
+    if (descricao !== p.descricao) corpo.descricao = descricao;
+    if (!Object.keys(corpo).length) { Series.fecharEdicao(); return; }
+
+    const botao = document.getElementById('serieSalvar');
+    botao.disabled = true;
+    try {
+      await API.editarParcelamento(Contexto.ambiente.id, p.id, corpo);
+    } catch (erro) {
+      if (tratarFalha(erro)) return;
+      botao.disabled = false;
+      document.getElementById('serieErro').textContent = erro.paraGente();
+      return;
+    }
+    Series.fecharEdicao();
+    await Series.montar();
   },
 
   parcelaDoMes(parcelamentos) {

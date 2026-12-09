@@ -74,6 +74,16 @@ public record Parcelamento(
         return valoresDasParcelas().subList(primeiraParcela - 1, parcelas);
     }
 
+    public List<Long> diferencasPara(List<Long> valoresAtuais) {
+        List<Long> novos = valoresQueExistem();
+        int quantas = Math.min(novos.size(), valoresAtuais.size());
+        List<Long> diferencas = new ArrayList<>(quantas);
+        for (int indice = 0; indice < quantas; indice++) {
+            diferencas.add(novos.get(indice) - valoresAtuais.get(indice));
+        }
+        return diferencas;
+    }
+
     public long valorDaParcela(int parcela) {
         return valoresDasParcelas().get(parcela - 1);
     }
