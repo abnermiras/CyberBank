@@ -64,5 +64,6 @@ nome de variável, ou coisa que cabe no doc do módulo.
 | 0018 | [O HTTPS termina num nginx na frente da aplicação, com certificado Let's Encrypt por DNS-01](ADR-0018-https-por-proxy-reverso.md) | aceita | 2026-12-06 |
 
 | 0019 | [A importação da fatura escreve no passado do cartão](ADR-0019-importacao-escreve-no-passado-do-cartao.md) | aceita | 2026-12-07 |
+| 0020 | [O pagamento da fatura importada é o que entrou, não o total do arquivo](ADR-0020-pagamento-da-importacao-e-o-que-entrou.md) | aceita · substitui parte da decisão 2 da 0019 | 2026-12-08 |
 
 _(adicione uma linha por ADR)_

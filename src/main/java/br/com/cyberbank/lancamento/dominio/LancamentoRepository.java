@@ -19,6 +19,8 @@ public interface LancamentoRepository {
 
     List<Lancamento> listarDaFatura(Long faturaId);
 
+    List<Lancamento> listarPagamentosDaFatura(Long faturaId);
+
     List<Lancamento> listarDoParcelamento(Long parcelamentoId, Long ambienteId);
 
     List<Lancamento> listarDaRecorrencia(Long recorrenciaId, Long ambienteId);

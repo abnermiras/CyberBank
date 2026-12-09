@@ -1,9 +1,10 @@
 package br.com.cyberbank.importacao.aplicacao;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Optional;
 
 import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.ErroDeValidacao;
@@ -13,7 +14,9 @@ import br.com.cyberbank.comum.tempo.DiaLocal;
 import br.com.cyberbank.conta.dominio.Conta;
 import br.com.cyberbank.conta.dominio.ContaRepository;
 import br.com.cyberbank.fatura.aplicacao.EncerramentoDaFatura;
+import br.com.cyberbank.fatura.aplicacao.NumerosDasFaturas;
 import br.com.cyberbank.fatura.aplicacao.PagarFaturaUseCase;
+import br.com.cyberbank.fatura.aplicacao.UltimoPagamentoDaFatura;
 import br.com.cyberbank.fatura.dominio.Fatura;
 import br.com.cyberbank.fatura.dominio.FaturaRepository;
 import br.com.cyberbank.fatura.dominio.StatusDaFatura;
@@ -22,6 +25,7 @@ import br.com.cyberbank.importacao.dominio.LinhaDeFaturaOfx;
 import br.com.cyberbank.importacao.dominio.LoteDeFaturaOfx;
 import br.com.cyberbank.importacao.dominio.OrigemRepository;
 import br.com.cyberbank.importacao.dominio.ParcelaLida;
+import br.com.cyberbank.importacao.dominio.RascunhoRepository;
 import br.com.cyberbank.importacao.dominio.TipoDeDocumento;
 import br.com.cyberbank.lancamento.aplicacao.LancarUseCase;
 import br.com.cyberbank.lancamento.dominio.Lancamento;
@@ -40,7 +44,12 @@ public class LancarItensDeFaturaOfxUseCase {
                               Long parcelamentoId) {
     }
 
-    public record LoteLancado(Long faturaId, boolean faturaCriada, List<ItemLancado> itens) {
+    public record PagamentoFeito(Long contaPagadoraId, LocalDate dia, long valorCentavos,
+                                 boolean complementar) {
+    }
+
+    public record LoteLancado(Long faturaId, boolean faturaCriada, List<ItemLancado> itens,
+                              List<String> ignorados, PagamentoFeito pagamento) {
     }
 
     private final ContaRepository contas;
@@ -52,6 +61,9 @@ public class LancarItensDeFaturaOfxUseCase {
     private final ParcelarCompraImportadaUseCase parcelar;
     private final PagarFaturaUseCase pagar;
     private final EncerramentoDaFatura encerramento;
+    private final NumerosDasFaturas numeros;
+    private final UltimoPagamentoDaFatura ultimoPagamento;
+    private final RascunhoRepository rascunhos;
     private final DiaLocal diaLocal;
     private final Clock relogio;
 
@@ -59,7 +71,9 @@ public class LancarItensDeFaturaOfxUseCase {
             FaturaRepository faturas, OrigemRepository origens,
             ConciliacaoDaFaturaOfx conciliacao, LancarUseCase lancar,
             ParcelarCompraImportadaUseCase parcelar, PagarFaturaUseCase pagar,
-            EncerramentoDaFatura encerramento, DiaLocal diaLocal, Clock relogio) {
+            EncerramentoDaFatura encerramento, NumerosDasFaturas numeros,
+            UltimoPagamentoDaFatura ultimoPagamento, RascunhoRepository rascunhos,
+            DiaLocal diaLocal, Clock relogio) {
         this.contas = contas;
         this.meios = meios;
         this.faturas = faturas;
@@ -69,6 +83,9 @@ public class LancarItensDeFaturaOfxUseCase {
         this.parcelar = parcelar;
         this.pagar = pagar;
         this.encerramento = encerramento;
+        this.numeros = numeros;
+        this.ultimoPagamento = ultimoPagamento;
+        this.rascunhos = rascunhos;
         this.diaLocal = diaLocal;
         this.relogio = relogio;
     }
@@ -84,13 +101,18 @@ public class LancarItensDeFaturaOfxUseCase {
                 .filter(fatura -> fatura.competencia().equals(lote.competencia()))
                 .findFirst()
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.FATURA_NAO_IMPORTAVEL));
-        exigirPagamentoCoerente(escolhida, lote);
 
-        Set<String> jaLancadas = origens.documentosLancados(ambienteId, TipoDeDocumento.OFX_CARTAO,
-                lote.itens().stream().map(LoteDeFaturaOfx.Item::chave).toList());
-        if (!jaLancadas.isEmpty()) {
+        List<String> chaves = new ArrayList<>(lote.ignorados());
+        lote.itens().forEach(item -> chaves.add(item.chave()));
+        if (!origens.documentosLancados(ambienteId, TipoDeDocumento.OFX_CARTAO, chaves).isEmpty()
+                || !origens.documentosIgnorados(ambienteId, chaves).isEmpty()) {
             throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
         }
+        if (!lote.temLancavel()) {
+            gravarIgnoradas(ambienteId, lote, chaves);
+            return new LoteLancado(null, false, List.of(), lote.ignorados(), null);
+        }
+        exigirPagamentoCoerente(escolhida, lote);
 
         List<ItemDaFaturaOfx> estados = conciliacao.estados(ambienteId, cartao,
                 lote.itens().stream().map(LancarItensDeFaturaOfxUseCase::comoLinha).toList());
@@ -102,24 +124,57 @@ public class LancarItensDeFaturaOfxUseCase {
                 : faturas.buscarDaCompetencia(cartao.id(), escolhida.competencia())
                         .orElseThrow(() -> new RegraDeDominioException(
                                 CodigoDeErro.FATURA_NAO_IMPORTAVEL));
+        boolean pagaAntes = !escolhida.aCriar() && fatura.status() == StatusDaFatura.FECHADA
+                && numeros.de(fatura).numeros().quitada();
 
         List<ItemLancado> lancados = new ArrayList<>(lote.itens().size());
         for (int i = 0; i < lote.itens().size(); i++) {
-            lancados.add(lancarItem(ambienteId, autorId, lote, meio, fatura, lote.itens().get(i),
+            lancados.add(lancarItem(ambienteId, autorId, meio, fatura, lote.itens().get(i),
                     estados.get(i)));
         }
+        gravarIgnoradas(ambienteId, lote, chaves);
 
-        if (lote.pagamento() != null) {
-            pagar.executar(ambienteId, autorId, fatura.id(), lote.pagamento().contaId(),
-                    lote.pagamento().valorCentavos(), lote.pagamento().data());
-        } else if (fatura.status() == StatusDaFatura.FECHADA) {
+        PagamentoFeito pagamento = pagarOQueFalta(ambienteId, autorId, lote, fatura,
+                escolhida.aCriar(), pagaAntes);
+        if (pagamento == null && fatura.status() == StatusDaFatura.FECHADA) {
             encerramento.liquidarSeEncerrou(ambienteId, autorId, fatura, diaLocal.hoje());
         }
-        return new LoteLancado(fatura.id(), escolhida.aCriar(), List.copyOf(lancados));
+        return new LoteLancado(fatura.id(), escolhida.aCriar(), List.copyOf(lancados),
+                lote.ignorados(), pagamento);
     }
 
-    private ItemLancado lancarItem(Long ambienteId, Long autorId, LoteDeFaturaOfx lote,
-            Meio meio, Fatura fatura, LoteDeFaturaOfx.Item item, ItemDaFaturaOfx estado) {
+    private void gravarIgnoradas(Long ambienteId, LoteDeFaturaOfx lote, List<String> chaves) {
+        for (String ignorada : lote.ignorados()) {
+            origens.gravarIgnoradaDoOfx(ambienteId, ignorada);
+        }
+        rascunhos.apagar(ambienteId, chaves);
+    }
+
+    private PagamentoFeito pagarOQueFalta(Long ambienteId, Long autorId, LoteDeFaturaOfx lote,
+            Fatura fatura, boolean criada, boolean pagaAntes) {
+
+        if (!criada && !pagaAntes) {
+            return null;
+        }
+        long aPagar = numeros.de(fatura).numeros().aPagarCentavos();
+        if (aPagar <= 0) {
+            return null;
+        }
+        Optional<LoteDeFaturaOfx.Pagamento> achado = criada
+                ? Optional.of(lote.pagamento())
+                : ultimoPagamento.de(ambienteId, fatura.id())
+                        .map(anterior -> new LoteDeFaturaOfx.Pagamento(anterior.contaPagadoraId(),
+                                anterior.dia()));
+        if (achado.isEmpty()) {
+            return null;
+        }
+        LoteDeFaturaOfx.Pagamento origem = achado.get();
+        pagar.executar(ambienteId, autorId, fatura.id(), origem.contaId(), aPagar, origem.data());
+        return new PagamentoFeito(origem.contaId(), origem.data(), aPagar, !criada);
+    }
+
+    private ItemLancado lancarItem(Long ambienteId, Long autorId, Meio meio, Fatura fatura,
+            LoteDeFaturaOfx.Item item, ItemDaFaturaOfx estado) {
 
         if (item.casa()) {
             boolean casaDeVerdade = item.casarCom().equals(estado.lancamentoId())
@@ -135,7 +190,7 @@ public class LancarItensDeFaturaOfxUseCase {
         if (item.ehParcela()) {
             Lancamento parcela = switch (estado.estado()) {
                 case PARCELA_NOVA -> parcelar.criar(ambienteId, autorId, meio.id(),
-                        lote.categoriaId(), Math.abs(item.valorCentavos()), item.parcelas(),
+                        item.categoriaId(), Math.abs(item.valorCentavos()), item.parcelas(),
                         item.parcela(), item.data(), item.descricao(), fatura);
                 case PARCELA_ANTERIOR -> parcelar.estenderParaTras(ambienteId, autorId,
                         estado.parcelamentoId(), fatura);
@@ -146,7 +201,7 @@ public class LancarItensDeFaturaOfxUseCase {
         }
 
         Lancamento lancado = lancar.executarNaFatura(ambienteId, autorId, meio.id(),
-                lote.categoriaId(), item.valorCentavos() < 0 ? Sentido.SAIDA : Sentido.ENTRADA,
+                item.categoriaId(), item.valorCentavos() < 0 ? Sentido.SAIDA : Sentido.ENTRADA,
                 Math.abs(item.valorCentavos()), item.data(), item.descricao(), fatura.id());
         origens.gravarDoOfx(ambienteId, item.chave(), null, lancado.id());
         return new ItemLancado(item.chave(), lancado.id(), false, null);

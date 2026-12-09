@@ -106,6 +106,8 @@ public class ConciliacaoDaFaturaOfx {
 
         Set<String> importadas = origens.documentosLancados(ambienteId,
                 TipoDeDocumento.OFX_CARTAO, itens.stream().map(LinhaDeFaturaOfx::chave).toList());
+        Set<String> ignoradas = origens.documentosIgnorados(ambienteId,
+                itens.stream().map(LinhaDeFaturaOfx::chave).toList());
 
         List<Lancamento> doCartao = new ArrayList<>();
         for (Fatura fatura : faturas.listarDaConta(cartao.id())) {
@@ -124,6 +126,8 @@ public class ConciliacaoDaFaturaOfx {
             ItemDaFaturaOfx estado;
             if (importadas.contains(item.chave())) {
                 estado = new ItemDaFaturaOfx(item, EstadoDoItemOfx.JA_IMPORTADO, null, null);
+            } else if (ignoradas.contains(item.chave())) {
+                estado = new ItemDaFaturaOfx(item, EstadoDoItemOfx.IGNORADO, null, null);
             } else if (item.ehParcela()) {
                 estado = estadoDaParcela(ambienteId, item, doCartao, comOrigem, usados,
                         parcelamentosLidos, parcelasLidas);
@@ -192,7 +196,7 @@ public class ConciliacaoDaFaturaOfx {
             }
             if (parcelamento.get().estendePara(numero)) {
                 return new ItemDaFaturaOfx(item, EstadoDoItemOfx.PARCELA_ANTERIOR, null,
-                        parcelamentoId);
+                        parcelamentoId, parcelamento.get().categoriaId());
             }
         }
 

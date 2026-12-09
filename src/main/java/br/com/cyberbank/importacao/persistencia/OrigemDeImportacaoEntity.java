@@ -35,8 +35,11 @@ public class OrigemDeImportacaoEntity {
     @Column
     private String compra;
 
-    @Column(name = "lancamento_id", nullable = false)
+    @Column(name = "lancamento_id")
     private Long lancamentoId;
+
+    @Column(nullable = false)
+    private boolean ignorada;
 
     protected OrigemDeImportacaoEntity() {
     }
@@ -54,6 +57,13 @@ public class OrigemDeImportacaoEntity {
         this.documento = documento;
         this.linha = linha;
         this.lancamentoId = lancamentoId;
+    }
+
+    public static OrigemDeImportacaoEntity ignoradaDoOfx(Long ambienteId, String chave) {
+        OrigemDeImportacaoEntity ignorada = new OrigemDeImportacaoEntity(ambienteId,
+                TipoDeDocumento.OFX_CARTAO, chave, (short) 1, null, null);
+        ignorada.ignorada = true;
+        return ignorada;
     }
 
     public Long getId() {

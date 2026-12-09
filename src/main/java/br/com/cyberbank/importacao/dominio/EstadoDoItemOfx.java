@@ -6,5 +6,6 @@ public enum EstadoDoItemOfx {
     LANCADO_A_MAO,
     PARCELA_EXISTENTE,
     PARCELA_NOVA,
-    PARCELA_ANTERIOR
+    PARCELA_ANTERIOR,
+    IGNORADO
 }

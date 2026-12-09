@@ -134,9 +134,10 @@ boleto: cada linha tem um estado diante do que o cartão já tem (`02-dominio/im
 
 **O select da fatura** lista as faturas da leitura com competência, status e datas. A opção
 **Criar a fatura de <mês>** abre, logo abaixo, o bloco do **pagamento**: conta (a pagadora padrão
-do cartão), dia (o vencimento) e valor (o total conferido), todos editáveis. Escolher uma fatura
-diferente da sugerida mostra um aviso: *"o banco fechou esta fatura em <DTEND>; o ciclo do
-cartão no sistema está diferente"*.
+do cartão) e dia (o vencimento), editáveis, e o **valor pago calculado**, que não se edita: é a
+soma do que vai entrar (`02-dominio/importacao-conciliacao`, *classificar e efetivar*). Escolher
+uma fatura diferente da sugerida mostra um aviso: *"o banco fechou esta fatura em <DTEND>; o
+ciclo do cartão no sistema está diferente"*.
 
 Acima do grid: o cartão, o banco, o período do arquivo, o total conferido (e se veio do arquivo
 ou do que o usuário digitou) e as linhas de pagamento da fatura anterior, como informação.
@@ -145,20 +146,47 @@ ou do que o usuário digitou) e as linhas de pagamento da fatura anterior, como 
 
 | Grupo | O que mostra | Ação |
 |---|---|---|
-| **Novos** | Descrição editável (na parcela, já o texto-base, sem o `k/N`), data, valor e, na parcela, a marca `PARCELA 2/5 · CRIA 2 A 5` (ou `· ESTENDE`) | Marcar; pede a categoria do lote |
-| **Já lançados à mão** | A linha do OFX e, abaixo, o lançamento sugerido (descrição, data, categoria) | Vem desmarcada: marcar é casar, sem categoria. **Lançar como novo** move a linha para Novos |
-| **Parcelas já lançadas** | A parcela do OFX e a do parcelamento | Já vêm marcadas: casam |
+| **Novos** | Descrição editável (na parcela, já o texto-base, sem o `k/N`), data, valor e, na parcela, a marca `PARCELA 2/5 · CRIA 2 A 5` (ou `· ESTENDE`) | Classificar, ignorar, desfazer |
+| **Já lançados à mão** | A linha do OFX e, abaixo, o lançamento sugerido (descrição, data, categoria) | Casa por padrão, sem categoria. **Lançar como novo** move a linha para Novos, e lá **voltar a casar** desfaz |
+| **Parcelas já lançadas** | A parcela do OFX e a do parcelamento | Casam |
 | **Já importados** | Recolhido, só o número e o total | Nenhuma |
+| **Ignorados numa importação anterior** | Recolhido, só o número e o total | Nenhuma |
 
-**Uma barra só** leva tudo o que está marcado: o botão diz **Salvar (n)**, **Casar (n)** ou
-**Salvar e casar (n)**, e ao lado fica **Ignorar (n)**, como no boleto.
+**Abaixo de cada linha, o que vai acontecer com ela:** `→ CATEGORIA › SUBCATEGORIA` (ciano),
+`SEM CLASSIFICAÇÃO · VAI PARA PENDÊNCIAS`, `IGNORADA · NÃO SERÁ LANÇADA` (linha apagada e
+riscada), `CASA COM: …` ou, na parcela anterior, `ENTRA NO PARCELAMENTO QUE JÁ EXISTE · → CATEGORIA ›
+SUBCATEGORIA`.
 
-O primeiro salvar numa fatura **a criar** leva o pagamento junto; a resposta traz a fatura
-criada, e daí em diante o select mostra ela como `FECHADA`. O rodapé é o do boleto: Total da
-fatura, Lançado (já importados + casados + salvos), Ignorado e Falta.
+**A parcela anterior vem travada:** a categoria é a do parcelamento que ela estende, e a tela
+mostra essa categoria. O tick vem marcado e desabilitado, e a descrição não se edita. A linha não
+se classifica nem se ignora, e "marcar todas" passa por cima dela. Se o parcelamento não tem
+categoria, a linha diz `· SEM CATEGORIA · VAI PARA PENDÊNCIAS` e conta em **Sem classificação**.
+*(Mudar a categoria aqui seria mudar o parcelamento inteiro, e isso é edição do parcelamento, não
+da importação.)*
 
-Estados vazios, recusa, sair com linhas no grid e papel só leitura: como no boleto, com
-"fatura" no texto. A recusa de soma mostra a soma lida, o total e a diferença.
+**A barra abaixo do grid só classifica.** Marque as linhas parecidas, escolha a categoria e
+clique em **Classificar (n)**: as linhas ficam no grid, desmarcadas, com a categoria ao lado.
+**Ignorar (n)** e **Desfazer (n)** valem para qualquer linha marcada, sem confirmação, porque nada
+é lançado ainda. A categoria lista só um sentido: compra e crédito marcados juntos desabilitam o
+**Classificar**, e a dica pede *"classifique cada sentido de uma vez"*. Cada ação, e a descrição
+editada ao sair do campo, vai na hora para o rascunho do servidor: fechar a página não perde nada,
+e por isso a tela não avisa ao sair.
+
+**O rodapé tem cinco números e o botão:**
+
+| Total do arquivo | Classificado | Sem classificação | Ignorado | Total da fatura |
+|---|---|---|---|---|
+| O conferido | Com categoria ou casado | Vai para Pendências | Desta tela + de importações anteriores | O que fica no sistema, com o já importado |
+
+**Efetivar importação** fica à direita (no celular, na largura toda). Ele pede confirmação numa
+linha só (*"3 linhas entram (1 sem classificação, vão para Pendências) · 1 ignorada · total da
+fatura R$ 210,00. Confirma?"*) e fica desabilitado sem fatura escolhida, com linha nova de
+descrição vazia ou, na fatura a criar, sem conta e dia do pagamento. Depois de efetivar, o grid
+mostra só os recolhidos, e o aviso diz o que entrou, quantas ficaram em Pendências, quantas foram
+ignoradas e o pagamento feito, com *complementar* quando for o caso.
+
+Estados vazios, recusa e papel só leitura: como no boleto, com "fatura" no texto. A recusa de
+soma mostra a soma lida, o total e a diferença.
 
 ## Onde a tela vive
 

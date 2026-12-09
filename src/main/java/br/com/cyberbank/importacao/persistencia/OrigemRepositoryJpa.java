@@ -69,4 +69,20 @@ public class OrigemRepositoryJpa implements OrigemRepository {
             throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
         }
     }
+
+    @Override
+    public void gravarIgnoradaDoOfx(Long ambienteId, String chave) {
+        try {
+            jpa.saveAndFlush(OrigemDeImportacaoEntity.ignoradaDoOfx(ambienteId, chave));
+        } catch (DataIntegrityViolationException linhaRepetida) {
+            throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
+        }
+    }
+
+    @Override
+    public Set<String> documentosIgnorados(Long ambienteId, Collection<String> documentos) {
+        return documentos.isEmpty()
+                ? Set.of()
+                : Set.copyOf(jpa.ignorados(ambienteId, TipoDeDocumento.OFX_CARTAO, documentos));
+    }
 }

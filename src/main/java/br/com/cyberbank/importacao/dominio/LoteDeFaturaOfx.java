@@ -10,14 +10,15 @@ import java.util.Set;
 import br.com.cyberbank.comum.erro.ErroDeValidacao;
 import br.com.cyberbank.comum.erro.ValidacaoException;
 
-public record LoteDeFaturaOfx(Long contaId, Long meioId, YearMonth competencia, Long categoriaId,
-                              Pagamento pagamento, List<Item> itens) {
+public record LoteDeFaturaOfx(Long contaId, Long meioId, YearMonth competencia,
+                              Pagamento pagamento, List<Item> itens, List<String> ignorados) {
 
-    public record Pagamento(Long contaId, LocalDate data, long valorCentavos) {
+    public record Pagamento(Long contaId, LocalDate data) {
     }
 
     public record Item(String chave, LocalDate data, String descricao, long valorCentavos,
-                       Integer parcela, Integer parcelas, String compra, Long casarCom) {
+                       Integer parcela, Integer parcelas, String compra, Long casarCom,
+                       Long categoriaId) {
 
         public boolean casa() {
             return casarCom != null;
@@ -29,7 +30,7 @@ public record LoteDeFaturaOfx(Long contaId, Long meioId, YearMonth competencia, 
     }
 
     public static LoteDeFaturaOfx de(Long contaId, Long meioId, YearMonth competencia,
-            Long categoriaId, Pagamento pagamento, List<Item> itens) {
+            Pagamento pagamento, List<Item> itens, List<String> ignorados) {
 
         List<ErroDeValidacao> erros = new ArrayList<>();
         if (contaId == null) {
@@ -41,27 +42,44 @@ public record LoteDeFaturaOfx(Long contaId, Long meioId, YearMonth competencia, 
         if (competencia == null) {
             erros.add(new ErroDeValidacao("competencia", "OBRIGATORIO", "Escolha a fatura."));
         }
-        if (pagamento != null && (pagamento.contaId() == null || pagamento.data() == null
-                || pagamento.valorCentavos() <= 0)) {
+        if (pagamento != null && (pagamento.contaId() == null || pagamento.data() == null)) {
             erros.add(new ErroDeValidacao("pagamento", "INCOMPLETO",
-                    "O pagamento leva conta, dia e valor positivo."));
+                    "O pagamento leva conta e dia."));
         }
-        if (itens == null || itens.isEmpty()) {
-            erros.add(new ErroDeValidacao("itens", "OBRIGATORIO", "Marque ao menos uma linha."));
-        } else {
-            validarItens(itens, categoriaId, erros);
+        List<Item> lancaveis = itens == null ? List.of() : itens;
+        List<String> descartadas = ignorados == null ? List.of() : ignorados;
+        if (lancaveis.isEmpty() && descartadas.isEmpty()) {
+            erros.add(new ErroDeValidacao("itens", "OBRIGATORIO", "Não há linha para efetivar."));
         }
+        Set<String> chaves = new HashSet<>();
+        validarItens(lancaveis, chaves, erros);
+        validarIgnorados(descartadas, chaves, erros);
         if (!erros.isEmpty()) {
             throw new ValidacaoException(erros);
         }
-        return new LoteDeFaturaOfx(contaId, meioId, competencia, categoriaId, pagamento,
-                List.copyOf(itens));
+        return new LoteDeFaturaOfx(contaId, meioId, competencia, pagamento,
+                List.copyOf(lancaveis), List.copyOf(descartadas));
     }
 
-    private static void validarItens(List<Item> itens, Long categoriaId,
+    public boolean temLancavel() {
+        return !itens.isEmpty();
+    }
+
+    private static void validarIgnorados(List<String> ignorados, Set<String> chaves,
             List<ErroDeValidacao> erros) {
-        Set<String> chaves = new HashSet<>();
-        boolean algumNasce = false;
+        for (int i = 0; i < ignorados.size(); i++) {
+            String chave = ignorados.get(i);
+            String campo = "ignorados[" + i + "]";
+            if (chave == null || !chave.matches("^[0-9a-f]{32}$")) {
+                erros.add(new ErroDeValidacao(campo, "FORMATO", "Chave inválida."));
+            } else if (!chaves.add(chave)) {
+                erros.add(new ErroDeValidacao(campo, "REPETIDA", "Linha repetida."));
+            }
+        }
+    }
+
+    private static void validarItens(List<Item> itens, Set<String> chaves,
+            List<ErroDeValidacao> erros) {
         for (int i = 0; i < itens.size(); i++) {
             Item item = itens.get(i);
             String campo = "itens[" + i + "].";
@@ -87,10 +105,10 @@ public record LoteDeFaturaOfx(Long contaId, Long meioId, YearMonth competencia, 
                 erros.add(new ErroDeValidacao(campo + "parcela", "INCOERENTE",
                         "A parcela está fora do formato."));
             }
-            algumNasce |= !item.casa();
-        }
-        if (algumNasce && categoriaId == null) {
-            erros.add(new ErroDeValidacao("categoriaId", "OBRIGATORIO", "Escolha a categoria."));
+            if (item.casa() && item.categoriaId() != null) {
+                erros.add(new ErroDeValidacao(campo + "categoriaId", "NAO_SE_APLICA",
+                        "Linha que casa não leva categoria."));
+            }
         }
     }
 }

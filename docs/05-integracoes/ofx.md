@@ -158,12 +158,14 @@ do motivo, se recusou. Nunca: `ACCTID`, texto de transação, valores.
 - [x] Reimportar o mesmo arquivo, e a fatura em andamento com linhas novas, não duplica, com teste
 - [x] Arquivo malformado, vazio ou de outro formato é recusado sem derrubar nada
 - [x] Teste manual com os OFX reais de três faturas (fechada, fechada e em andamento)
+- [x] Classificar sem lançar, efetivar de uma vez, ignorada gravada e pagamento só do que entrou,
+      com teste (`02-dominio/importacao-conciliacao`, *classificar e efetivar*)
 
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
-| Estados do item, casar com o que existe, salvar, origem | `02-dominio/importacao-conciliacao` |
+| Estados do item, casar com o que existe, rascunho, efetivar, origem e pagamento da importação | `02-dominio/importacao-conciliacao` |
 | Em que fatura o lançamento importado nasce, fatura passada e parcelamento antes do histórico | `ADR-0019`, `02-dominio/fatura-cartao`, `02-dominio/recorrencia` |
 | A tela | `06-interface/importacao` |
 | O contrato dos endpoints | `04-api/endpoints-importacoes` |

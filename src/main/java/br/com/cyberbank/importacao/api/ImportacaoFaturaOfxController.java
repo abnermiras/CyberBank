@@ -9,6 +9,7 @@ import java.util.List;
 import br.com.cyberbank.comum.contexto.ContextoDaRequisicao;
 import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
+import br.com.cyberbank.importacao.aplicacao.ClassificarLinhasDeFaturaOfxUseCase;
 import br.com.cyberbank.importacao.aplicacao.FaturaParaImportar;
 import br.com.cyberbank.importacao.aplicacao.LancarItensDeFaturaOfxUseCase;
 import br.com.cyberbank.importacao.aplicacao.LeituraDeFaturaOfx;
@@ -17,10 +18,12 @@ import br.com.cyberbank.importacao.dominio.ConferenciaDaFatura;
 import br.com.cyberbank.importacao.dominio.EstadoDoItemOfx;
 import br.com.cyberbank.importacao.dominio.LoteDeFaturaOfx;
 import br.com.cyberbank.importacao.dominio.PerfilDeOfx;
+import br.com.cyberbank.importacao.dominio.RascunhoDeFaturaOfx;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,37 +56,52 @@ public class ImportacaoFaturaOfxController {
     }
 
     public record ItemResponse(String chave, LocalDate data, String descricao, long valor,
-            EstadoDoItemOfx estado, Long lancamentoId, ParcelaResponse parcela) {
+            EstadoDoItemOfx estado, Long lancamentoId, ParcelaResponse parcela,
+            RascunhoResponse rascunho, Long categoriaDoParcelamento) {
+    }
+
+    public record RascunhoResponse(String chave, Long categoriaId, boolean ignorada,
+            String descricao, boolean lancarComoNovo) {
+    }
+
+    public record RascunhosResponse(List<RascunhoResponse> itens) {
+    }
+
+    public record RascunhoRequest(Long contaId, List<String> chaves, String acao,
+            Long categoriaId, String descricao) {
     }
 
     public record ParcelaResponse(int numero, int de, String compra, String textoBase) {
     }
 
     public record LancamentosRequest(Long contaId, Long meioId, YearMonth competencia,
-            Long categoriaId, PagamentoRequest pagamento, List<ItemRequest> itens) {
+            PagamentoRequest pagamento, List<ItemRequest> itens, List<String> ignorados) {
     }
 
-    public record PagamentoRequest(Long contaId, LocalDate data, Long valor) {
+    public record PagamentoRequest(Long contaId, LocalDate data) {
     }
 
     public record ItemRequest(String chave, LocalDate data, String descricao, Long valor,
-            ParcelaRequest parcela, Long casarCom) {
+            ParcelaRequest parcela, Long casarCom, Long categoriaId) {
     }
 
     public record ParcelaRequest(Integer numero, Integer de, String compra) {
     }
 
     public record LancamentosResponse(Long faturaId, boolean faturaCriada,
-            List<LancarItensDeFaturaOfxUseCase.ItemLancado> itens) {
+            List<LancarItensDeFaturaOfxUseCase.ItemLancado> itens, List<String> ignorados,
+            LancarItensDeFaturaOfxUseCase.PagamentoFeito pagamento) {
     }
 
     private final LerFaturaOfxUseCase ler;
     private final LancarItensDeFaturaOfxUseCase lancar;
+    private final ClassificarLinhasDeFaturaOfxUseCase classificar;
 
     public ImportacaoFaturaOfxController(LerFaturaOfxUseCase ler,
-            LancarItensDeFaturaOfxUseCase lancar) {
+            LancarItensDeFaturaOfxUseCase lancar, ClassificarLinhasDeFaturaOfxUseCase classificar) {
         this.ler = ler;
         this.lancar = lancar;
+        this.classificar = classificar;
     }
 
     @PostMapping("/leituras")
@@ -116,8 +134,21 @@ public class ImportacaoFaturaOfxController {
                                         ? new ParcelaResponse(item.linha().parcela().numero(),
                                                 item.linha().parcela().de(), item.linha().compra(),
                                                 item.linha().parcela().textoBase())
-                                        : null))
+                                        : null,
+                                paraResposta(leitura.rascunhoDe(item.linha().chave())),
+                                item.categoriaDoParcelamento()))
                         .toList());
+    }
+
+    @PutMapping("/rascunho")
+    public RascunhosResponse classificar(@PathVariable Long ambienteId,
+            @RequestBody RascunhoRequest requisicao) {
+        return new RascunhosResponse(classificar.executar(ambienteId, requisicao.contaId(),
+                        requisicao.chaves(), acaoDe(requisicao.acao()), requisicao.categoriaId(),
+                        requisicao.descricao())
+                .stream()
+                .map(ImportacaoFaturaOfxController::paraResposta)
+                .toList());
     }
 
     @PostMapping("/lancamentos")
@@ -126,12 +157,13 @@ public class ImportacaoFaturaOfxController {
 
         PagamentoRequest pagamento = requisicao.pagamento();
         LoteDeFaturaOfx lote = LoteDeFaturaOfx.de(requisicao.contaId(), requisicao.meioId(),
-                requisicao.competencia(), requisicao.categoriaId(),
+                requisicao.competencia(),
                 pagamento == null ? null : new LoteDeFaturaOfx.Pagamento(pagamento.contaId(),
-                        pagamento.data(), pagamento.valor() == null ? 0 : pagamento.valor()),
+                        pagamento.data()),
                 requisicao.itens() == null ? null : requisicao.itens().stream()
                         .map(ImportacaoFaturaOfxController::paraItem)
-                        .toList());
+                        .toList(),
+                requisicao.ignorados());
 
         LancarItensDeFaturaOfxUseCase.LoteLancado lancado =
                 lancar.executar(ambienteId, ContextoDaRequisicao.usuarioId(), lote);
@@ -139,12 +171,12 @@ public class ImportacaoFaturaOfxController {
         return ResponseEntity
                 .created(URI.create("/api/v1/ambientes/" + ambienteId + "/lancamentos"))
                 .body(new LancamentosResponse(lancado.faturaId(), lancado.faturaCriada(),
-                        lancado.itens()));
+                        lancado.itens(), lancado.ignorados(), lancado.pagamento()));
     }
 
     private static LoteDeFaturaOfx.Item paraItem(ItemRequest item) {
         if (item == null) {
-            return new LoteDeFaturaOfx.Item(null, null, null, 0, null, null, null, null);
+            return new LoteDeFaturaOfx.Item(null, null, null, 0, null, null, null, null, null);
         }
         ParcelaRequest parcela = item.parcela();
         return new LoteDeFaturaOfx.Item(item.chave(), item.data(), item.descricao(),
@@ -152,7 +184,23 @@ public class ImportacaoFaturaOfxController {
                 parcela == null ? null : parcela.numero(),
                 parcela == null ? null : parcela.de(),
                 parcela == null ? null : parcela.compra(),
-                item.casarCom());
+                item.casarCom(), item.categoriaId());
+    }
+
+    private static RascunhoResponse paraResposta(RascunhoDeFaturaOfx rascunho) {
+        return new RascunhoResponse(rascunho.chave(), rascunho.categoriaId(), rascunho.ignorada(),
+                rascunho.descricao(), rascunho.lancarComoNovo());
+    }
+
+    private static RascunhoDeFaturaOfx.Acao acaoDe(String acao) {
+        if (acao == null || acao.isBlank()) {
+            return null;
+        }
+        try {
+            return RascunhoDeFaturaOfx.Acao.valueOf(acao);
+        } catch (IllegalArgumentException foraDaLista) {
+            throw new RegraDeDominioException(CodigoDeErro.CORPO_INVALIDO);
+        }
     }
 
     private static FaturaResponse paraResposta(FaturaParaImportar fatura) {

@@ -313,6 +313,9 @@ const API = {
   lancarItensDeFaturaOfx: (ambienteId, corpo) =>
     API.post(API.doAmbiente(ambienteId, '/importacoes/faturas-ofx/lancamentos'), corpo),
 
+  classificarLinhasOfx: (ambienteId, corpo) =>
+    API.put(API.doAmbiente(ambienteId, '/importacoes/faturas-ofx/rascunho'), corpo),
+
   diario: (ambienteId, dia) => API.get(API.doAmbiente(ambienteId, `/eventos?dia=${dia}`)),
 
   historicoDoAlvo: (ambienteId, tipo, alvoId) =>

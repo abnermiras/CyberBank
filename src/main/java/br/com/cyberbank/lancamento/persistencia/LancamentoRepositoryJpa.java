@@ -109,6 +109,14 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
     }
 
     @Override
+    public List<Lancamento> listarPagamentosDaFatura(Long faturaId) {
+        return jpa.findByPagamentoDeFaturaIdOrderByDataEventoAscIdAsc(faturaId)
+                .stream()
+                .map(LancamentoRepositoryJpa::paraDominio)
+                .toList();
+    }
+
+    @Override
     public List<Lancamento> listarDoParcelamento(Long parcelamentoId, Long ambienteId) {
         return jpa.parcelasNaOrdemDasFaturas(parcelamentoId, ambienteId)
                 .stream()

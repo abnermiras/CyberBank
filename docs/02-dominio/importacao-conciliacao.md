@@ -30,11 +30,12 @@ holerite também. A **fatura de cartão por OFX** está em construção; o OFX d
 
 | Coisa | O que é | Onde vive |
 |---|---|---|
-| **Item importado** | Uma linha lida no arquivo: descrição, valor, data proposta, posição | **Só na resposta da leitura e na tela.** O servidor não o guarda |
+| **Item importado** | Uma linha lida no arquivo: descrição, valor, data proposta, posição | **Só na resposta da leitura e na tela.** O servidor não o guarda. Exceção: na fatura por OFX, a **escolha** do usuário sobre a linha fica no rascunho (*Fatura de cartão: classificar e efetivar*) |
 | **Origem** | O registro de que um lançamento nasceu de uma linha de um documento: identidade do documento + posição da linha | Tabela própria deste pacote — ver *Onde a origem mora* |
 
 **O servidor não guarda arquivo, importação nem item.** Ler devolve os itens; salvar cria
-lançamentos com origem. Entre um e outro, o estado é da tela. *(O arquivo não é guardado —
+lançamentos com origem. Entre um e outro, o estado é da tela. A fatura por OFX guarda só a
+escolha de cada linha, pela `chave` dela, e nunca a linha lida. *(O arquivo não é guardado —
 `05-integracoes/boleto-condominio`. Sem ele, guardar a importação seria guardar o estado de
 algo que não se pode reabrir.)*
 
@@ -46,14 +47,16 @@ ainda não lançado de "pendente" — *pendência* é lançamento sem categoria 
 | Ação | Efeito |
 |---|---|
 | **Lançar** | Vira lançamento, com origem. Sai do grid |
-| **Ignorar** | Sai do grid. **Nada é gravado** |
+| **Ignorar** | Sai do grid. **Nada é gravado**. Na fatura por OFX, a linha fica no grid riscada e, ao efetivar, é gravada como ignorada |
 
 Tudo o que a composição traz vira item — inclusive linha que o leitor nunca viu, desconto e
 valor negativo. Quem decide o que vira lançamento é o usuário, não uma regra por tipo de
 linha.
 
-**Consequência aceita:** item ignorado **volta** se o mesmo documento for lido de novo.
-Lembrar o ignorado exigiria guardar estado de importação, e reler é raro.
+**Consequência aceita:** no boleto e no holerite, item ignorado **volta** se o mesmo documento
+for lido de novo. Lembrar o ignorado exigiria guardar estado de importação, e reler é raro. Na
+fatura por OFX reler é o caso normal (a fatura em andamento volta com linhas novas), e por isso
+a linha ignorada fica gravada.
 
 ## A leitura é tudo ou nada
 
@@ -88,7 +91,7 @@ lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
 | `dataEvento` | a data proposta do item: no boleto, o **vencimento**; no holerite, a **data de pagamento**; na fatura, a **data da transação** (na parcela, a data estimada da compra — `02-dominio/recorrencia`) | fonte |
 | `dataEfeito` e `situacao` | pela regra do meio. Boleto: vencimento futuro → `PREVISTO`; vencimento passado → `REALIZADO` na data do vencimento. Fatura: a do crédito, `PROVISIONADO` até a fatura encerrar | `meio-de-pagamento.md` |
 | `fatura` | só na fatura por OFX: **a fatura confirmada pelo usuário**, de qualquer status (`ADR-0019`) | usuário |
-| `categoria` | a escolhida no salvar, **obrigatória** nesta tela; a subcategoria segue `docs/02-dominio/categoria.md` | usuário |
+| `categoria` | boleto e holerite: a escolhida no salvar, **obrigatória**. Fatura por OFX: a da classificação de cada linha, **ou nenhuma**, e a linha sem categoria vira pendência. A subcategoria segue `docs/02-dominio/categoria.md` | usuário |
 
 O valor não se edita porque quebraria a conferência da soma. A descrição se edita, e o que o
 usuário escreveu é o que fica no lançamento.
@@ -133,6 +136,7 @@ lançamento novo:
 | **Parcela nova** | Parcela `k/N` sem parcelamento que case | Cria o parcelamento (`02-dominio/recorrencia`) |
 | **Parcela anterior** | Parcela `k/N` de um parcelamento do cartão cuja primeira parcela no sistema é a `k + 1` | Estende o parcelamento para trás (`02-dominio/recorrencia`) |
 | **Novo** | Nenhum dos anteriores | Lançar ou ignorar, como no boleto |
+| **Ignorado** | Existe origem **ignorada** com a `chave` do item | Nada. A tela o mostra recolhido |
 
 **Casar com o que o usuário digitou é sempre sugestão confirmada**, nunca automático: valor e
 data iguais são indício, não prova. Casar não move o lançamento de fatura, não troca a descrição
@@ -141,6 +145,45 @@ fatura está errada, a edição normal resolve.)*
 
 **A linha de pagamento da fatura anterior não é item** e não casa com nada: volta como
 informação. Na fatura passada, o pagamento entra pela própria importação (`ADR-0019`).
+
+## Fatura de cartão: classificar e efetivar
+
+Na fatura por OFX, salvar em lotes deixava a fatura pela metade: o primeiro lote criava a
+fatura do passado já com o pagamento do **total do arquivo**, e quem parava depois de duas
+linhas ficava com um pagamento de milhares de reais para duas compras de poucos reais. Por isso
+a fatura tem dois passos.
+
+**1. Classificar** não lança nada. O usuário marca linhas e faz uma destas ações. A escolha fica
+no **rascunho**, pela `chave` da linha, e volta em qualquer leitura do mesmo arquivo, de
+qualquer aparelho:
+
+| Ação | O rascunho passa a dizer |
+|---|---|
+| Classificar | a categoria escolhida, e deixa de ser ignorada |
+| Ignorar | ignorada, e sem categoria |
+| Desfazer | nem categoria nem ignorada |
+| Descrever | a descrição editada. Em branco, volta a do arquivo |
+| Lançar como novo / voltar a casar | a linha "lançada à mão" vira novo, ou volta a casar |
+
+Rascunho sem escolha nenhuma é apagado. Linha que casa não leva categoria.
+
+**2. Efetivar** grava tudo numa transação só. A linha classificada vira lançamento com aquela
+categoria. A que não foi classificada vira lançamento **sem categoria**, ou seja, pendência. A
+ignorada vira origem **ignorada**, sem lançamento. A linha que casa só grava a origem, e a
+parcela segue a tabela de estados. O rascunho das linhas efetivadas é apagado. Efetivar só
+ignoradas não cria fatura.
+
+**O pagamento é o que entrou, não o total do arquivo** (`ADR-0020`).
+
+| Fatura de destino | Pagamento na efetivação |
+|---|---|
+| Criada agora (`ADR-0019`) | O **a pagar** dela depois dos lançamentos, na conta e no dia que o usuário informa. Os ignorados ficam de fora |
+| `FECHADA` que já estava **quitada** antes (reimportação com linhas novas) | Um **pagamento complementar** do novo a pagar, na conta e no dia do último pagamento dela, sem perguntar |
+| Qualquer outra | Nenhum. Vale o ciclo normal (`02-dominio/fatura-pagamento`) |
+
+A fatura do sistema passa a divergir da do banco **pelos ignorados**, e isso é decisão do
+usuário, não erro. *(O complementar existe porque, sem ele, a linha nova deixaria a fatura
+quitada com saldo, e o encerramento rolaria esse saldo para a `ABERTA`.)*
 
 ## Sem duplicar
 
@@ -174,7 +217,8 @@ Numa **tabela própria do pacote de importação**, e não em coluna do lançame
 | `documento` | A identidade do documento na fonte: só dígitos no boleto e no holerite; a `chave` em hex na fatura por OFX |
 | `compra` | Só na parcela importada: a chave da compra parcelada (`05-integracoes/ofx`). É o que acha o mesmo parcelamento nos meses seguintes |
 | `linha` | A posição da linha no documento |
-| `lancamentoId` | O lançamento que nasceu dela. Chave estrangeira com `ON DELETE CASCADE` |
+| `lancamentoId` | O lançamento que nasceu dela. Chave estrangeira com `ON DELETE CASCADE`. Nulo só na linha ignorada |
+| `ignorada` | Só na fatura por OFX: a linha que o usuário ignorou ao efetivar. Não tem lançamento, e não volta ao grid |
 
 **Único:** (`ambiente`, `fonte`, `documento`, `linha`), e um lançamento tem no máximo uma
 origem. A tabela não guarda valor nem total.

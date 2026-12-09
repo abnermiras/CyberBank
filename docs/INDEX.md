@@ -53,6 +53,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`decisoes/ADR-0017-pdfbox-para-ler-pdf.md`](01-arquitetura/decisoes/ADR-0017-pdfbox-para-ler-pdf.md) | por que o PDFBox e nao outra biblioteca, e as condicoes em que ele pode abrir um arquivo | ativo |
 | [`decisoes/ADR-0018-https-por-proxy-reverso.md`](01-arquitetura/decisoes/ADR-0018-https-por-proxy-reverso.md) | por que um proxy reverso e nao TLS na aplicacao, e por que o certificado sai do Let's Encrypt sem abrir porta | ativo |
 | [`decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md`](01-arquitetura/decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md) | por que o lancamento importado nasce na fatura escolhida, a fatura passada nasce paga e de tras para frente, e o parcelamento pode comecar antes do historico | ativo |
+| [`decisoes/ADR-0020-pagamento-da-importacao-e-o-que-entrou.md`](01-arquitetura/decisoes/ADR-0020-pagamento-da-importacao-e-o-que-entrou.md) | por que a importacao da fatura classifica antes de lancar, o pagamento da fatura criada e calculado e a reimportacao paga o complemento | ativo |
 | [`decisoes/README.md`](01-arquitetura/decisoes/README.md) | índice das ADRs e regra de quando escrever uma | ativo |
 | [`estrutura-de-pastas.md`](01-arquitetura/estrutura-de-pastas.md) | a arvore do projeto, a convencao de pacotes, onde criar cada arquivo novo e o que nao se versiona | ativo |
 | [`modulos.md`](01-arquitetura/modulos.md) | quais assuntos existem, quem pode depender de quem, e como dois assuntos conversam | ativo |
@@ -87,6 +88,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 |---|---|---|
 | [`catalogo-tabelas-do-ambiente.md`](03-dados/catalogo-tabelas-do-ambiente.md) | definicao coluna a coluna das tabelas com ambiente_id, com constraints, indices e politicas | ativo |
 | [`catalogo-tabelas-do-cartao.md`](03-dados/catalogo-tabelas-do-cartao.md) | definicao coluna a coluna de fatura, parcelamento e recorrencia, com constraints, indices e politicas | ativo |
+| [`catalogo-tabelas-da-importacao.md`](03-dados/catalogo-tabelas-da-importacao.md) | definicao coluna a coluna de origem_de_importacao e rascunho_de_fatura_ofx, com constraints, indices e politicas | ativo |
 | [`catalogo-tabelas.md`](03-dados/catalogo-tabelas.md) | indice das tabelas e definicao coluna a coluna das familias do usuario e de ligacao | ativo |
 | [`migrations.md`](03-dados/migrations.md) | ferramenta, numeracao e nomes, o que nunca muda depois de aplicado, e como fazer mudanca destrutiva | ativo |
 | [`modelo-de-dados.md`](03-dados/modelo-de-dados.md) | entidades, relacionamentos, estrategia de chaves, como valor e data sao guardados, e o padrao de RLS | ativo |

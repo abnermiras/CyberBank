@@ -1,0 +1,78 @@
+---
+id: 03-dados/catalogo-tabelas-da-importacao
+titulo: Catalogo de tabelas da importacao
+dono: definicao coluna a coluna de origem_de_importacao e rascunho_de_fatura_ofx, com constraints, indices e politicas
+ler-junto: [03-dados/catalogo-tabelas-do-ambiente, 02-dominio/importacao-conciliacao]
+status: ativo
+---
+
+# Catálogo de tabelas da importação
+
+`origem_de_importacao` e `rascunho_de_fatura_ofx`. As duas são **da família do ambiente** — têm
+`ambiente_id` e política de RLS por ambiente, como as de
+`docs/03-dados/catalogo-tabelas-do-ambiente.md` —, e saíram para cá quando aquele doc passou das
+300 linhas do `CONVENTIONS`, pelo mesmo corte por assunto do catálogo do cartão.
+
+As convenções de tipo e o padrão de RLS continuam sendo de
+`docs/03-dados/catalogo-tabelas.md` e `docs/03-dados/modelo-de-dados.md`.
+
+## `origem_de_importacao` — família do ambiente (`V019`, `V020`, `V021`, `V022`)
+
+O registro de que um lançamento nasceu de uma linha de um documento importado
+(`docs/02-dominio/importacao-conciliacao.md`). **Não guarda valor, descrição nem nada do arquivo**.
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `id` | `bigint` identity | não | — | PK |
+| `ambiente_id` | `bigint` | não | — | FK → `ambiente`, `ON DELETE CASCADE`. O ambiente do lançamento |
+| `fonte` | `varchar(40)` | não | — | O tipo do documento: `BOLETO_CONDOMINIO_NEON`, `HOLERITE` (`V020`) ou `OFX_CARTAO` (`V021`) |
+| `documento` | `varchar(64)` | não | — | A identidade do documento na fonte. No boleto, a linha digitável; no holerite, datas e totais — só dígitos. No `OFX_CARTAO`, a chave da transação, 32 caracteres hex (`docs/05-integracoes/ofx.md`) |
+| `linha` | `smallint` | não | — | A posição da linha no documento, a partir de 1. No `OFX_CARTAO`, sempre 1: a chave já é da linha |
+| `compra` | `varchar(32)` | sim | — | Só na parcela do `OFX_CARTAO`: a chave da compra parcelada, que acha o mesmo parcelamento nos meses seguintes (`V021`) |
+| `lancamento_id` | `bigint` | sim (`V022`) | — | FK → `lancamento`, **`ON DELETE CASCADE`**. Nulo só na linha ignorada |
+| `ignorada` | `boolean` | não | `false` | Só no `OFX_CARTAO`: a linha que o usuário ignorou ao efetivar. Não tem lançamento (`V022`) |
+| `criado_em` | `timestamptz` | não | `now()` | |
+
+| Constraint | Protege |
+|---|---|
+| `uq_origem_de_importacao_linha` | `(ambiente_id, fonte, documento, linha)`. **É o que impede a mesma linha de virar dois lançamentos**, inclusive com dois cliques ao mesmo tempo. Serve também de índice para a leitura, que pergunta pelas linhas de um documento |
+| `uq_origem_de_importacao_lancamento` | Um lançamento nasce de no máximo uma linha. Serve de índice para o `CASCADE` |
+| `ck_origem_de_importacao_*` | `fonte` na lista fechada; `documento` só com dígitos (a mesma linha digitável escrita com pontos não fura a chave), ou hex de 32 no `OFX_CARTAO`; `compra` só no `OFX_CARTAO`; `linha > 0`; `ignorada` sem lançamento e só no `OFX_CARTAO`, e a não ignorada sempre com lançamento |
+| `ix_origem_de_importacao_compra` | `(ambiente_id, compra)`, parcial onde há `compra`: a leitura do OFX pergunta pelas parcelas de uma compra |
+
+**O `CASCADE` é o que devolve a linha ao grid quando o lançamento é excluído**, sem código no
+pacote do lançamento. A ação referencial roda fora do RLS, então funciona com a política forçada.
+
+**RLS:** habilitado e forçado, com uma política só, `ambiente_id = app_ambiente_id()`, **sem o
+`OR` do `ADR-0004`**. A origem é do ambiente que importou: quem recebe a conta compartilhada vê o
+lançamento, mas não precisa saber de que documento ele veio, e o mesmo boleto lido em outro
+ambiente propõe todas as linhas de novo.
+
+## `rascunho_de_fatura_ofx` — família do ambiente (`V022`)
+
+A escolha do usuário sobre uma linha do OFX da fatura **antes de efetivar**
+(`docs/02-dominio/importacao-conciliacao.md`, *classificar e efetivar*). **Não guarda valor, data
+nem nada do arquivo**: só a chave da linha e a escolha. Some quando a linha é efetivada ou quando
+fica sem escolha.
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `id` | `bigint` identity | não | — | PK |
+| `ambiente_id` | `bigint` | não | — | FK → `ambiente`, `ON DELETE CASCADE` |
+| `conta_id` | `bigint` | não | — | FK → `conta`, `ON DELETE CASCADE`. O cartão da leitura |
+| `chave` | `varchar(32)` | não | — | A chave da transação, hex de 32 (`docs/05-integracoes/ofx.md`) |
+| `categoria_id` | `bigint` | sim | — | FK `(categoria_id, ambiente_id)` → `categoria`, `ON DELETE SET NULL (categoria_id)` |
+| `ignorada` | `boolean` | não | `false` | |
+| `descricao` | `varchar(200)` | sim | — | A descrição editada; nula = a do arquivo |
+| `lancar_como_novo` | `boolean` | não | `false` | A linha "lançada à mão" que o usuário quer como lançamento novo |
+| `atualizado_em` | `timestamptz` | não | `now()` | |
+
+| Constraint | Protege |
+|---|---|
+| `uq_rascunho_de_fatura_ofx_chave` | `(ambiente_id, chave)`: uma escolha por linha. Serve de índice para a leitura |
+| `ck_rascunho_de_fatura_ofx_chave` | `chave` hex de 32 |
+| `ck_rascunho_de_fatura_ofx_ignorada` | Ignorada não tem categoria |
+| `ix_rascunho_de_fatura_ofx_conta` | `(ambiente_id, conta_id)` |
+
+**RLS:** habilitado e forçado, `ambiente_id = app_ambiente_id()`, sem o `OR` do `ADR-0004`, como
+a origem.

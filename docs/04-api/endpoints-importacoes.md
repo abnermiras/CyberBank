@@ -194,8 +194,9 @@ pagamento dentro do `documento`.
 
 ## Fatura de cartão (OFX)
 
-Endpoints próprios, sob `.../importacoes/faturas-ofx` (`docs/05-integracoes/ofx.md`). Os dois
-passos são os mesmos, e o servidor não guarda nada entre eles. **A fatura de destino não muda os
+Endpoints próprios, sob `.../importacoes/faturas-ofx` (`docs/05-integracoes/ofx.md`). São três
+passos: ler, classificar (rascunho) e efetivar. Entre eles o servidor guarda só a escolha de cada
+linha, pela `chave` (`02-dominio/importacao-conciliacao`, *classificar e efetivar*). **A fatura de destino não muda os
 estados dos itens**: a tela troca a fatura no select sem ler de novo.
 
 ### `POST /api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx/leituras`
@@ -225,7 +226,9 @@ estados dos itens**: a tela troca a fatura no select sem ler de novo.
   "pagamentos": [ { "data": "2027-02-20", "descricao": "Pagamento recebido", "valor": 30000 } ],
   "itens": [
     { "chave": "9f2c…", "data": "2027-03-05", "descricao": "Padaria Central", "valor": -5000,
-      "estado": "LANCADO_A_MAO", "lancamentoId": 381, "parcela": null },
+      "estado": "LANCADO_A_MAO", "lancamentoId": 381, "parcela": null,
+      "rascunho": { "chave": "9f2c…", "categoriaId": null, "ignorada": false,
+                    "descricao": null, "lancarComoNovo": false } },
     { "chave": "41ab…", "data": "2027-03-05", "descricao": "IOF de \"Loja X\"", "valor": -175,
       "estado": "NOVO", "lancamentoId": null, "parcela": null },
     { "chave": "c07e…", "data": "2027-02-11", "descricao": "Loja Y - Parcela 2/5", "valor": -20000,
@@ -233,8 +236,9 @@ estados dos itens**: a tela troca a fatura no select sem ler de novo.
       "parcela": { "numero": 2, "de": 5, "compra": "77d1…", "textoBase": "Loja Y" } } ] }
 ```
 
-*(Exemplo fictício, o do `05-integracoes/ofx`. Itens `JA_IMPORTADO` também vêm, para a tela
-mostrar recolhidos e fechar a conta do rodapé.)*
+*(Exemplo fictício, o do `05-integracoes/ofx`. Todo item traz `rascunho`, vazio quando não há
+escolha; os dois últimos foram abreviados. Itens `JA_IMPORTADO` e `IGNORADO` também vêm, para a
+tela mostrar recolhidos e fechar a conta do rodapé.)*
 
 | Campo | Nota |
 |---|---|
@@ -242,7 +246,9 @@ mostrar recolhidos e fechar a conta do rodapé.)*
 | `faturaSugerida` | A competência sugerida pelas datas. **Quem confirma é o usuário** |
 | `faturas` | As do cartão em que se pode importar, mais **uma** com `status: CRIAR`: a imediatamente anterior à mais antiga (`ADR-0019`), com as datas do ciclo |
 | `pagamentos` | Linhas de pagamento da fatura anterior. Só informação: não são itens |
-| `itens[].estado` | `NOVO`, `JA_IMPORTADO`, `LANCADO_A_MAO`, `PARCELA_EXISTENTE`, `PARCELA_NOVA` ou `PARCELA_ANTERIOR` (estende o parcelamento para trás) — `02-dominio/importacao-conciliacao` |
+| `itens[].estado` | `NOVO`, `JA_IMPORTADO`, `IGNORADO`, `LANCADO_A_MAO`, `PARCELA_EXISTENTE`, `PARCELA_NOVA` ou `PARCELA_ANTERIOR` (estende o parcelamento para trás) — `02-dominio/importacao-conciliacao` |
+| `itens[].rascunho` | A escolha guardada para a linha: `categoriaId`, `ignorada`, `descricao` (nula = a do arquivo) e `lancarComoNovo` |
+| `itens[].categoriaDoParcelamento` | Só em `PARCELA_ANTERIOR`: a categoria do parcelamento que a linha estende, que é a que a parcela vai ter. Nula nos outros estados, ou quando o parcelamento não tem categoria |
 | `itens[].lancamentoId` | Em `LANCADO_A_MAO` e `PARCELA_EXISTENTE`: o lançamento com que o item casa |
 | `itens[].valor` | Em centavos, **com sinal**: compra é negativa e vira `SAIDA`; crédito é positivo e vira `ENTRADA` |
 
@@ -250,45 +256,79 @@ mostrar recolhidos e fechar a conta do rodapé.)*
 `VALIDACAO` (sem `contaId` ou `perfil`), `CORPO_INVALIDO` (`perfil` fora da lista),
 `NAO_ENCONTRADO` (a conta não existe ou não é acessível), `CONTA_NAO_E_CARTAO` (409).
 
+### `PUT /api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx/rascunho`
+
+Guarda a escolha do usuário para as linhas marcadas. **Não lança nada.**
+
+```
+PUT /api/v1/ambientes/1/importacoes/faturas-ofx/rascunho
+{ "contaId": 4, "chaves": ["41ab…", "c07e…"], "acao": "CLASSIFICAR", "categoriaId": 9 }
+
+200 OK
+{ "itens": [
+    { "chave": "41ab…", "categoriaId": 9, "ignorada": false, "descricao": null, "lancarComoNovo": false },
+    { "chave": "c07e…", "categoriaId": 9, "ignorada": false, "descricao": null, "lancarComoNovo": false } ] }
+```
+
+| Campo | Nota |
+|---|---|
+| `acao` | `CLASSIFICAR` (pede `categoriaId`), `IGNORAR`, `LIMPAR`, `DESCREVER` (usa `descricao`; em branco volta a do arquivo), `LANCAR_COMO_NOVO` ou `CASAR` |
+| `categoriaId` | Tem de ser escolhível no ambiente. O sentido é conferido só ao efetivar |
+
+**Erros:** `VALIDACAO` (422: `contaId`, `acao` ou `chaves` faltando, `chave` fora do formato,
+`categoriaId` faltando no `CLASSIFICAR`, `descricao` acima de 200), `CORPO_INVALIDO` (`acao` fora
+da lista), `NAO_ENCONTRADO`, `CONTA_NAO_E_CARTAO`, e os da escolha de categoria.
+
 ### `POST /api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx/lancamentos`
 
-Lança um lote **na fatura confirmada**, numa transação só. Cada item ou **casa** com um
-lançamento que já existe (`casarCom`) ou **nasce** com a categoria do lote.
+**Efetiva** a importação **na fatura confirmada**, numa transação só. Cada item ou **casa** com
+um lançamento que já existe (`casarCom`) ou **nasce** com a sua `categoriaId`, que pode ser nula
+(a linha vira pendência). As chaves em `ignorados` ficam gravadas como ignoradas.
 
 ```
 POST /api/v1/ambientes/1/importacoes/faturas-ofx/lancamentos
-{ "contaId": 4, "meioId": 5, "competencia": "2027-01", "categoriaId": 9,
-  "pagamento": { "contaId": 1, "data": "2027-01-18", "valor": 25175 },
+{ "contaId": 4, "meioId": 5, "competencia": "2027-01",
+  "pagamento": { "contaId": 1, "data": "2027-01-18" },
   "itens": [
     { "chave": "c07e…", "data": "2027-02-11", "descricao": "Loja Y", "valor": -20000,
-      "parcela": { "numero": 2, "de": 5, "compra": "77d1…" }, "casarCom": null },
+      "parcela": { "numero": 2, "de": 5, "compra": "77d1…" }, "casarCom": null, "categoriaId": 9 },
+    { "chave": "41ab…", "data": "2027-03-05", "descricao": "IOF de \"Loja X\"", "valor": -175,
+      "parcela": null, "casarCom": null, "categoriaId": null },
     { "chave": "9f2c…", "data": "2027-03-05", "descricao": "Padaria Central", "valor": -5000,
-      "parcela": null, "casarCom": 381 } ] }
+      "parcela": null, "casarCom": 381, "categoriaId": null } ],
+  "ignorados": ["e8d0…"] }
 
 201 Created
 { "faturaId": 10, "faturaCriada": true,
   "itens": [
     { "chave": "c07e…", "lancamentoId": 402, "casado": false, "parcelamentoId": 33 },
-    { "chave": "9f2c…", "lancamentoId": 381, "casado": true, "parcelamentoId": null } ] }
+    { "chave": "41ab…", "lancamentoId": 403, "casado": false, "parcelamentoId": null },
+    { "chave": "9f2c…", "lancamentoId": 381, "casado": true, "parcelamentoId": null } ],
+  "ignorados": ["e8d0…"],
+  "pagamento": { "contaPagadoraId": 1, "dia": "2027-01-18", "valorCentavos": 20175,
+                 "complementar": false } }
 ```
 
 | Campo | Nota |
 |---|---|
-| `competencia` | A fatura confirmada. Se ela ainda não existe, só pode ser a `CRIAR` da leitura, e então `pagamento` é **obrigatório**; nas outras, `pagamento` é proibido |
-| `pagamento` | Conta, dia e valor, positivo. Vira o pagamento da fatura criada (`02-dominio/fatura-pagamento`) |
-| `categoriaId` | Obrigatória se algum item **nasce**; ignorada nos que casam. Tem de casar com o sentido de cada item que nasce |
+| `competencia` | A fatura confirmada. Se ela ainda não existe, só pode ser a `CRIAR` da leitura, e então `pagamento` é **obrigatório** (salvo quando só há `ignorados`); nas outras, `pagamento` é proibido |
+| `pagamento` | Só conta e dia. **O valor é o a pagar da fatura depois dos lançamentos**, sem os ignorados (`02-dominio/importacao-conciliacao`) |
+| `itens[].categoriaId` | Opcional no item que nasce: nula, o lançamento nasce pendente. Proibida no que casa. Tem de servir ao sentido do item |
 | `itens[].casarCom` | O lançamento sugerido pela leitura. O servidor confere de novo que ele é do cartão, não tem origem e tem o mesmo valor (a parcela, a até N centavos) |
 | `itens[].parcela` | Na parcela: cria o parcelamento, estende para trás ou casa, pela regra de `02-dominio/recorrencia` |
+| `ignorados` | Chaves que o usuário ignorou. Não podem repetir as de `itens`. Só `ignorados`, sem `itens`, grava as ignoradas e não cria fatura (`faturaId` nulo) |
+| Resposta `pagamento` | O pagamento feito: o da fatura criada ou, numa `FECHADA` que já estava quitada, o **complementar** (`complementar: true`), na conta e no dia do último pagamento dela. Nulo quando não houve |
 
 **O servidor confia na `chave`, no `valor` e na `data` que a tela devolve**, como no boleto: o que
 isso deixa fazer é o que o lançamento manual já deixa. A origem impede a mesma chave duas vezes.
 
-**Erros:** `VALIDACAO` (422, todos de uma vez: `competencia`, `meioId`, `categoriaId`,
-`pagamento`, `itens` vazio, e por item `chave`, `descricao`, `valor` zero, `parcela`
-incoerente), `NAO_ENCONTRADO` (404), `FATURA_NAO_IMPORTAVEL` (409: a competência não existe e
-não é a imediatamente anterior à mais antiga), `LINHA_JA_LANCADA` (409: alguma `chave` já tem
-origem), `CASAMENTO_INVALIDO` (409: o `casarCom` não serve mais), e os do lançamento e do
-pagamento de fatura. **Nada do lote entra.**
+**Erros:** `VALIDACAO` (422, todos de uma vez: `competencia`, `meioId`, `pagamento`, nada para
+efetivar, e por item `chave`, `descricao`, `valor` zero, `parcela` incoerente, `categoriaId` em
+item que casa, e chave repetida entre `itens` e `ignorados`), `NAO_ENCONTRADO` (404),
+`FATURA_NAO_IMPORTAVEL` (409: a competência não existe e não é a imediatamente anterior à mais
+antiga), `LINHA_JA_LANCADA` (409: alguma `chave` já tem origem, lançada ou ignorada),
+`CASAMENTO_INVALIDO` (409: o `casarCom` não serve mais), e os do lançamento e do pagamento de
+fatura. **Nada entra.**
 
 ## Fronteiras com outros docs
 

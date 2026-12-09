@@ -23,6 +23,8 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
 
     List<LancamentoEntity> findByFaturaIdOrderByDataEventoAscIdAsc(Long faturaId);
 
+    List<LancamentoEntity> findByPagamentoDeFaturaIdOrderByDataEventoAscIdAsc(Long faturaId);
+
     List<LancamentoEntity> findByRecorrenciaIdAndAmbienteIdOrderByIdAsc(Long recorrenciaId,
             Long ambienteId);
 

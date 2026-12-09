@@ -21,6 +21,7 @@ interface OrigemDeImportacaoJpa extends JpaRepository<OrigemDeImportacaoEntity, 
     @Query("""
             select o.documento from OrigemDeImportacaoEntity o
              where o.ambienteId = :ambienteId and o.fonte = :fonte and o.documento in :documentos
+               and o.ignorada = false
             """)
     List<String> documentos(@Param("ambienteId") Long ambienteId,
             @Param("fonte") TipoDeDocumento fonte,
@@ -39,4 +40,13 @@ interface OrigemDeImportacaoJpa extends JpaRepository<OrigemDeImportacaoEntity, 
             """)
     List<Long> comOrigem(@Param("ambienteId") Long ambienteId,
             @Param("lancamentos") Collection<Long> lancamentos);
+
+    @Query("""
+            select o.documento from OrigemDeImportacaoEntity o
+             where o.ambienteId = :ambienteId and o.fonte = :fonte and o.documento in :documentos
+               and o.ignorada = true
+            """)
+    List<String> ignorados(@Param("ambienteId") Long ambienteId,
+            @Param("fonte") TipoDeDocumento fonte,
+            @Param("documentos") Collection<String> documentos);
 }

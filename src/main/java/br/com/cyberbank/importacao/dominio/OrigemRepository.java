@@ -18,4 +18,8 @@ public interface OrigemRepository {
     Set<Long> lancamentosComOrigem(Long ambienteId, Collection<Long> lancamentoIds);
 
     void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId);
+
+    void gravarIgnoradaDoOfx(Long ambienteId, String chave);
+
+    Set<String> documentosIgnorados(Long ambienteId, Collection<String> documentos);
 }

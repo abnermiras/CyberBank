@@ -165,13 +165,16 @@ class FaturaOfxIT {
         var itensDaAnterior = (List<Map<String, Object>>) anterior.get("itens");
         assertThat(itensDaAnterior).extracting(i -> i.get("estado"))
                 .containsExactly("NOVO", "PARCELA_ANTERIOR");
+        assertThat(itensDaAnterior.get(1)).containsEntry("categoriaDoParcelamento", compras);
+        assertThat(itensDaAnterior.get(0)).containsEntry("categoriaDoParcelamento", null);
 
         var criada = lancar(sessao, cartao, meio, competenciaAnterior, compras,
-                Map.of("contaId", corrente, "data", CICLO.vencimentoDe(competenciaAnterior).toString(),
-                        "valor", 30000),
+                Map.of("contaId", corrente, "data", CICLO.vencimentoDe(competenciaAnterior).toString()),
                 List.of(itemDe(itensDaAnterior.get(0), null), itemDe(itensDaAnterior.get(1), null)));
         assertThat(criada.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(criada.getBody()).containsEntry("faturaCriada", true);
+        assertThat((Map<String, Object>) criada.getBody().get("pagamento"))
+                .containsEntry("valorCentavos", 30000).containsEntry("complementar", false);
 
         var primeira = detalhe(sessao, ((List<Map<String, Object>>) criada.getBody().get("itens"))
                 .get(1).get("lancamentoId"));
@@ -237,10 +240,124 @@ class FaturaOfxIT {
         assertThat(repetida.getBody()).containsEntry("codigo", "LINHA_JA_LANCADA");
 
         var longe = lancar(sessao, cartao, meio, aberta().minusMonths(3), compras,
-                Map.of("contaId", corrente, "data", "2020-01-01", "valor", 1),
+                Map.of("contaId", corrente, "data", "2020-01-01"),
                 List.of(itemDe(itens.get(0), null)));
         assertThat(longe.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(longe.getBody()).containsEntry("codigo", "FATURA_NAO_IMPORTAVEL");
+    }
+
+    private static byte[] ofxDaAnteriorParaClassificar(boolean comFarmacia) {
+        YearMonth anterior = aberta().minusMonths(1);
+        LocalDate fechamento = CICLO.fechamentoDe(anterior);
+        LocalDate inicio = CICLO.fechamentoDe(anterior.minusMonths(1));
+        OfxFicticio arquivo = OfxFicticio.vazio().periodo(dia(inicio), dia(fechamento));
+        if (comFarmacia) {
+            arquivo = arquivo.com("DEBIT", dia(inicio.plusDays(4)), "-30.00", "f6", "Farmacia");
+        }
+        return arquivo
+                .com("DEBIT", dia(inicio.plusDays(2)), "-100.00", "d4", "Mercado")
+                .com("DEBIT", dia(inicio.plusDays(3)), "-10.00", "e5", "Banca")
+                .com("DEBIT", dia(inicio.plusDays(3)), "-40.00", "g7", "Cobranca indevida")
+                .saldo(comFarmacia ? "-180.00" : "-150.00")
+                .bytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void classifica_no_rascunho_efetiva_tudo_de_uma_vez_e_a_releitura_paga_so_o_que_entrou() {
+        var sessao = novaSessao("rascunho");
+        Integer corrente = criarCorrente(sessao);
+        Integer cartao = criarCartao(sessao, corrente);
+        Integer meio = meioDe(sessao, cartao);
+        Integer compras = criarCategoria(sessao, "Compras", "SAIDA");
+        YearMonth competenciaAnterior = aberta().minusMonths(1);
+        String vencimento = CICLO.vencimentoDe(competenciaAnterior).toString();
+
+        var itens = (List<Map<String, Object>>) ler(sessao, cartao,
+                ofxDaAnteriorParaClassificar(false), null).getBody().get("itens");
+        assertThat(itens).extracting(i -> i.get("descricao"))
+                .containsExactly("Mercado", "Banca", "Cobranca indevida");
+        Object mercado = itens.get(0).get("chave");
+        Object indevida = itens.get(2).get("chave");
+
+        assertThat(rascunho(sessao, cartao, List.of(mercado), "CLASSIFICAR", compras)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(rascunho(sessao, cartao, List.of(indevida), "IGNORAR", null)
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        var comRascunho = (List<Map<String, Object>>) ler(sessao, cartao,
+                ofxDaAnteriorParaClassificar(false), null).getBody().get("itens");
+        assertThat(comRascunho).extracting(i -> ((Map<String, Object>) i.get("rascunho")).get("categoriaId"),
+                        i -> ((Map<String, Object>) i.get("rascunho")).get("ignorada"))
+                .containsExactly(tuple(compras, false), tuple(null, false), tuple(null, true));
+        assertThat(faturaSeExistir(sessao, cartao, competenciaAnterior)).isNull();
+
+        Map<String, Object> comCategoria = new HashMap<>(itemDe(itens.get(0), null));
+        comCategoria.put("categoriaId", compras);
+        var efetivada = efetivar(sessao, cartao, meio, competenciaAnterior,
+                Map.of("contaId", corrente, "data", vencimento),
+                List.of(comCategoria, itemDe(itens.get(1), null)), List.of(indevida));
+        assertThat(efetivada.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(efetivada.getBody()).containsEntry("faturaCriada", true);
+        assertThat((Map<String, Object>) efetivada.getBody().get("pagamento"))
+                .containsEntry("valorCentavos", 11000).containsEntry("complementar", false);
+
+        var lancados = (List<Map<String, Object>>) efetivada.getBody().get("itens");
+        assertThat(detalhe(sessao, lancados.get(0).get("lancamentoId"))).containsKey("categoria");
+        assertThat(detalhe(sessao, lancados.get(1).get("lancamentoId")))
+                .doesNotContainKey("categoria");
+        assertThat(faturaDe(sessao, cartao, competenciaAnterior))
+                .containsEntry("totalCentavos", 11000).containsEntry("aPagarCentavos", 0);
+
+        var releitura = (List<Map<String, Object>>) ler(sessao, cartao,
+                ofxDaAnteriorParaClassificar(false), null).getBody().get("itens");
+        assertThat(releitura).extracting(i -> i.get("estado"))
+                .containsExactly("JA_IMPORTADO", "JA_IMPORTADO", "IGNORADO");
+        assertThat(releitura).extracting(i -> ((Map<String, Object>) i.get("rascunho")).get("ignorada"))
+                .containsOnly(false);
+
+        var comNova = (List<Map<String, Object>>) ler(sessao, cartao,
+                ofxDaAnteriorParaClassificar(true), null).getBody().get("itens");
+        assertThat(comNova).extracting(i -> i.get("descricao"), i -> i.get("estado"))
+                .startsWith(tuple("Farmacia", "NOVO"));
+
+        var complemento = efetivar(sessao, cartao, meio, competenciaAnterior, null,
+                List.of(itemDe(comNova.get(0), null)), List.of());
+        assertThat(complemento.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat((Map<String, Object>) complemento.getBody().get("pagamento"))
+                .containsEntry("valorCentavos", 3000).containsEntry("complementar", true)
+                .containsEntry("contaPagadoraId", corrente).containsEntry("dia", vencimento);
+        assertThat(faturaDe(sessao, cartao, competenciaAnterior))
+                .containsEntry("totalCentavos", 14000).containsEntry("aPagarCentavos", 0)
+                .containsEntry("encerrada", true);
+
+        var deNovo = efetivar(sessao, cartao, meio, competenciaAnterior, null, List.of(),
+                List.of(indevida));
+        assertThat(deNovo.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    private ResponseEntity<Map<String, Object>> rascunho(Sessao sessao, Integer cartao,
+            List<Object> chaves, String acao, Integer categoria) {
+        Map<String, Object> corpo = new HashMap<>();
+        corpo.put("contaId", cartao);
+        corpo.put("chaves", chaves);
+        corpo.put("acao", acao);
+        corpo.put("categoriaId", categoria);
+        return troca(http().put().uri(caminho(sessao, "/importacoes/faturas-ofx/rascunho"))
+                .body(corpo), sessao);
+    }
+
+    private Map<String, Object> faturaDe(Sessao sessao, Integer cartao, YearMonth competencia) {
+        return faturas(sessao, cartao).stream()
+                .filter(f -> competencia.toString().equals(f.get("competencia")))
+                .findFirst().orElseThrow();
+    }
+
+    private Map<String, Object> faturaSeExistir(Sessao sessao, Integer cartao,
+            YearMonth competencia) {
+        return faturas(sessao, cartao).stream()
+                .filter(f -> competencia.toString().equals(f.get("competencia")))
+                .findFirst().orElse(null);
     }
 
     @Test
@@ -293,13 +410,27 @@ class FaturaOfxIT {
     private ResponseEntity<Map<String, Object>> lancar(Sessao sessao, Integer cartao,
             Integer meio, YearMonth competencia, Integer categoria, Map<String, Object> pagamento,
             List<Map<String, Object>> itens) {
+        List<Map<String, Object>> classificados = new ArrayList<>();
+        for (Map<String, Object> item : itens) {
+            Map<String, Object> copia = new HashMap<>(item);
+            if (copia.get("casarCom") == null) {
+                copia.put("categoriaId", categoria);
+            }
+            classificados.add(copia);
+        }
+        return efetivar(sessao, cartao, meio, competencia, pagamento, classificados, List.of());
+    }
+
+    private ResponseEntity<Map<String, Object>> efetivar(Sessao sessao, Integer cartao,
+            Integer meio, YearMonth competencia, Map<String, Object> pagamento,
+            List<Map<String, Object>> itens, List<Object> ignorados) {
         Map<String, Object> corpo = new HashMap<>();
         corpo.put("contaId", cartao);
         corpo.put("meioId", meio);
         corpo.put("competencia", competencia.toString());
-        corpo.put("categoriaId", categoria);
         corpo.put("pagamento", pagamento);
         corpo.put("itens", new ArrayList<>(itens));
+        corpo.put("ignorados", new ArrayList<>(ignorados));
         return troca(http().post().uri(caminho(sessao, "/importacoes/faturas-ofx/lancamentos"))
                 .body(corpo), sessao);
     }
