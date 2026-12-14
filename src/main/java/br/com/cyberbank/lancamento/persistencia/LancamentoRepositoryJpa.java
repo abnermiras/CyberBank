@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import br.com.cyberbank.lancamento.dominio.Cursor;
 import br.com.cyberbank.lancamento.dominio.FiltroDeExtrato;
@@ -114,6 +115,34 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
                 .stream()
                 .map(LancamentoRepositoryJpa::paraDominio)
                 .toList();
+    }
+
+    @Override
+    public List<Lancamento> listarDaContaPorEfeito(Long contaId, LocalDate de, LocalDate ate) {
+        return jpa.findByContaIdAndDataEfeitoBetweenOrderByDataEfeitoAscIdAsc(contaId, de, ate)
+                .stream()
+                .map(LancamentoRepositoryJpa::paraDominio)
+                .toList();
+    }
+
+    @Override
+    public Map<Long, Long> faturaPagaPorTransferencia(Collection<Long> transferencias) {
+        return transferencias.isEmpty()
+                ? Map.of()
+                : jpa.faturasPagas(transferencias).stream()
+                        .collect(Collectors.toUnmodifiableMap(linha -> (Long) linha[0],
+                                linha -> (Long) linha[1]));
+    }
+
+    @Override
+    public Optional<Lancamento> buscarAberturaDaConta(Long contaId) {
+        return jpa.findFirstByContaIdAndDoCicloTrueOrderByIdAsc(contaId)
+                .map(LancamentoRepositoryJpa::paraDominio);
+    }
+
+    @Override
+    public boolean contaTemLancamentoAntesDe(Long contaId, LocalDate dia) {
+        return jpa.existsByContaIdAndDataEfeitoBefore(contaId, dia);
     }
 
     @Override

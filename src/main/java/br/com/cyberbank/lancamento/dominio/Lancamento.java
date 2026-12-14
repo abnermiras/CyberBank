@@ -51,6 +51,18 @@ public record Lancamento(
                 Situacao.REALIZADO, null, null, null, null, null, null, null, true, null, agora);
     }
 
+    public Lancamento comAberturaRedefinida(Long novaCategoriaId, long saldoComSinal,
+            LocalDate dia) {
+
+        if (!doCiclo || saldoComSinal == 0) {
+            throw new IllegalArgumentException("so a abertura se redefine, e nunca para zero");
+        }
+        return new Lancamento(id, ambienteId, contaId, meioId, novaCategoriaId, autorId,
+                Sentido.de(saldoComSinal), Math.abs(saldoComSinal), dia, dia, descricao, situacao,
+                transferenciaId, estornoDeId, faturaId, pagamentoDeFaturaId, rolagemDeFatura,
+                parcelamentoId, recorrenciaId, true, estabelecimento, criadoEm);
+    }
+
     public static Lancamento deRendimento(Long ambienteId, Long contaId, Long categoriaId,
             Long autorId, long diferencaComSinal, LocalDate dia, Instant agora) {
 

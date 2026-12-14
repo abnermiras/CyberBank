@@ -19,8 +19,8 @@ com `CHECK`.
 
 As tabelas **do ambiente** — as que têm `ambiente_id` — estão em
 `docs/03-dados/catalogo-tabelas-do-ambiente.md`, e as do **cartão** (`fatura` e `parcelamento`)
-em `docs/03-dados/catalogo-tabelas-do-cartao.md`, e as da **importação** (`origem_de_importacao`
-e `rascunho_de_fatura_ofx`) em `docs/03-dados/catalogo-tabelas-da-importacao.md`, que saíram
+em `docs/03-dados/catalogo-tabelas-do-cartao.md`, e as da **importação** (`origem_de_importacao`,
+`rascunho_de_fatura_ofx` e as três do extrato) em `docs/03-dados/catalogo-tabelas-da-importacao.md`, que saíram
 daquele quando ele passou das 300 linhas. Aqui ficam as do **usuário** e as de **ligação**, mais as funções de contexto que todas
 as políticas leem.
 
@@ -42,6 +42,9 @@ as políticas leem.
 | `parcelamento` | **do ambiente** (cartão) | `V011` · `V018` |
 | `origem_de_importacao` | **do ambiente** | `V019` · `V020` · `V021` · `V022` |
 | `rascunho_de_fatura_ofx` | **do ambiente** | `V022` |
+| `linha_de_extrato` | **do ambiente** | `V023` |
+| `linha_de_extrato_lancamento` | **do ambiente** | `V023` |
+| `rascunho_de_extrato` | **do ambiente** | `V023` |
 
 ## Funções de contexto
 

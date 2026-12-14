@@ -2,7 +2,7 @@
 id: 02-dominio/importacao-conciliacao
 titulo: Importacao e conciliacao
 dono: como fontes externas viram lancamentos sem duplicar
-ler-junto: [05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx, 02-dominio/lancamento, 06-interface/importacao]
+ler-junto: [05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx, 05-integracoes/ofx-conta, 02-dominio/lancamento, 06-interface/importacao]
 status: rascunho
 ---
 
@@ -15,26 +15,26 @@ e salva**. É diferente de **capturar** (notificação, voz), que não passa por
 
 **O boleto existe de ponta a ponta**: leitura, origem e salvar (pacote `importacao`, `V019`,
 `docs/04-api/endpoints-importacoes.md`) e a tela (`docs/06-interface/importacao.md`). O
-holerite também. A **fatura de cartão por OFX** está em construção; o OFX de extrato não começou.
+holerite, a **fatura de cartão por OFX** e o **extrato de conta por OFX** também.
 
 ## Fontes
 
 | Fonte | Formato | O que vira lançamento | Doc da borda | Estado |
 |---|---|---|---|---|
 | Boleto de condomínio | PDF digital (texto selecionável) | cada linha da **composição da cobrança** que o usuário escolher | `05-integracoes/boleto-condominio` | construída |
-| Holerite | PDF digital (texto selecionável) | cada linha do **quadro de vencimentos e descontos** que o usuário escolher | `05-integracoes/holerite` | em construção |
-| Fatura de cartão | OFX, de qualquer banco | cada transação da fatura que o usuário escolher, **menos** o pagamento da fatura anterior, e casando com o que o cartão já tem | `05-integracoes/ofx` | em construção |
-| Extrato do banco | OFX | cada transação, **menos** o pagamento de boleto já lançado | `05-integracoes/ofx` | depois da fatura |
+| Holerite | PDF digital (texto selecionável) | cada linha do **quadro de vencimentos e descontos** que o usuário escolher | `05-integracoes/holerite` | construída |
+| Fatura de cartão | OFX, de qualquer banco | cada transação da fatura que o usuário escolher, **menos** o pagamento da fatura anterior, e casando com o que o cartão já tem | `05-integracoes/ofx` | construída |
+| Extrato de conta | OFX, de qualquer banco | cada transação que **ainda não está no sistema** | `05-integracoes/ofx-conta` | construída |
 
 ## O que existe, e o que não existe
 
 | Coisa | O que é | Onde vive |
 |---|---|---|
-| **Item importado** | Uma linha lida no arquivo: descrição, valor, data proposta, posição | **Só na resposta da leitura e na tela.** O servidor não o guarda. Exceção: na fatura por OFX, a **escolha** do usuário sobre a linha fica no rascunho (*Fatura de cartão: classificar e efetivar*) |
+| **Item importado** | Uma linha lida no arquivo: descrição, valor, data proposta, posição | **Só na resposta da leitura e na tela.** O servidor não o guarda. Exceção: na fatura e no extrato por OFX, a **escolha** do usuário sobre a linha fica no rascunho (*Fatura de cartão: classificar e efetivar*) |
 | **Origem** | O registro de que um lançamento nasceu de uma linha de um documento: identidade do documento + posição da linha | Tabela própria deste pacote — ver *Onde a origem mora* |
 
 **O servidor não guarda arquivo, importação nem item.** Ler devolve os itens; salvar cria
-lançamentos com origem. Entre um e outro, o estado é da tela. A fatura por OFX guarda só a
+lançamentos com origem. Entre um e outro, o estado é da tela. A fatura e o extrato por OFX guardam só a
 escolha de cada linha, pela `chave` dela, e nunca a linha lida. *(O arquivo não é guardado —
 `05-integracoes/boleto-condominio`. Sem ele, guardar a importação seria guardar o estado de
 algo que não se pode reabrir.)*
@@ -229,16 +229,55 @@ lançamento **não sabe que a importação existe** (`ADR-0010`, regra 8 do `CLA
 lançamento. *(Coluna no lançamento foi descartada: poria a regra da importação em outro pacote,
 e o `lancamento.md` já reserva o nome `origem` para outra pergunta — ciclo × pessoa.)*
 
-## Conciliação boleto × OFX
+## Extrato de conta: o que cada linha vira
 
-**O boleto é o detalhe; o débito do OFX é a liquidação.** Quando o OFX trouxer o pagamento de
-um boleto já lançado, ele **não vira lançamento novo**. Ele se casa com **os lançamentos que
-têm origem naquele boleto** e, no máximo, traz a **data real do pagamento** para eles.
+O extrato repete fatos que o sistema já tem. Por isso a pergunta de cada linha é **o que ela já
+é**, antes de que categoria ela leva:
 
-Sem essa regra, o mesmo condomínio entra duas vezes: uma em linhas e outra no total.
+| Saída | Efeito ao efetivar |
+|---|---|
+| **Lançar** | Lançamento com categoria, ou sem (vai para Pendências) |
+| **Já está no sistema** | Só grava o **vínculo** da linha com um ou mais lançamentos. Não altera nenhum deles |
+| **Transferência** | Cria os dois lados. A outra conta tem de estar acessível; se for `APLICACAO`, é aporte ou resgate. Não pode ser `CARTAO` |
+| **Ignorar** | Gravada como ignorada, não volta |
+| **Deixar para depois** | Nada é gravado, e a linha volta na próxima leitura |
 
-Como não há importação guardada, o casamento parte da origem: os lançamentos com aquela
-`fonte` e aquele `documento`. Como casar (valor, data, texto) é decisão da fase do OFX.
+Dinheiro que vai para a conta de outra pessoa, não cadastrada, é gasto ou receita comum.
+
+### Com o que a linha casa
+
+| Procura, nesta ordem | Casa quando |
+|---|---|
+| **Pagamento de fatura** | A linha é pagamento de fatura e há pagamento de uma fatura saindo da conta a até **10 dias**. O valor pode diferir, pelos ignorados (`ADR-0020`) |
+| **Holerite** | Vencimentos menos descontos do documento = valor, a até **3 dias** da data de pagamento |
+| **Boleto** | Valor do documento = valor, a até **10 dias** do vencimento |
+| **Qualquer lançamento da conta** | Mesmo valor e sentido, a até **3 dias**. Pega o digitado à mão e o outro lado de uma transferência |
+
+Valem o tipo mais específico, o valor mais próximo e depois a data. **Um lançamento casa com uma
+linha só.** No holerite e no boleto a comparação é com o valor **do documento**: se o usuário não
+lançou todas as linhas dele, o casamento vale e a tela mostra a diferença.
+
+Vem casado por padrão, mas é sugestão: o usuário pode lançar a linha como nova. O casamento não
+muda a data do lançamento.
+
+**Pagamento de fatura sem par fica para depois, e nunca vira gasto.** Quando a fatura for
+importada, a releitura do extrato casa. Pelo mesmo motivo o holerite, o boleto e a fatura do mês
+devem entrar **antes** do extrato: depois dele, entrariam em dobro.
+
+### A abertura da conta
+
+Importar um período anterior ao cadastro da conta somaria o passado em cima de um saldo que já o
+inclui. Quando o arquivo começa **antes da abertura, ou no dia seguinte a ela**, o sistema propõe
+mudá-la para a véspera do período, com o saldo que o banco tinha naquele dia. Se já houver
+lançamentos anteriores, eles são descontados. O usuário vê o antes e o depois e pode recusar. Nos
+demais arquivos a abertura não muda (`ADR-0021`). Só a conta do próprio ambiente: numa conta
+compartilhada, a abertura é do dono.
+
+### Onde o vínculo mora
+
+Em tabela própria, e não na origem: os lançamentos do boleto e do holerite já têm a origem deles.
+Linha não ignorada **e sem vínculo** conta como aberta, e é por isso que excluir o lançamento a
+devolve ao grid (`docs/03-dados/catalogo-tabelas-da-importacao.md`).
 
 ## Invariantes
 
@@ -247,19 +286,12 @@ Como não há importação guardada, o casamento parte da origem: os lançamento
 - Uma linha de um documento vira no máximo um lançamento por ambiente.
 - Leitura que não confere não produz item.
 - Nenhum arquivo importado é guardado.
-- O débito do OFX que paga um boleto lançado não gera lançamento.
+- A linha do extrato que casa não gera lançamento, e pagamento de fatura nunca vira gasto.
 - Casar um item com um lançamento que já existe só grava a origem: não move, não reescreve.
-
-## Decisões em aberto
-
-| Pergunta | Por que importa |
-|---|---|
-| O casamento do débito do OFX com o boleto: por valor total, por data, por texto? E com dois boletos de mesmo valor? | É a chave de conciliação da Fase 2 |
 
 ## O que ainda não existe
 
-O OFX de extrato e a conciliação com o boleto. A fatura por OFX é construída em fatias:
-leitor, banco, aplicação e API, tela (`05-integracoes/ofx`, *Pronto quando*).
+Aprender a categoria ou a conta pelo nome do favorecido, e tratar reembolso como estorno.
 
 ## Fronteiras com outros docs
 
@@ -267,7 +299,7 @@ leitor, banco, aplicação e API, tela (`05-integracoes/ofx`, *Pronto quando*).
 |---|---|
 | Como o PDF do boleto é lido, e por que não é guardado | `05-integracoes/boleto-condominio` |
 | Como o PDF do holerite é lido | `05-integracoes/holerite` |
-| Como o OFX é lido, os perfis por banco e a chave de cada linha | `05-integracoes/ofx` |
+| Como o OFX é lido, os perfis por banco e a chave de cada linha | `05-integracoes/ofx`, `05-integracoes/ofx-conta` |
 | Em que fatura o item importado nasce | `ADR-0019` |
 | A tela do tipo, da conta, do envio e do grid | `06-interface/importacao` |
 | Campos e invariantes do lançamento | `02-dominio/lancamento` |

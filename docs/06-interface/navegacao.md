@@ -128,7 +128,7 @@ esperando, senão ensina que o app está quebrado.
 Importar é uma ação de uma vez por mês, não uma pergunta que a tela responde, e o que ela
 produz aparece no Extrato — é dali que se sai e para lá que se volta. A tela tem rota própria
 (`#/importacao`) e é de `docs/06-interface/importacao.md`. O botão só existe quando funciona:
-o leitor não o vê. Quando o OFX chegar, entra pela mesma porta.
+o leitor não o vê. O OFX, de fatura e de extrato, entra pela mesma porta.
 
 Ainda não existem: o convite de pessoas para um ambiente e a lista de sessões. Os dois têm
 **espaço reservado no Perfil**, dizendo o que esperam.

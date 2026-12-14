@@ -25,6 +25,19 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
 
     List<LancamentoEntity> findByPagamentoDeFaturaIdOrderByDataEventoAscIdAsc(Long faturaId);
 
+    List<LancamentoEntity> findByContaIdAndDataEfeitoBetweenOrderByDataEfeitoAscIdAsc(
+            Long contaId, LocalDate de, LocalDate ate);
+
+    @Query("""
+            select l.transferenciaId, l.pagamentoDeFaturaId from LancamentoEntity l
+             where l.transferenciaId in :transferencias and l.pagamentoDeFaturaId is not null
+            """)
+    List<Object[]> faturasPagas(@Param("transferencias") Collection<Long> transferencias);
+
+    Optional<LancamentoEntity> findFirstByContaIdAndDoCicloTrueOrderByIdAsc(Long contaId);
+
+    boolean existsByContaIdAndDataEfeitoBefore(Long contaId, LocalDate dia);
+
     List<LancamentoEntity> findByRecorrenciaIdAndAmbienteIdOrderByIdAsc(Long recorrenciaId,
             Long ambienteId);
 

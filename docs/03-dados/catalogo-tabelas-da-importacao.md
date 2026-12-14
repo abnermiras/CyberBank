@@ -1,14 +1,15 @@
 ---
 id: 03-dados/catalogo-tabelas-da-importacao
 titulo: Catalogo de tabelas da importacao
-dono: definicao coluna a coluna de origem_de_importacao e rascunho_de_fatura_ofx, com constraints, indices e politicas
+dono: definicao coluna a coluna de origem_de_importacao, dos rascunhos e da linha de extrato, com constraints, indices e politicas
 ler-junto: [03-dados/catalogo-tabelas-do-ambiente, 02-dominio/importacao-conciliacao]
 status: ativo
 ---
 
 # Catálogo de tabelas da importação
 
-`origem_de_importacao` e `rascunho_de_fatura_ofx`. As duas são **da família do ambiente** — têm
+`origem_de_importacao`, `rascunho_de_fatura_ofx`, `linha_de_extrato`,
+`linha_de_extrato_lancamento` e `rascunho_de_extrato`. Todas são **da família do ambiente** — têm
 `ambiente_id` e política de RLS por ambiente, como as de
 `docs/03-dados/catalogo-tabelas-do-ambiente.md` —, e saíram para cá quando aquele doc passou das
 300 linhas do `CONVENTIONS`, pelo mesmo corte por assunto do catálogo do cartão.
@@ -76,3 +77,52 @@ fica sem escolha.
 
 **RLS:** habilitado e forçado, `ambiente_id = app_ambiente_id()`, sem o `OR` do `ADR-0004`, como
 a origem.
+
+## `linha_de_extrato` — família do ambiente (`V023`)
+
+A linha do extrato de conta que já foi efetivada ou ignorada (`ADR-0021`). **Não guarda valor,
+data nem texto.**
+
+| Coluna | Tipo | Nulo | Default | Nota |
+|---|---|---|---|---|
+| `id` | `bigint` identity | não | — | PK |
+| `ambiente_id` | `bigint` | não | — | FK → `ambiente`, `ON DELETE CASCADE` |
+| `conta_id` | `bigint` | não | — | FK → `conta`, `ON DELETE CASCADE` |
+| `chave` | `varchar(32)` | não | — | Hex de 32 (`docs/05-integracoes/ofx-conta.md`) |
+| `ignorada` | `boolean` | não | `false` | |
+| `criado_em` | `timestamptz` | não | `now()` | |
+
+`uq_linha_de_extrato_chave` `(ambiente_id, chave)` impede efetivar a mesma linha duas vezes.
+`uq_linha_de_extrato_ambiente` `(id, ambiente_id)` existe para a FK composta da tabela seguinte.
+
+## `linha_de_extrato_lancamento` — família do ambiente (`V023`)
+
+O vínculo da linha com **um ou mais** lançamentos.
+
+| Coluna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `id` | `bigint` identity | não | PK |
+| `ambiente_id` | `bigint` | não | FK → `ambiente`, `ON DELETE CASCADE` |
+| `linha_id` | `bigint` | não | FK `(linha_id, ambiente_id)` → `linha_de_extrato`, `ON DELETE CASCADE` |
+| `lancamento_id` | `bigint` | não | FK → `lancamento`, **`ON DELETE CASCADE`** |
+
+`uq_linha_de_extrato_lancamento` `(lancamento_id, ambiente_id)`: um lançamento casa com uma linha
+só. Linha não ignorada sem nenhum vínculo conta como **aberta**: é o `CASCADE` do lançamento que
+a devolve ao grid.
+
+## `rascunho_de_extrato` — família do ambiente (`V023`)
+
+A escolha sobre uma linha do extrato antes de efetivar. Some quando a linha é efetivada.
+
+| Coluna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `id` | `bigint` identity | não | PK |
+| `ambiente_id`, `conta_id` | `bigint` | não | FKs com `ON DELETE CASCADE` |
+| `chave` | `varchar(32)` | não | Única por ambiente, hex de 32 |
+| `decisao` | `varchar(20)` | sim | `LANCAR`, `CASAR`, `TRANSFERIR`, `IGNORAR` ou `ADIAR`. Nula = o padrão da linha |
+| `categoria_id` | `bigint` | sim | FK `(categoria_id, ambiente_id)` → `categoria`. Só com `LANCAR` |
+| `outra_conta_id` | `bigint` | sim | FK → `conta`, `ON DELETE CASCADE`. Obrigatória com `TRANSFERIR`, proibida fora |
+| `descricao` | `varchar(200)` | sim | A editada; nula = a do arquivo |
+| `atualizado_em` | `timestamptz` | não | Default `now()` |
+
+**RLS das três:** habilitado e forçado, `ambiente_id = app_ambiente_id()`, como a origem.

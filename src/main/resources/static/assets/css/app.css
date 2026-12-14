@@ -646,6 +646,10 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .imp-sub .link{background:none;border:0;padding:0;font:inherit;color:var(--cyan);cursor:pointer;
   text-decoration:underline}
 #ofxCampos select + select{display:block}
+.imp-sub .imp-difere{color:var(--acid)}
+.imp-abertura{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.imp-abertura input{width:16px;height:16px;margin-top:3px;flex:none;accent-color:var(--acid)}
+#extAbertura .aviso + .aviso{margin-top:10px}
 
 .imp-rodape{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px;
   padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}

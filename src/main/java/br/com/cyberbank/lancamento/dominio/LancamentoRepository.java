@@ -3,6 +3,7 @@ package br.com.cyberbank.lancamento.dominio;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface LancamentoRepository {
@@ -20,6 +21,14 @@ public interface LancamentoRepository {
     List<Lancamento> listarDaFatura(Long faturaId);
 
     List<Lancamento> listarPagamentosDaFatura(Long faturaId);
+
+    List<Lancamento> listarDaContaPorEfeito(Long contaId, LocalDate de, LocalDate ate);
+
+    Map<Long, Long> faturaPagaPorTransferencia(Collection<Long> transferencias);
+
+    Optional<Lancamento> buscarAberturaDaConta(Long contaId);
+
+    boolean contaTemLancamentoAntesDe(Long contaId, LocalDate dia);
 
     List<Lancamento> listarDoParcelamento(Long parcelamentoId, Long ambienteId);
 

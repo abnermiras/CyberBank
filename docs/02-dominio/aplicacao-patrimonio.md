@@ -72,6 +72,9 @@ tabela nova.
 O lançamento de rendimento carrega a categoria de sistema "Rendimento" e não entra no fluxo de caixa — ele não é
 receita da vida, é a aplicação valendo mais. Nasce `REALIZADO`: o valor informado é o de hoje.
 
+A **conta corrente que rende** também recebe esse lançamento, pela importação do extrato, com o
+valor que o banco informou no mês (`docs/05-integracoes/ofx-conta.md`).
+
 **Quando o usuário passa meses sem atualizar, o sistema não faz nada com o número — e diz
 isso.** É a **regra 7** do `CLAUDE.md`: valor informado nunca é extrapolado nem corrigido
 sozinho. Não há rendimento estimado nem projeção de curva; o saldo continua sendo o último

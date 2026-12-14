@@ -4,6 +4,7 @@ const Importacao = {
     BOLETO_CONDOMINIO_NEON: 'Boleto Condomínio - Neon',
     HOLERITE: 'Holerite',
     FATURA_OFX: 'Fatura de cartão (OFX)',
+    EXTRATO_OFX: 'Extrato de conta (OFX)',
   },
 
   contas: [],
@@ -30,6 +31,7 @@ const Importacao = {
     Importacao.recomecar();
     ImportacaoHolerite.zerar();
     ImportacaoFaturaOfx.zerar();
+    ImportacaoExtratoOfx.zerar();
 
     const soLeitura = Contexto.ambiente.papel === 'LEITOR';
     document.getElementById('impSoLeitura').classList.toggle('hidden', !soLeitura);
@@ -77,23 +79,25 @@ const Importacao = {
   desenharEtapas() {
     const comDocumento = Importacao.leitura !== null;
     const travado = comDocumento || Importacao.ocupado || ImportacaoHolerite.travado()
-      || ImportacaoFaturaOfx.travado();
+      || ImportacaoFaturaOfx.travado() || ImportacaoExtratoOfx.travado();
 
     const tipo = document.getElementById('impTipo');
     tipo.value = Importacao.tipo;
     tipo.disabled = travado;
 
-    if (Importacao.tipo === 'HOLERITE' || Importacao.tipo === 'FATURA_OFX') {
+    const proprias = {
+      HOLERITE: ImportacaoHolerite,
+      FATURA_OFX: ImportacaoFaturaOfx,
+      EXTRATO_OFX: ImportacaoExtratoOfx,
+    };
+    const propria = proprias[Importacao.tipo];
+    Object.values(proprias).filter((tela) => tela !== propria).forEach((tela) => tela.esconder());
+    if (propria) {
       document.getElementById('impCampoConta').classList.add('hidden');
       document.getElementById('impEnvio').classList.add('hidden');
-      const [este, outro] = Importacao.tipo === 'HOLERITE'
-        ? [ImportacaoHolerite, ImportacaoFaturaOfx] : [ImportacaoFaturaOfx, ImportacaoHolerite];
-      outro.esconder();
-      este.desenharEtapas();
+      propria.desenharEtapas();
       return;
     }
-    ImportacaoHolerite.esconder();
-    ImportacaoFaturaOfx.esconder();
 
     const boletos = Importacao.contasComBoleto();
     if (!boletos.some((m) => String(m.id) === Importacao.meioId)) Importacao.meioId = '';

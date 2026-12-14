@@ -10,7 +10,8 @@ status: ativo
 
 Família do ambiente, sob `/api/v1/ambientes/{ambienteId}/importacoes` (`docs/04-api/convencoes.md`).
 A regra é de `docs/02-dominio/importacao-conciliacao.md`; como o PDF é lido, de
-`docs/05-integracoes/boleto-condominio.md`.
+`docs/05-integracoes/boleto-condominio.md`. O extrato de conta está em
+`docs/04-api/endpoints-importacoes-extrato.md`.
 
 **São dois passos, e entre eles o servidor não guarda nada.** Ler devolve os itens; lançar cria
 os lançamentos com origem. O estado do grid é da tela. Os dois alteram dado na leitura do

@@ -34,6 +34,22 @@ class LeitorDeOfxTest {
     }
 
     @Test
+    void extrato_de_conta_traz_o_rendimento_e_o_dia_do_saldo_e_a_fatura_se_diz_de_cartao() {
+        ExtratoOfx conta = leitor.ler(OfxFicticio.vazio().periodo("20270101", "20270131")
+                .com("DEBIT", "20270110", "-10.00", "a", "Padaria")
+                .saldo("990.50").rendimento("0.50").daConta());
+
+        assertThat(conta.deCartao()).isFalse();
+        assertThat(conta.saldoCentavos()).isEqualTo(99050L);
+        assertThat(conta.saldoEm()).isEqualTo(LocalDate.of(2027, 1, 31));
+        assertThat(conta.rendimentoCentavos()).isEqualTo(50L);
+
+        ExtratoOfx cartao = leitor.ler(OfxFicticio.padrao().bytes(StandardCharsets.US_ASCII));
+        assertThat(cartao.deCartao()).isTrue();
+        assertThat(cartao.rendimentoCentavos()).isNull();
+    }
+
+    @Test
     void periodo_e_saldo_vem_do_banktranlist_e_do_ledgerbal() {
         ExtratoOfx extrato = leitor.ler(OfxFicticio.padrao().bytes(StandardCharsets.US_ASCII));
 

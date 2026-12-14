@@ -3,6 +3,7 @@ package br.com.cyberbank.importacao.persistencia;
 import java.util.Collection;
 import java.util.List;
 
+import br.com.cyberbank.importacao.dominio.OrigemDeImportacao;
 import br.com.cyberbank.importacao.dominio.TipoDeDocumento;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,6 +40,15 @@ interface OrigemDeImportacaoJpa extends JpaRepository<OrigemDeImportacaoEntity, 
              where o.ambienteId = :ambienteId and o.lancamentoId in :lancamentos
             """)
     List<Long> comOrigem(@Param("ambienteId") Long ambienteId,
+            @Param("lancamentos") Collection<Long> lancamentos);
+
+    @Query("""
+            select new br.com.cyberbank.importacao.dominio.OrigemDeImportacao(
+                   o.ambienteId, o.fonte, o.documento, cast(o.linha as integer), o.lancamentoId)
+              from OrigemDeImportacaoEntity o
+             where o.ambienteId = :ambienteId and o.lancamentoId in :lancamentos
+            """)
+    List<OrigemDeImportacao> dosLancamentos(@Param("ambienteId") Long ambienteId,
             @Param("lancamentos") Collection<Long> lancamentos);
 
     @Query("""

@@ -106,6 +106,7 @@ Erro previsível tem código, e **o código entra aqui antes de existir no códi
 | `TIPO_DE_CONTA_IMUTAVEL` | 409 | Trocar o tipo de uma conta que já tem lançamento |
 | `CONTA_NAO_E_APLICACAO` | 409 | Informar o **valor atual** de uma conta que não é `APLICACAO`. O saldo das outras é a soma do que se movimentou de verdade; informá-lo à mão seria inventar dinheiro sem fato por trás (`docs/02-dominio/aplicacao-patrimonio.md`) |
 | `CONTA_NAO_E_CARTAO` | 409 | Ler fatura, limite ou ciclo de uma conta que não é `CARTAO`. Fatura é recorte de um período do **contrato de cartão**, e as outras contas não têm ciclo nenhum para recortar (`docs/02-dominio/fatura-cartao.md`) |
+| `CONTA_NAO_E_CORRENTE` | 409 | Importar extrato numa conta que não é `CORRENTE` (`docs/05-integracoes/ofx-conta.md`) |
 | `MEIO_INCOMPATIVEL_COM_CONTA` | 409 | O tipo do meio não casa com o tipo da conta: `DEBITO`/`PIX`/`BOLETO` fora de uma `CORRENTE`, `DINHEIRO` fora de uma `CARTEIRA`, `BENEFICIO` fora de uma `BENEFICIO`, `CREDITO` fora de uma `CARTAO` — ou qualquer meio apontando para uma `APLICACAO`, com que não se paga (`docs/02-dominio/meio-de-pagamento.md`) |
 | `TIPO_DE_MEIO_IMUTAVEL` | 409 | Trocar o tipo de um meio que já tem lançamento |
 | `MEIO_COM_LANCAMENTO` | 409 | Excluir um meio que já teve lançamento. O caminho é inativar |
@@ -130,7 +131,7 @@ Erro previsível tem código, e **o código entra aqui antes de existir no códi
 | `DOCUMENTO_DE_OUTRO_TIPO` | 422 | O PDF se leu, mas não é um documento do tipo escolhido: falta a marca da administradora, o quadro da composição ou uma linha digitável com dígitos verificadores válidos |
 | `COMPOSICAO_NAO_CONFERE` | 422 | O documento é do tipo, mas a leitura não fecha: quadro fora do formato, linha incompleta, ou a soma das linhas diferente do total, do valor impresso ou da linha digitável. **A leitura é tudo ou nada** (`docs/02-dominio/importacao-conciliacao.md`) |
 | `MEIO_NAO_E_BOLETO` | 409 | Salvar itens de um boleto num meio que não é `BOLETO`. O sistema não cria o meio sozinho |
-| `LINHA_JA_LANCADA` | 409 | Salvar uma linha de documento que já virou lançamento neste ambiente. A origem é única por ambiente, documento e linha |
+| `LINHA_JA_LANCADA` | 409 | Salvar uma linha de documento que já virou lançamento neste ambiente. A origem é única por ambiente, documento e linha. Vale também para a linha do extrato já efetivada ou ignorada |
 | `MEIO_FORA_DA_CONTA_CORRENTE` | 409 | Salvar itens de um holerite num meio que não move conta `CORRENTE` (cartão, dinheiro, benefício) |
 
 **Cada linha aponta para uma invariante já escrita no domínio.** Código novo sem invariante

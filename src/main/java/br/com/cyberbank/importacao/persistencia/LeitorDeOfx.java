@@ -22,6 +22,7 @@ import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
 import br.com.cyberbank.importacao.dominio.ExtratoOfx;
 import br.com.cyberbank.importacao.dominio.OfxGateway;
+import br.com.cyberbank.importacao.dominio.TextoNormalizado;
 import br.com.cyberbank.importacao.dominio.TransacaoOfx;
 
 import org.slf4j.Logger;
@@ -37,7 +38,7 @@ public class LeitorDeOfx implements OfxGateway {
     private static final Pattern TAG = Pattern.compile("<(/?)([A-Za-z0-9.]+)>([^<]*)");
     private static final Pattern CHARSET = Pattern.compile("CHARSET:\\s*([A-Za-z0-9-]+)");
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("uuuuMMdd");
-    private static final Set<String> BLOCOS = Set.of("BANKTRANLIST", "LEDGERBAL", "AVAILBAL");
+    private static final Set<String> BLOCOS = Set.of("BANKTRANLIST", "LEDGERBAL", "AVAILBAL", "BALLIST");
     private static final Set<String> TIPOS_DE_DEBITO =
             Set.of("DEBIT", "POS", "FEE", "SRVCHG", "ATM", "CHECK");
 
@@ -92,6 +93,9 @@ public class LeitorDeOfx implements OfxGateway {
         Map<String, String> transacao = null;
         Map<String, String> fora = new HashMap<>();
         String bloco = "";
+        boolean noRendimento = false;
+        Long rendimento = null;
+        boolean deCartao = false;
 
         Matcher tag = TAG.matcher(texto.substring(corpo));
         while (tag.find()) {
@@ -116,7 +120,18 @@ public class LeitorDeOfx implements OfxGateway {
             if (BLOCOS.contains(nome)) {
                 bloco = nome;
             }
+            if (nome.equals("CREDITCARDMSGSRSV1")) {
+                deCartao = true;
+            }
             if (valor.isEmpty()) {
+                continue;
+            }
+            if (bloco.equals("BALLIST") && transacao == null) {
+                if (nome.equals("NAME")) {
+                    noRendimento = TextoNormalizado.de(valor).startsWith("rendimento");
+                } else if (nome.equals("VALUE") && noRendimento && rendimento == null) {
+                    rendimento = centavos(valor);
+                }
                 continue;
             }
             if (transacao != null) {
@@ -137,7 +152,8 @@ public class LeitorDeOfx implements OfxGateway {
                 diaOuNulo(fora.get("BANKTRANLIST.DTSTART")),
                 diaOuNulo(fora.get("BANKTRANLIST.DTEND")),
                 saldo == null ? null : centavos(saldo),
-                transacoes);
+                diaOuNulo(fora.get("LEDGERBAL.DTASOF")),
+                rendimento, deCartao, transacoes);
     }
 
     private static TransacaoOfx transacao(Map<String, String> campos) {

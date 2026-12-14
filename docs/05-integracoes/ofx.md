@@ -14,8 +14,8 @@ emitiu o arquivo, e sobe o OFX. O sistema lê em memória e devolve um **item po
 com o estado de cada uma diante do que existe no cartão. O que acontece com os itens é de
 `docs/02-dominio/importacao-conciliacao.md`; onde eles caem na fatura, do `ADR-0019`.
 
-**Só fatura de cartão nesta fase.** O OFX de extrato de conta corrente é outra fonte, com outra
-conciliação (a do boleto, em `importacao-conciliacao`), e fica para depois.
+**Aqui é só a fatura de cartão.** O extrato de conta corrente usa o mesmo leitor de bytes, mas é
+outra fonte, com outra conciliação: `docs/05-integracoes/ofx-conta.md`.
 
 **Os três usos são um fluxo só:** a fatura que acabou de fechar, a fatura **em andamento**
 (reimportada quantas vezes o usuário quiser: cada leitura propõe só o que é novo) e faturas

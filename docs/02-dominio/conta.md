@@ -126,6 +126,9 @@ um lançamento de abertura naquele valor, `REALIZADO` — o dinheiro já está l
 "saldo é a soma dos lançamentos" continua verdadeira literalmente, sem um "mais o saldo
 inicial" grudado em cada cálculo.
 
+**A abertura só muda de dia por um caminho:** importar o extrato de um período anterior a ela, com
+confirmação (`docs/02-dominio/importacao-conciliacao.md`, `ADR-0021`). Fica no Diário.
+
 **Conta `CARTAO` não tem saldo inicial, e é a única exceção.** O saldo dela não é dinheiro
 parado: é dívida, e **dívida de cartão não é um número, é um conjunto de faturas** — com
 vencimentos, com parcelas em curso, com uma parte já fechada no emissor e outra ainda

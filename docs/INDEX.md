@@ -52,8 +52,9 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`decisoes/ADR-0016-agregado-do-contrato-atravessa-por-funcao.md`](01-arquitetura/decisoes/ADR-0016-agregado-do-contrato-atravessa-por-funcao.md) | como quem recebe um cartão emprestado ve os numeros do contrato inteiro e liquida a fatura sem enxergar nem alterar o lancamento dos outros | ativo |
 | [`decisoes/ADR-0017-pdfbox-para-ler-pdf.md`](01-arquitetura/decisoes/ADR-0017-pdfbox-para-ler-pdf.md) | por que o PDFBox e nao outra biblioteca, e as condicoes em que ele pode abrir um arquivo | ativo |
 | [`decisoes/ADR-0018-https-por-proxy-reverso.md`](01-arquitetura/decisoes/ADR-0018-https-por-proxy-reverso.md) | por que um proxy reverso e nao TLS na aplicacao, e por que o certificado sai do Let's Encrypt sem abrir porta | ativo |
-| [`decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md`](01-arquitetura/decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md) | por que o lancamento importado nasce na fatura escolhida, a fatura passada nasce paga e de tras para frente, e o parcelamento pode comecar antes do historico | ativo |
-| [`decisoes/ADR-0020-pagamento-da-importacao-e-o-que-entrou.md`](01-arquitetura/decisoes/ADR-0020-pagamento-da-importacao-e-o-que-entrou.md) | por que a importacao da fatura classifica antes de lancar, o pagamento da fatura criada e calculado e a reimportacao paga o complemento | ativo |
+| [`decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md`](01-arquitetura/decisoes/ADR-0019-importacao-escreve-no-passado-do-cartao.md) | por que o lancamento importado nasce na fatura escolhida, por que a fatura passada nasce paga e de tras para frente, e por que o parcelamento pode comecar antes do historico | ativo |
+| [`decisoes/ADR-0020-pagamento-da-importacao-e-o-que-entrou.md`](01-arquitetura/decisoes/ADR-0020-pagamento-da-importacao-e-o-que-entrou.md) | por que a importacao da fatura classifica antes de lancar, por que o pagamento da fatura criada e calculado e por que a reimportacao paga o complemento | ativo |
+| [`decisoes/ADR-0021-linha-do-extrato-se-vincula-e-o-arquivo-redefine-a-abertura.md`](01-arquitetura/decisoes/ADR-0021-linha-do-extrato-se-vincula-e-o-arquivo-redefine-a-abertura.md) | por que a linha do extrato tem tabela propria com varios lancamentos, e por que importar o passado muda a abertura da conta | ativo |
 | [`decisoes/README.md`](01-arquitetura/decisoes/README.md) | índice das ADRs e regra de quando escrever uma | ativo |
 | [`estrutura-de-pastas.md`](01-arquitetura/estrutura-de-pastas.md) | a arvore do projeto, a convencao de pacotes, onde criar cada arquivo novo e o que nao se versiona | ativo |
 | [`modulos.md`](01-arquitetura/modulos.md) | quais assuntos existem, quem pode depender de quem, e como dois assuntos conversam | ativo |
@@ -86,9 +87,9 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 
 | Documento | Dono do fato | Status |
 |---|---|---|
+| [`catalogo-tabelas-da-importacao.md`](03-dados/catalogo-tabelas-da-importacao.md) | definicao coluna a coluna de origem_de_importacao, dos rascunhos e da linha de extrato, com constraints, indices e politicas | ativo |
 | [`catalogo-tabelas-do-ambiente.md`](03-dados/catalogo-tabelas-do-ambiente.md) | definicao coluna a coluna das tabelas com ambiente_id, com constraints, indices e politicas | ativo |
 | [`catalogo-tabelas-do-cartao.md`](03-dados/catalogo-tabelas-do-cartao.md) | definicao coluna a coluna de fatura, parcelamento e recorrencia, com constraints, indices e politicas | ativo |
-| [`catalogo-tabelas-da-importacao.md`](03-dados/catalogo-tabelas-da-importacao.md) | definicao coluna a coluna de origem_de_importacao e rascunho_de_fatura_ofx, com constraints, indices e politicas | ativo |
 | [`catalogo-tabelas.md`](03-dados/catalogo-tabelas.md) | indice das tabelas e definicao coluna a coluna das familias do usuario e de ligacao | ativo |
 | [`migrations.md`](03-dados/migrations.md) | ferramenta, numeracao e nomes, o que nunca muda depois de aplicado, e como fazer mudanca destrutiva | ativo |
 | [`modelo-de-dados.md`](03-dados/modelo-de-dados.md) | entidades, relacionamentos, estrategia de chaves, como valor e data sao guardados, e o padrao de RLS | ativo |
@@ -104,6 +105,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`endpoints-contas.md`](04-api/endpoints-contas.md) | contrato dos endpoints de conta e saldo | ativo |
 | [`endpoints-eventos.md`](04-api/endpoints-eventos.md) | contrato do Diario — os eventos de um dia de um ambiente | ativo |
 | [`endpoints-faturas.md`](04-api/endpoints-faturas.md) | contrato dos endpoints de fatura de cartao | ativo |
+| [`endpoints-importacoes-extrato.md`](04-api/endpoints-importacoes-extrato.md) | contrato dos endpoints de leitura, rascunho e efetivacao do extrato de conta em OFX | ativo |
 | [`endpoints-importacoes.md`](04-api/endpoints-importacoes.md) | contrato dos endpoints de leitura de documento e de lancamento dos itens lidos | ativo |
 | [`endpoints-lancamentos.md`](04-api/endpoints-lancamentos.md) | contrato dos endpoints de lancamento, extrato, transferencia e estorno | ativo |
 | [`endpoints-meios-pagamento.md`](04-api/endpoints-meios-pagamento.md) | contrato dos endpoints de meio de pagamento | ativo |
@@ -119,7 +121,8 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`boleto-condominio.md`](05-integracoes/boleto-condominio.md) | como o PDF do boleto de condominio entra, como e lido sem ser guardado e o mapeamento das linhas para item importado | rascunho |
 | [`captura-notificacao.md`](05-integracoes/captura-notificacao.md) | o caminho da notificacao do banco ate virar lancamento pendente | stub |
 | [`holerite.md`](05-integracoes/holerite.md) | como o PDF do holerite entra, como e lido sem ser guardado e o mapeamento das linhas para item importado | rascunho |
-| [`ofx.md`](05-integracoes/ofx.md) | OFX de fatura de cartao: leitor generico, perfis por banco, conferencia, identidade de cada linha | ativo |
+| [`ofx-conta.md`](05-integracoes/ofx-conta.md) | como o OFX de extrato de conta entra, os perfis de extrato, a limpeza da descricao, o meio deduzido, o rendimento, o saldo inicial calculado e a chave de cada linha | ativo |
+| [`ofx.md`](05-integracoes/ofx.md) | como o OFX de fatura de cartao entra, o leitor generico, os perfis por banco, a conferencia, a identidade de cada linha e o mapeamento para item importado | ativo |
 | [`open-finance.md`](05-integracoes/open-finance.md) | avaliacao e eventual uso do Open Finance Brasil | stub |
 | [`telegram-bot.md`](05-integracoes/telegram-bot.md) | comandos, fluxo de conversa e integracao tecnica com a API do Telegram | stub |
 | [`vault-segredos.md`](05-integracoes/vault-segredos.md) | onde e como segredos sao guardados e lidos | stub |
@@ -135,6 +138,7 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 | [`direcao-visual.md`](06-interface/direcao-visual.md) | a linguagem visual do Cyberbank: paleta, tipografia, forma e o limite do efeito | rascunho |
 | [`extrato.md`](06-interface/extrato.md) | a lista de movimento, a linha resumida e o modal que abre um lancamento inteiro | ativo |
 | [`fatura.md`](06-interface/fatura.md) | a tela do ciclo do cartao: os tres numeros de cada fatura, a janela que importa e as acoes de pagar, fechar e abrir | ativo |
+| [`importacao-extrato.md`](06-interface/importacao-extrato.md) | a tela do extrato de conta em OFX: os grupos do grid, as barras, o aviso de abertura e o rodape de saldos | ativo |
 | [`importacao.md`](06-interface/importacao.md) | a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento | ativo |
 | [`navegacao.md`](06-interface/navegacao.md) | estrutura de navegacao, onde o ambiente vive na tela e como se lanca | rascunho |
 | [`painel.md`](06-interface/painel.md) | o que o Painel mostra, em que ordem e por que — o mapa inteiro, para decidir com historico | ativo |
@@ -167,5 +171,5 @@ Regras de escrita: `docs/CONVENTIONS.md`.
 
 ---
 
-**99 documentos · 13 ainda em stub.**
+**106 documentos · 12 ainda em stub.**
 Stub = conteudo inexistente: pergunte, nao deduza.

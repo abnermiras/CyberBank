@@ -61,6 +61,14 @@ public class OrigemRepositoryJpa implements OrigemRepository {
     }
 
     @Override
+    public List<OrigemDeImportacao> documentosDosLancamentos(Long ambienteId,
+            Collection<Long> lancamentoIds) {
+        return lancamentoIds.isEmpty()
+                ? List.of()
+                : jpa.dosLancamentos(ambienteId, lancamentoIds);
+    }
+
+    @Override
     public void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId) {
         try {
             jpa.saveAndFlush(new OrigemDeImportacaoEntity(ambienteId, TipoDeDocumento.OFX_CARTAO,

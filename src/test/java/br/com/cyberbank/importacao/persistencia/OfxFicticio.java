@@ -1,6 +1,7 @@
 package br.com.cyberbank.importacao.persistencia;
 
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,6 +11,7 @@ public final class OfxFicticio {
     private String saldo = "-251.75";
     private String de = "20270211";
     private String ate = "20270311";
+    private String rendimento;
 
     public static OfxFicticio vazio() {
         return new OfxFicticio();
@@ -39,6 +41,30 @@ public final class OfxFicticio {
         this.de = de;
         this.ate = ate;
         return this;
+    }
+
+    public OfxFicticio rendimento(String valor) {
+        this.rendimento = valor;
+        return this;
+    }
+
+    public byte[] daConta() {
+        StringBuilder corpo = new StringBuilder();
+        for (String transacao : transacoes) {
+            corpo.append(transacao.replaceAll("<(TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO)>([^\\n]*)",
+                    "<$1>$2</$1>")).append('\n');
+        }
+        return ("OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nENCODING:UTF-8\nCHARSET:NONE\n"
+                + "<OFX>\n<BANKMSGSRSV1>\n<STMTTRNRS>\n<STMTRS>\n<CURDEF>BRL</CURDEF>\n"
+                + "<BANKACCTFROM>\n<ACCTID>conta-ficticia</ACCTID>\n</BANKACCTFROM>\n"
+                + "<BANKTRANLIST>\n<DTSTART>" + de + "000000[-3:BRT]</DTSTART>\n<DTEND>" + ate
+                + "000000[-3:BRT]</DTEND>\n" + corpo + "</BANKTRANLIST>\n<LEDGERBAL>\n<BALAMT>"
+                + saldo + "</BALAMT>\n<DTASOF>" + ate + "000000[-3:BRT]</DTASOF>\n</LEDGERBAL>\n"
+                + (rendimento == null ? "" : "<BALLIST>\n<BAL>\n<NAME>RENDIMENTO LIQUIDO</NAME>\n"
+                        + "<DESC>RENDIMENTO LIQUIDO NO PERIODO</DESC>\n<BALTYPE>NUMBER</BALTYPE>\n"
+                        + "<VALUE>" + rendimento + "</VALUE>\n</BAL>\n</BALLIST>\n")
+                + "</STMTRS>\n</STMTTRNRS>\n</BANKMSGSRSV1>\n</OFX>")
+                .getBytes(StandardCharsets.UTF_8);
     }
 
     public String sgml() {

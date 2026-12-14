@@ -55,6 +55,10 @@ public record IdentidadeDeHolerite(
                 Long.parseLong(partes.group(5)));
     }
 
+    public long liquidoCentavos() {
+        return totalVencimentos - totalDescontos;
+    }
+
     public String digitos() {
         return String.format("%s%04d%02d%012d%012d",
                 dataPagamento.format(DateTimeFormatter.BASIC_ISO_DATE),

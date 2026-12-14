@@ -7,6 +7,14 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
+Situação em **2026-12-13**: **extrato de conta corrente por OFX** (branch `importacao-ofx-conta`,
+fora de `main`). Cada linha se lança, casa com o que já existe (holerite, boleto, fatura ou
+lançamento), vira transferência, é ignorada ou fica para depois; importar o passado redefine a
+abertura da conta (`ADR-0021`, `V023`). Entrada: `docs/05-integracoes/ofx-conta.md`. Dirigido no
+navegador com arquivo fictício; **falta o Abner testar com os extratos reais**. Achado à parte: dois
+testes do `FaturaOfxIT` falham em `main` quando o dia cai entre o fechamento e o vencimento da
+fatura do teste (dias 11 a 18), porque o pagamento nasce `PREVISTO`.
+
 Situação em **2026-12-07**: **nasceu o Painel** (branch `painel`, seis commits, ainda fora de
 `main`). É a tela de sentar com calma — meses e anos lado a lado, patrimônio no tempo, categoria
 × mês, o mês em foco contra a média dos 12 anteriores e os maiores gastos —, com

@@ -24,6 +24,7 @@ public enum CodigoDeErro {
     CARTAO_SEM_SALDO_INICIAL(422, "Cartão de crédito não tem saldo inicial"),
     CONTA_NAO_E_APLICACAO(409, "Só uma aplicação tem valor atual informado"),
     CONTA_NAO_E_CARTAO(409, "Esta conta não é um contrato de cartão de crédito"),
+    CONTA_NAO_E_CORRENTE(409, "Só conta corrente importa extrato"),
     FATURA_FORA_DO_CICLO(409, "Esta fatura não está no ponto do ciclo que a operação exige"),
     FATURA_NAO_RECEBE_PAGAMENTO(409, "Esta fatura não recebe pagamento"),
     FATURA_NAO_ABRE(409, "Esta fatura não pode ser aberta"),

@@ -12,7 +12,7 @@ As tabelas que têm `ambiente_id` e política de RLS por ambiente. As famílias 
 **de ligação** ficam em `docs/03-dados/catalogo-tabelas.md`, que também é o índice de todas — e
 as do **cartão** (`fatura` e `parcelamento`) saíram para
 `docs/03-dados/catalogo-tabelas-do-cartao.md` quando este passou das 300 linhas do `CONVENTIONS`,
-e as da **importação** (`origem_de_importacao` e `rascunho_de_fatura_ofx`) saíram para
+e as da **importação** (`origem_de_importacao`, `rascunho_de_fatura_ofx` e as três do extrato) saíram para
 `docs/03-dados/catalogo-tabelas-da-importacao.md` pelo mesmo motivo.
 O corte é o **assunto**, que é o mesmo eixo do `ADR-0008`.
 

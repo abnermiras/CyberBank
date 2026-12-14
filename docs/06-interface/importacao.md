@@ -8,7 +8,7 @@ status: ativo
 
 # Importação
 
-A tela em que o usuário **sobe um arquivo** (boleto de condomínio, holerite ou fatura de cartão em OFX) e transforma
+A tela em que o usuário **sobe um arquivo** (boleto de condomínio, holerite, fatura de cartão ou extrato de conta em OFX) e transforma
 as linhas lidas em lançamentos, **um lote de cada vez**, até não sobrar nada.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
@@ -22,7 +22,7 @@ de `docs/04-api/endpoints-importacoes.md`. O holerite tem módulo próprio
 
 | Etapa | O que mostra | Regra |
 |---|---|---|
-| **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon**, **Holerite** ou **Fatura de cartão (OFX)** |
+| **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon**, **Holerite**, **Fatura de cartão (OFX)** ou **Extrato de conta (OFX)** |
 | **2. Conta** | Combo das contas em que o usuário pode lançar **e que têm meio `BOLETO` ativo** | Só aparece depois do tipo. Vazio → diz por quê e aponta onde se cria o meio na conta. Com **uma conta só**, ela já vem escolhida |
 | **3. Envio** | Área de soltar arquivo e botão de escolher | **Um PDF.** Só habilita com tipo e conta escolhidos. Escolher o arquivo já envia: não há botão de ler. Arquivo vazio ou acima de 2 MB é recusado antes de sair do navegador |
 | **4. Grid** | Os itens lidos que ainda não viraram lançamento | Marcar, categorizar, salvar ou ignorar |
@@ -187,6 +187,10 @@ ignoradas e o pagamento feito, com *complementar* quando for o caso.
 
 Estados vazios, recusa e papel só leitura: como no boleto, com "fatura" no texto. A recusa de
 soma mostra a soma lida, o total e a diferença.
+
+## O extrato de conta (OFX)
+
+Tem módulo e doc próprios: `docs/06-interface/importacao-extrato.md`.
 
 ## Onde a tela vive
 
