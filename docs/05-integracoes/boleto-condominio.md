@@ -23,7 +23,7 @@ um boleto real passou em 04/12.
 | Tipo | Escolhido pelo usuário **antes** do envio. O primeiro é **Boleto Condomínio - Neon** |
 | Formato | **PDF digital**, baixado do site ou app da administradora, com texto selecionável |
 | Fora do escopo | PDF escaneado e foto: exigiriam OCR. São recusados |
-| Quantidade | **Um arquivo por envio**: a conta e o grid são de um documento |
+| Quantidade | **Um ou vários.** A tela lê um arquivo por pedido, e a recusa de um não afeta os outros (`06-interface/importacao`) |
 | Período | Qualquer mês, passado ou futuro |
 | Validação na borda | Os primeiros bytes são `%PDF`; tamanho máximo de **2 MB** no endpoint; o PDF é só lido, nunca executado nem renderizado |
 

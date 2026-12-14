@@ -56,7 +56,8 @@ public class LancarItensDeHoleriteUseCase {
                     lote.categoriaId(), sentido, item.valorCentavos(), lote.dataEvento(), null,
                     item.descricao(), null);
             origens.gravar(lote.origemDe(ambienteId, item, lancamento.id()));
-            lancados.add(new LancarItensUseCase.ItemLancado(item.linha(), lancamento));
+            lancados.add(new LancarItensUseCase.ItemLancado(lote.documento().digitos(),
+                    item.linha(), lancamento));
         }
         return List.copyOf(lancados);
     }

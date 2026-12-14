@@ -3,6 +3,7 @@ package br.com.cyberbank.importacao.aplicacao;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
@@ -23,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LancarItensUseCase {
 
-    public record ItemLancado(int linha, Lancamento lancamento) {
+    public record ItemLancado(String documento, int linha, Lancamento lancamento) {
     }
 
     private final OrigemRepository origens;
@@ -47,17 +48,21 @@ public class LancarItensUseCase {
             throw new RegraDeDominioException(CodigoDeErro.MEIO_NAO_E_BOLETO);
         }
 
-        lote.exigirNenhumaLancada(
-                origens.linhasLancadas(ambienteId, lote.tipo(), lote.documento().digitos()));
+        lote.exigirNenhumaLancada(lote.documentos().stream().collect(Collectors.toMap(
+                documento -> documento,
+                documento -> origens.linhasLancadas(ambienteId, lote.tipo(), documento))));
 
-        LocalDate dataEvento = lote.dataEvento(diaLocal.hoje());
+        LocalDate hoje = diaLocal.hoje();
         List<ItemLancado> lancados = new ArrayList<>();
-        for (ItemImportado item : lote.itens()) {
+        for (LoteParaLancar.Linha linha : lote.linhas()) {
+            ItemImportado item = linha.item();
             Lancamento lancamento = lancar.executar(ambienteId, autorId, meio.id(),
-                    lote.categoriaId(), item.credito() ? Sentido.ENTRADA : Sentido.SAIDA,
-                    item.valorSemSinal(), dataEvento, null, item.descricao(), null);
-            origens.gravar(lote.origemDe(ambienteId, item, lancamento.id()));
-            lancados.add(new ItemLancado(item.linha(), lancamento));
+                    linha.categoriaId(), item.credito() ? Sentido.ENTRADA : Sentido.SAIDA,
+                    item.valorSemSinal(), lote.dataEvento(linha, hoje), null, item.descricao(),
+                    null);
+            origens.gravar(lote.origemDe(ambienteId, linha, lancamento.id()));
+            lancados.add(new ItemLancado(linha.documento().digitos(), item.linha(),
+                    lancamento));
         }
         return List.copyOf(lancados);
     }

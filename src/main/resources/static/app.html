@@ -343,7 +343,7 @@
       <section class="panel" id="impDocumento">
         <div class="panel-head">
           <h3>Documento</h3>
-          <span class="tele">UM ARQUIVO POR ENVIO</span>
+          <span class="tele" id="impQuantos">UM ARQUIVO POR ENVIO</span>
         </div>
 
         <div class="row">
@@ -402,10 +402,12 @@
         </label>
 
         <label class="imp-envio" id="impEnvio" aria-disabled="true">
-          <input id="impArquivo" type="file" accept="application/pdf,.pdf">
-          <span class="imp-envio-titulo" id="impEnvioTitulo">3 · Solte o PDF aqui, ou clique para escolher</span>
+          <input id="impArquivo" type="file" accept="application/pdf,.pdf" multiple>
+          <span class="imp-envio-titulo" id="impEnvioTitulo">3 · Solte os PDFs aqui, ou clique para escolher</span>
           <span class="tele" id="impEnvioDica">ESCOLHA O TIPO E A CONTA ANTES</span>
         </label>
+
+        <div id="impArquivos"></div>
 
         <label class="imp-envio hidden" id="holEnvio" aria-disabled="true">
           <input id="holArquivo" type="file" accept="application/pdf,.pdf">
@@ -429,18 +431,18 @@
       <section class="panel hidden" id="impLeitura">
         <div class="panel-head">
           <h3 id="impTitulo">Boleto</h3>
-          <button class="btn sm ghost" type="button" id="impOutro">Enviar outro</button>
+          <button class="btn sm ghost" type="button" id="impOutro">Enviar outros</button>
         </div>
         <div class="tele" id="impResumo"></div>
 
         <div id="impGrid" class="mt18"></div>
-        <div id="impRodape"></div>
         <div id="impBarra"></div>
+        <div id="impRodape"></div>
 
-        <p class="rodape-regra">Cada linha marcada vira <b>um lançamento</b>, com a data do
-          vencimento, na conta escolhida. Linha negativa é crédito e entra como <b>entrada</b>.
-          Se você sair agora, o que foi salvo está salvo; as linhas que sobraram voltam quando
-          este boleto for enviado de novo.</p>
+        <p class="rodape-regra">Cada linha vira <b>um lançamento</b>, com a data do vencimento do
+          seu boleto, na conta escolhida. Linha negativa é crédito e entra como <b>entrada</b>. A
+          classificação vive só nesta tela: se você sair antes de lançar, envie os boletos de novo
+          e as linhas que faltam voltam.</p>
       </section>
 
       <section class="panel hidden" id="holLeitura">

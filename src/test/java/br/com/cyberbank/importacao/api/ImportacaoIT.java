@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +38,8 @@ class ImportacaoIT {
 
     private static final String NEON = "BOLETO_CONDOMINIO_NEON";
     private static final String DOCUMENTO = BoletoFicticio.LINHA_DIGITAVEL.replaceAll("\\D", "");
+    private static final String DOCUMENTO_SEGUINTE =
+            "23791234546789012345767890123457413310000058000";
 
     @Container
     static final PostgreSQLContainer POSTGRES = BancoDeTeste.novoContainer();
@@ -90,13 +91,14 @@ class ImportacaoIT {
                 .containsEntry("valor", 58000)
                 .containsEntry("valorJaLancado", 0);
         assertThat((List<Map<String, Object>>) corpo.get("itens"))
-                .extracting(item -> item.get("linha"), item -> item.get("valor"))
+                .extracting(item -> item.get("linha"), item -> item.get("grupo"),
+                        item -> item.get("valor"))
                 .containsExactly(
-                        tuple(1, 8000),
-                        tuple(2, 40000),
-                        tuple(3, 2000),
-                        tuple(4, 800),
-                        tuple(5, 7200));
+                        tuple(1, "Gás", 8000),
+                        tuple(2, "Condomínio", 40000),
+                        tuple(3, "Fundo de reserva", 2000),
+                        tuple(4, "Tx.Leitura", 800),
+                        tuple(5, "Água", 7200));
     }
 
     @Test
@@ -150,6 +152,34 @@ class ImportacaoIT {
         assertThat(contarLancamentosDoMeio(sessao, boleto))
                 .as("o lote é tudo ou nada: a linha 4 também não entrou")
                 .isEqualTo(1);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void varios_boletos_entram_de_uma_vez_cada_um_na_data_do_seu_vencimento() {
+        var sessao = novaSessao("varios");
+        Integer boleto = meioDa(sessao, criarConta(sessao, "Corrente", List.of("BOLETO")), "BOLETO");
+        Integer moradia = criarCategoria(sessao, "Moradia", "SAIDA");
+
+        var lancados = (List<Map<String, Object>>) salvar(sessao, boleto, moradia, List.of(
+                item(2, "Condomínio 12/2025", 40000),
+                itemDe(DOCUMENTO_SEGUINTE, 2, "Condomínio 01/2026", 40000)))
+                .getBody().get("itens");
+
+        assertThat(lancados)
+                .extracting(item -> item.get("documento"), item -> item.get("dataEvento"))
+                .containsExactly(
+                        tuple(DOCUMENTO, "2025-12-19"),
+                        tuple(DOCUMENTO_SEGUINTE, "2026-01-19"));
+
+        var repetido = salvar(sessao, boleto, moradia, List.of(
+                item(1, "Gás", 8000),
+                itemDe(DOCUMENTO_SEGUINTE, 2, "Condomínio 01/2026", 40000)));
+
+        assertThat(repetido.getBody()).containsEntry("codigo", "LINHA_JA_LANCADA");
+        assertThat(contarLancamentosDoMeio(sessao, boleto))
+                .as("a linha repetida de um boleto barra também as dos outros")
+                .isEqualTo(2);
     }
 
     @Test
@@ -316,6 +346,12 @@ class ImportacaoIT {
         return Map.of("linha", linha, "descricao", descricao, "valor", valor);
     }
 
+    private static Map<String, Object> itemDe(String documento, int linha, String descricao,
+            int valor) {
+        return Map.of("documento", documento, "linha", linha, "descricao", descricao,
+                "valor", valor);
+    }
+
     private ResponseEntity<Map<String, Object>> ler(Sessao sessao, String tipo, byte[] arquivo) {
         LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
         if (tipo != null) {
@@ -336,9 +372,13 @@ class ImportacaoIT {
 
     private ResponseEntity<Map<String, Object>> salvar(Sessao sessao, Integer meioId,
             Integer categoriaId, List<Map<String, Object>> itens) {
-        Map<String, Object> corpo = new HashMap<>(Map.of("tipo", NEON, "documento", DOCUMENTO,
-                "meioId", meioId, "itens", new ArrayList<>(itens)));
-        corpo.put("categoriaId", categoriaId);
+        Map<String, Object> corpo = Map.of("tipo", NEON, "meioId", meioId,
+                "itens", itens.stream().map(item -> {
+                    Map<String, Object> classificado = new HashMap<>(item);
+                    classificado.putIfAbsent("documento", DOCUMENTO);
+                    classificado.put("categoriaId", categoriaId);
+                    return classificado;
+                }).toList());
         return troca(http().post().uri(caminho(sessao, "/importacoes/lancamentos")).body(corpo),
                 sessao);
     }

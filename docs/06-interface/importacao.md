@@ -9,7 +9,8 @@ status: ativo
 # Importação
 
 A tela em que o usuário **sobe um arquivo** (boleto de condomínio, holerite, fatura de cartão ou extrato de conta em OFX) e transforma
-as linhas lidas em lançamentos, **um lote de cada vez**, até não sobrar nada.
+as linhas lidas em lançamentos, até não sobrar nada. O boleto aceita **vários arquivos** por envio;
+os outros tipos, um.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
 tela.
@@ -24,57 +25,67 @@ de `docs/04-api/endpoints-importacoes.md`. O holerite tem módulo próprio
 |---|---|---|
 | **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon**, **Holerite**, **Fatura de cartão (OFX)** ou **Extrato de conta (OFX)** |
 | **2. Conta** | Combo das contas em que o usuário pode lançar **e que têm meio `BOLETO` ativo** | Só aparece depois do tipo. Vazio → diz por quê e aponta onde se cria o meio na conta. Com **uma conta só**, ela já vem escolhida |
-| **3. Envio** | Área de soltar arquivo e botão de escolher | **Um PDF.** Só habilita com tipo e conta escolhidos. Escolher o arquivo já envia: não há botão de ler. Arquivo vazio ou acima de 2 MB é recusado antes de sair do navegador |
-| **4. Grid** | Os itens lidos que ainda não viraram lançamento | Marcar, categorizar, salvar ou ignorar |
+| **3. Envio** | Área de soltar arquivo e botão de escolher, e a lista do que cada arquivo deu | **Um ou vários PDFs.** Só habilita com tipo e conta escolhidos. Escolher o arquivo já envia: não há botão de ler. Arquivo vazio ou acima de 2 MB é recusado antes de sair do navegador |
+| **4. Grid** | Os itens lidos que ainda não viraram lançamento | Classificar ou ignorar, e lançar tudo de uma vez |
 
 Combo de contas vazio sem explicação parece tela quebrada — por isso a frase e o caminho.
 
 Com o grid na tela, **tipo e conta travam**: são do documento lido. Para trocar, *Enviar outro*.
 
+## A fila de arquivos
+
+A tela lê **um arquivo por vez**, um pedido para cada, e mostra o progresso. Um recusado não
+impede os outros. Depois da leitura a lista fica acima do grid, recolhida se nada foi recusado:
+
+| Estado | Quando |
+|---|---|
+| **Lido** | Tem linha para decidir. Mostra vencimento, valor e quantas linhas |
+| **Já lançado por inteiro** | Todas as linhas já têm origem |
+| **Repetido neste envio** | Mesma linha digitável de outro arquivo da lista. Conta uma vez só |
+| **Recusado** | O motivo, em uma frase. Nada dele entra |
+
+Se todos forem recusados não há grid, e o envio continua aberto.
+
 ## O grid
 
-| Coluna | Conteúdo |
+As linhas vêm **juntas pelo `grupo`** que a leitura devolve (`02-dominio/importacao-conciliacao`):
+doze boletos viram seis grupos, e não sessenta linhas. Crédito e cobrança nunca dividem um grupo.
+
+| Parte | Conteúdo |
 |---|---|
-| ☐ | Checkbox de seleção; o cabeçalho marca e desmarca todos |
-| Descrição | Como lida no boleto, **editável na própria linha**. O que ficar escrito vai para o lançamento |
-| Data | O vencimento — igual em todas as linhas do mesmo boleto |
-| Valor | Em reais, alinhado à direita. Negativo aparece com sinal e vira **entrada** ao ser lançado |
+| Grupo, recolhido | ☐, nome, quantas linhas, soma e o destino (`→ CATEGORIA`, `SEM CATEGORIA · FICA AQUI`, `IGNORADA`). Com destinos diferentes dentro, conta cada um: `5 × → GÁS` |
+| Linha, com o grupo aberto | ☐, descrição **editável**, vencimento e valor. Serve para tratar um mês diferente dos outros |
 
-Acima do grid: o tipo, a conta escolhida, o valor do documento, o vencimento, a competência e o
-nosso número.
+Marcar o grupo marca as linhas dele. Valor negativo aparece com sinal e vira **entrada**.
 
-O **Lançado** começa com o que já tinha origem antes deste envio (`valorJaLancado`) e soma o que
-se salva na tela; o **Ignorado** é só desta tela, e por isso volta a zero num novo envio. Os quatro
-números levam sinal, e Lançado + Ignorado + Falta = Total sempre.
+Acima do grid: a conta, quantos boletos e de que competência a que competência. Com um boleto só,
+o vencimento, a competência e o nosso número.
 
-Abaixo do grid, o rodapé:
+Abaixo da barra, o rodapé, somando todos os boletos do envio:
 
-| Total do documento | Lançado | Ignorado | Falta |
-|---|---|---|---|
+| Total dos boletos | Lançado | Classificado | Ignorado | Falta |
+|---|---|---|---|---|
 
-O grid termina quando **Falta** chega a zero.
+O **Lançado** começa com o que já tinha origem antes deste envio (`valorJaLancado`). Os números
+levam sinal, e Lançado + Classificado + Ignorado + Falta = Total sempre.
 
-## Salvar e ignorar
+## Classificar e lançar
 
-Uma barra abaixo do grid:
+Dois passos, como na fatura. **A barra só classifica:**
 
 | Campo | Regra |
 |---|---|
-| Categoria | Obrigatória. **Um campo só, com `optgroup`**, como no quick-add (`navegacao.md`): o painel é estreito e o campo vale para o lote inteiro. Lista só as categorias do **sentido das linhas marcadas** — de saída por padrão, de entrada quando só linhas negativas estão marcadas |
-| **Salvar (n)** | Desabilitado com zero itens marcados, sem categoria, com linha marcada de descrição vazia, ou com **linhas de saída e de entrada marcadas juntas**; o número diz quantos lançamentos vão nascer — **um por linha** |
-| **Ignorar (n)** | Tira as linhas marcadas do grid sem lançar nada. Pede confirmação |
+| Categoria | **Um campo só, com `optgroup`**, como no quick-add (`navegacao.md`). Lista só as categorias do **sentido das linhas marcadas**: de saída por padrão, de entrada quando só há crédito marcado. Saída e entrada marcadas juntas desabilitam o campo, e a dica pede um sentido de cada vez |
+| **Classificar (n)** | Dá a categoria às marcadas, que ficam no grid, desmarcadas |
+| **Ignorar (n)** | Risca as marcadas. Nada é gravado: num novo envio elas voltam |
+| **Desfazer (n)** | Tira a categoria ou o ignorar |
 
-Ao salvar, os itens lançados **saem do grid** e a categoria volta vazia. A conta não muda: é
-do documento. O usuário repete com o próximo grupo (água e gás numa categoria, condomínio e
-fundo de reserva em outra) até o grid esvaziar.
+**Lançar (n)** fica no rodapé e pede confirmação dizendo quantos lançamentos nascem, o valor e
+quantas linhas ficam. Cria **um lançamento por linha classificada**, de todos os boletos, numa
+transação só. A linha **sem categoria não é lançada**: fica no grid para o próximo lançar.
+Descrição vazia numa linha classificada trava o botão.
 
-**Saída e entrada não salvam no mesmo lote**, porque categoria tem um sentido só
-(`docs/02-dominio/categoria.md`) e o lote leva uma categoria. A tela não divide o lote sozinha:
-ela diz *"salve cada sentido num lote"* e espera — dividir em silêncio daria a metade do lote
-uma categoria que o usuário não escolheu para ela.
-
-A confirmação do ignorar diz a verdade: *"a linha some daqui; se você enviar este boleto de
-novo, ela volta"*.
+A classificação vive **só na tela**, ao contrário da fatura: são poucos grupos, e refazer é rápido.
 
 ## Estados vazios e de erro
 
@@ -82,9 +93,9 @@ novo, ela volta"*.
 |---|---|
 | Nada enviado | Convite para escolher o tipo e a conta e subir o boleto |
 | Leitura recusada | O motivo, em uma frase (a do código, em `api.js`). Nenhum grid; nada foi lançado |
-| Boleto com todas as linhas já lançadas | "Todas as linhas deste boleto já foram lançadas" |
-| Grid vazio depois de salvar | "Tudo resolvido", e dois caminhos: novo envio ou o Extrato |
-| Sair com linhas no grid | Aviso: o que foi salvo está salvo; as linhas restantes voltam se o boleto for enviado de novo. A frase fica fixa no rodapé do grid, e fechar ou recarregar a aba pede confirmação ao navegador. Trocar de tela dentro do app não pergunta: a rota não tem como ser segurada, e a frase já disse o que acontece |
+| Todas as linhas já lançadas | "Todas as linhas deste boleto já foram lançadas", no plural com vários |
+| Grid vazio depois de lançar | "Tudo resolvido", e dois caminhos: novo envio ou o Extrato |
+| Sair com linhas no grid | Aviso: a classificação se perde, e as linhas não lançadas voltam se os boletos forem enviados de novo. A frase fica fixa no rodapé do grid, e fechar ou recarregar a aba pede confirmação ao navegador. Trocar de tela dentro do app não pergunta: a rota não tem como ser segurada, e a frase já disse o que acontece |
 | Papel só leitura | O botão Importar não aparece no Extrato; a rota aberta direto diz que importar lança, e por isso não está disponível |
 
 ## O holerite
@@ -96,7 +107,7 @@ não diz o sentido de nenhuma linha.
 | Etapa | Regra |
 |---|---|
 | **2. Conta** | Contas `CORRENTE` ativas com **algum meio ativo**. Vazio → diz por quê e aponta o Cadastro. Com uma só, já vem escolhida |
-| **3. Envio** | Igual ao do boleto: um PDF, escolher já envia, vazio ou acima de 2 MB recusado no navegador |
+| **3. Envio** | **Um PDF** por envio, escolher já envia, vazio ou acima de 2 MB recusado no navegador |
 | **4. Grid** | Descrição editável, data de pagamento e valor **sem sinal**. Nenhuma linha vem com sentido sugerido |
 
 Acima do grid: a conta, a referência, a data de pagamento e os três totais do holerite
@@ -113,13 +124,12 @@ Acima do grid: a conta, a referência, a data de pagamento e os três totais do 
 **Salvar (n)** exige linha marcada, os três campos e descrição em toda marcada. Salvo, as linhas
 saem do grid e os três campos voltam vazios: o próximo lote costuma ser de outro sentido.
 
-O rodapé é o do boleto, com **Total das linhas** (vencimentos + descontos) no lugar do total do
-documento. Debaixo do **Lançado**, depois do primeiro salvar, a tela mostra quanto entrou e quanto
+O rodapé tem **Total das linhas** (vencimentos + descontos), **Lançado**, **Ignorado** e **Falta**. Debaixo do **Lançado**, depois do primeiro salvar, a tela mostra quanto entrou e quanto
 saiu nesta tela — o que já estava lançado antes do envio não tem sentido conhecido, e fica só no
 número.
 
-Estados vazios, recusa, ignorar, sair com linhas no grid e papel só leitura: como no boleto,
-com "holerite" no texto. As mensagens de recusa que falam do documento têm versão do holerite.
+**Ignorar (n)** tira as linhas do grid e pede confirmação. Estados vazios, recusa, sair com linhas
+no grid e papel só leitura: como no boleto, com "holerite" no texto. As mensagens de recusa que falam do documento têm versão do holerite.
 
 ## A fatura de cartão (OFX)
 

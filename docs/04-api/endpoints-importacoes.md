@@ -45,9 +45,9 @@ arquivo=<boleto.pdf>
   "valor": 58000,
   "valorJaLancado": 42000,
   "itens": [
-    { "linha": 1, "descricao": "Gás 5,0000m³ 11,5000Kg (Leit.100,0000-105,0", "valor": 8000 },
-    { "linha": 4, "descricao": "Tx.Leitura 12/2025", "valor": 800 },
-    { "linha": 5, "descricao": "Água 7,0000m³ (Leit.200,0000-207,0000)", "valor": 7200 }
+    { "linha": 1, "grupo": "Gás", "descricao": "Gás 5,0000m³ 11,5000Kg (Leit.100,0000-105,0", "valor": 8000 },
+    { "linha": 4, "grupo": "Tx.Leitura", "descricao": "Tx.Leitura 12/2025", "valor": 800 },
+    { "linha": 5, "grupo": "Água", "descricao": "Água 7,0000m³ (Leit.200,0000-207,0000)", "valor": 7200 }
   ] }
 ```
 
@@ -59,6 +59,7 @@ arquivo=<boleto.pdf>
 | `vencimento` | Lido da linha digitável. É a `dataEvento` de todo lançamento que sair deste documento |
 | `valor` | O valor do documento, em centavos. Já conferido contra a soma das linhas |
 | `valorJaLancado` | A soma, **com sinal**, das linhas que já têm origem neste ambiente. É o que o rodapé do grid precisa para fechar a conta quando o documento volta parcialmente lançado |
+| `itens[].grupo` | O nome que a mesma cobrança tem em todos os meses. Só serve para a tela juntar linhas de vários boletos |
 | `itens[].valor` | Em centavos, **com sinal**: negativo é crédito e vira `ENTRADA` ao ser lançado |
 | `itens` | Vazio quando todas as linhas já foram lançadas |
 
@@ -75,37 +76,40 @@ arquivo=<boleto.pdf>
 
 ## `POST /api/v1/ambientes/{ambienteId}/importacoes/lancamentos`
 
-Lança os itens marcados: **um lançamento por item**, no meio `BOLETO` escolhido, com a mesma
-categoria, numa transação só. Ou entram todos, ou nenhum.
+Lança os itens classificados, de **um ou vários documentos**: um lançamento por item, no meio
+`BOLETO` escolhido, cada um com a sua categoria, numa transação só. Ou entram todos, ou nenhum.
 
 ```
 POST /api/v1/ambientes/1/importacoes/lancamentos
 { "tipo": "BOLETO_CONDOMINIO_NEON",
-  "documento": "23791234546789012345767890123457513000000058000",
   "meioId": 2,
-  "categoriaId": 9,
   "itens": [
-    { "linha": 2, "descricao": "Condomínio de dezembro", "valor": 40000 },
-    { "linha": 3, "descricao": "Fundo de reserva 12/2025", "valor": 2000 }
+    { "documento": "23791234546789012345767890123457513000000058000", "linha": 2,
+      "descricao": "Condomínio de dezembro", "valor": 40000, "categoriaId": 9 },
+    { "documento": "23791234546789012345767890123457413310000058000", "linha": 2,
+      "descricao": "Condomínio 01/2026", "valor": 40000, "categoriaId": 9 }
   ] }
 
 201 Created
 Location: /api/v1/ambientes/1/lancamentos
 { "itens": [
-    { "linha": 2, "lancamentoId": 101, "sentido": "SAIDA", "valor": 40000,
+    { "documento": "23791234546789012345767890123457513000000058000", "linha": 2,
+      "lancamentoId": 101, "sentido": "SAIDA", "valor": 40000,
       "dataEvento": "2025-12-19", "situacao": "REALIZADO" },
-    { "linha": 3, "lancamentoId": 102, "sentido": "SAIDA", "valor": 2000,
-      "dataEvento": "2025-12-19", "situacao": "REALIZADO" }
+    { "documento": "23791234546789012345767890123457413310000058000", "linha": 2,
+      "lancamentoId": 102, "sentido": "SAIDA", "valor": 40000,
+      "dataEvento": "2026-01-19", "situacao": "REALIZADO" }
   ] }
 ```
 
 | Campo | Nota |
 |---|---|
 | `meioId` | O meio `BOLETO` da conta escolhida antes do envio. A tela acha o meio pela lista de `meios-de-pagamento` |
-| `categoriaId` | **Obrigatória** nesta tela. Ela tem de casar com o sentido de cada item: um lote que mistura linha positiva e negativa é recusado pela categoria (`CATEGORIA_DE_OUTRO_SENTIDO`), e a tela lança os dois sentidos em lotes separados |
+| `itens[].documento` | A identidade que a leitura devolveu. Cada item leva a sua |
+| `itens[].categoriaId` | **Obrigatória.** Tem de servir ao sentido do item: negativo é `ENTRADA` (`CATEGORIA_DE_OUTRO_SENTIDO`) |
 | `itens[].descricao` | A do grid, editada ou não. É a que fica no lançamento |
 | `itens[].valor` | O lido, **com sinal**. A tela não deixa editar |
-| `dataEvento` | **Não vem na requisição**: sai do vencimento da linha digitável do `documento` |
+| `dataEvento` | **Não vem na requisição**: sai do vencimento da linha digitável do `documento` de cada item |
 
 **O servidor confia no `valor` e na `linha` que a tela devolve**, porque não guarda a leitura. O
 que isso deixa fazer é só o que o lançamento manual já deixa: lançar um valor qualquer no próprio
@@ -115,7 +119,7 @@ ambiente. A chave de origem continua impedindo a mesma linha duas vezes.
 
 | Código | Quando |
 |---|---|
-| `VALIDACAO` (422) | Todos de uma vez: `tipo`, `documento` (linha digitável inválida), `meioId`, `categoriaId`, `itens` vazio, e por item `itens[i].linha` (ausente, menor que 1 ou `REPETIDA`), `itens[i].descricao`, `itens[i].valor` (zero) |
+| `VALIDACAO` (422) | Todos de uma vez: `tipo`, `meioId`, `itens` vazio, e por item `itens[i].documento` (linha digitável inválida), `itens[i].linha` (ausente, menor que 1 ou `REPETIDA` no mesmo documento), `itens[i].descricao`, `itens[i].valor` (zero), `itens[i].categoriaId` |
 | `NAO_ENCONTRADO` (404) | O meio não existe ou não é acessível |
 | `MEIO_NAO_E_BOLETO` (409) | O meio não é `BOLETO` |
 | `LINHA_JA_LANCADA` (409) | Alguma das linhas já tem origem neste ambiente. **Nada do lote entra** |

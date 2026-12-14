@@ -42,21 +42,22 @@ public class ImportacaoController {
             List<ItemResponse> itens) {
     }
 
-    public record ItemResponse(int linha, String descricao, long valor) {
+    public record ItemResponse(int linha, String grupo, String descricao, long valor) {
     }
 
-    public record LancamentosRequest(TipoDeDocumento tipo, String documento, Long meioId,
-            Long categoriaId, List<ItemRequest> itens) {
+    public record LancamentosRequest(TipoDeDocumento tipo, Long meioId,
+            List<ItemRequest> itens) {
     }
 
-    public record ItemRequest(Integer linha, String descricao, Long valor) {
+    public record ItemRequest(String documento, Integer linha, String descricao, Long valor,
+            Long categoriaId) {
     }
 
     public record LancamentosResponse(List<ItemLancadoResponse> itens) {
     }
 
-    public record ItemLancadoResponse(int linha, Long lancamentoId, Sentido sentido, long valor,
-            LocalDate dataEvento, Situacao situacao) {
+    public record ItemLancadoResponse(String documento, int linha, Long lancamentoId,
+            Sentido sentido, long valor, LocalDate dataEvento, Situacao situacao) {
     }
 
     private final LerDocumentoUseCase lerDocumento;
@@ -80,8 +81,8 @@ public class ImportacaoController {
                 lido.competencia(), lido.vencimento(), lido.valorCentavos(),
                 leitura.valorJaLancado(),
                 leitura.itensParaDecidir().stream()
-                        .map(item -> new ItemResponse(item.linha(), item.descricao(),
-                                item.valorCentavos()))
+                        .map(item -> new ItemResponse(item.linha(), item.grupo(),
+                                item.descricao(), item.valorCentavos()))
                         .toList());
     }
 
@@ -89,12 +90,12 @@ public class ImportacaoController {
     public ResponseEntity<LancamentosResponse> lancar(@PathVariable Long ambienteId,
             @RequestBody LancamentosRequest requisicao) {
 
-        LoteParaLancar lote = LoteParaLancar.de(requisicao.tipo(), requisicao.documento(),
-                requisicao.meioId(), requisicao.categoriaId(),
+        LoteParaLancar lote = LoteParaLancar.de(requisicao.tipo(), requisicao.meioId(),
                 requisicao.itens() == null ? null : requisicao.itens().stream()
                         .map(item -> item == null ? null
-                                : new LoteParaLancar.ItemInformado(item.linha(),
-                                        item.descricao(), item.valor()))
+                                : new LoteParaLancar.LinhaInformada(item.documento(),
+                                        item.linha(), item.descricao(), item.valor(),
+                                        item.categoriaId()))
                         .toList());
 
         List<LancarItensUseCase.ItemLancado> lancados =
@@ -103,7 +104,7 @@ public class ImportacaoController {
         return ResponseEntity
                 .created(URI.create("/api/v1/ambientes/" + ambienteId + "/lancamentos"))
                 .body(new LancamentosResponse(lancados.stream()
-                        .map(item -> new ItemLancadoResponse(item.linha(),
+                        .map(item -> new ItemLancadoResponse(item.documento(), item.linha(),
                                 item.lancamento().id(), item.lancamento().sentido(),
                                 item.lancamento().valorCentavos(),
                                 item.lancamento().dataEvento(), item.lancamento().situacao()))

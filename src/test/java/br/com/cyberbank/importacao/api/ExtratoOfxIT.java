@@ -136,10 +136,12 @@ class ExtratoOfxIT {
         lancarHolerite(sessao, holerite, "SAIDA", meioDe(sessao, conta, "TED"), casa,
                 Map.of("linha", 2, "descricao", "IR", "valor", 200000));
         assertThat(troca(http().post().uri(caminho(sessao, "/importacoes/lancamentos")).body(Map.of(
-                "tipo", "BOLETO_CONDOMINIO_NEON", "documento", BOLETO,
-                "meioId", meioDe(sessao, conta, "BOLETO"), "categoriaId", casa,
-                "itens", List.of(Map.of("linha", 1, "descricao", "Gas", "valor", 8000),
-                        Map.of("linha", 2, "descricao", "Agua", "valor", 50000)))), sessao)
+                "tipo", "BOLETO_CONDOMINIO_NEON", "meioId", meioDe(sessao, conta, "BOLETO"),
+                "itens", List.of(
+                        Map.of("documento", BOLETO, "linha", 1, "descricao", "Gas",
+                                "valor", 8000, "categoriaId", casa),
+                        Map.of("documento", BOLETO, "linha", 2, "descricao", "Agua",
+                                "valor", 50000, "categoriaId", casa)))), sessao)
                 .getStatusCode()).isEqualTo(HttpStatus.CREATED);
         int antes = lancamentosDe(sessao, conta).size();
 

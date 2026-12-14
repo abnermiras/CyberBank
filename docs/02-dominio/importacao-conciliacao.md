@@ -74,7 +74,16 @@ parece certo. A conferência da soma é o que torna seguro confiar numa extraç�
 
 ## Do item ao lançamento
 
-A **conta** é escolhida **antes** do envio, uma vez por documento. No grid, o usuário marca
+A **conta** é escolhida **antes** do envio e vale para ele todo.
+
+**No boleto, vários documentos entram juntos.** O usuário classifica as linhas de todos e lança de
+uma vez: um lançamento por linha classificada, cada um na data do seu boleto, numa transação só.
+Linha sem categoria não é lançada. Para não classificar a mesma cobrança doze vezes, cada item tem
+um **grupo**: o texto da descrição **antes do primeiro número ou parêntese** (`Condomínio 12/2025`
+e `Condomínio 01/2026` são `Condomínio`). O grupo não é gravado, não entra na origem e não decide
+nada: se juntar o que não devia, o usuário trata a linha sozinha.
+
+**No holerite,** o usuário marca
 um ou mais itens e escolhe a categoria **uma vez para o lote**. O salvar cria **um lançamento
 por item marcado** — nunca uma soma — numa transação só: ou entram todos, ou nenhum. Cada
 lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
@@ -91,14 +100,13 @@ lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
 | `dataEvento` | a data proposta do item: no boleto, o **vencimento**; no holerite, a **data de pagamento**; na fatura, a **data da transação** (na parcela, a data estimada da compra — `02-dominio/recorrencia`) | fonte |
 | `dataEfeito` e `situacao` | pela regra do meio. Boleto: vencimento futuro → `PREVISTO`; vencimento passado → `REALIZADO` na data do vencimento. Fatura: a do crédito, `PROVISIONADO` até a fatura encerrar | `meio-de-pagamento.md` |
 | `fatura` | só na fatura por OFX: **a fatura confirmada pelo usuário**, de qualquer status (`ADR-0019`) | usuário |
-| `categoria` | boleto e holerite: a escolhida no salvar, **obrigatória**. Fatura por OFX: a da classificação de cada linha, **ou nenhuma**, e a linha sem categoria vira pendência. A subcategoria segue `docs/02-dominio/categoria.md` | usuário |
+| `categoria` | boleto: a da classificação de cada linha; holerite: a escolhida no salvar. Nos dois, **obrigatória**. Fatura por OFX: a da classificação de cada linha, **ou nenhuma**, e a linha sem categoria vira pendência. A subcategoria segue `docs/02-dominio/categoria.md` | usuário |
 
 O valor não se edita porque quebraria a conferência da soma. A descrição se edita, e o que o
 usuário escreveu é o que fica no lançamento.
 
-A categoria do lote tem de servir ao sentido de **cada** item. Um lote que mistura linha
-positiva e negativa é recusado pela categoria, e a tela lança os dois sentidos em lotes
-separados.
+A categoria tem de servir ao sentido de **cada** item: a linha negativa do boleto só aceita
+categoria de entrada.
 
 **No holerite o documento não diz o sentido.** Vencimento e desconto chegam iguais, como
 descrição e valor positivo, e o usuário escolhe sentido, categoria e meio para o lote. O salário

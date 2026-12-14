@@ -15,6 +15,11 @@ navegador com arquivo fictício; **falta o Abner testar com os extratos reais**.
 testes do `FaturaOfxIT` falham em `main` quando o dia cai entre o fechamento e o vencimento da
 fatura do teste (dias 11 a 18), porque o pagamento nasce `PREVISTO`.
 
+Na mesma data e branch: **vários boletos de condomínio num envio só**. A tela lê arquivo por
+arquivo, junta a mesma cobrança de todos os meses num grupo, e o lançar é um só
+(`docs/06-interface/importacao.md`). O leitor aceita os 17 boletos reais do Abner (07/2025 a
+12/2026, sem 11/2025). O holerite em lote foi conversado e **não começou**.
+
 Situação em **2026-12-07**: **nasceu o Painel** (branch `painel`, seis commits, ainda fora de
 `main`). É a tela de sentar com calma — meses e anos lado a lado, patrimônio no tempo, categoria
 × mês, o mês em foco contra a média dos 12 anteriores e os maiores gastos —, com
