@@ -139,6 +139,7 @@ async function iniciar() {
   montarRail();
   montarEmEspera();
   Lancar.ligar();
+  CategoriaRapida.ligar();
 
   document.getElementById('abasCadastro').addEventListener('click', async (evento) => {
     const botao = evento.target.closest('[data-aba]');

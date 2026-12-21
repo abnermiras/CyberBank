@@ -286,3 +286,8 @@ const Home = {
     });
   },
 };
+
+document.addEventListener('categorias:mudaram', (evento) => {
+  Home.arvore = evento.detail.arvore;
+  if (!document.querySelector('[data-tela="home"]').classList.contains('hidden')) Home.montar();
+});

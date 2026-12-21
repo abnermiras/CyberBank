@@ -73,6 +73,30 @@ não comporta: parcelamento, transferência, aporte, boleto com vencimento, e as
 | Boleto com vencimento futuro | Completo |
 | Corrigir categoria de uma pendência | Direto na lista de pendências, sem abrir formulário |
 
+## Criar categoria no meio do caminho
+
+Ao lado do botão de lançar há um segundo botão, menor (**+ CAT**, e a tecla `C`), que abre um
+painel curto para criar **categoria ou subcategoria** sem sair do que se está fazendo — no meio
+de um lançamento, de uma importação ou de uma análise. O leitor não o vê, como o de lançar.
+
+| Parte | Regra |
+|---|---|
+| Nível | Categoria (raiz) ou subcategoria |
+| Sentido | Saída ou entrada. Vem do que está aberto: o sentido do lançamento rápido, da aba do formulário completo, da edição do detalhe ou do lote do holerite; sem nada aberto, saída. Na subcategoria, filtra a lista de raízes |
+| Dentro de | Só na subcategoria: as raízes ativas do usuário naquele sentido. Na **primeira** subcategoria de uma raiz, a dica avisa que lançar nela passa a pedir subcategoria e que o já lançado fica como está (`02-dominio/categoria`) |
+| Nome e cor | A cor só na raiz, da paleta de identidade |
+
+**O painel abre por cima de tudo**, inclusive do formulário completo, e com o lançamento rápido
+aberto fica **ao lado** dele na tela larga, para os dois ficarem à vista. Criar fecha o painel,
+devolve o foco a quem o tinha e avisa por três segundos ao lado dos botões. `Esc` fecha só o
+painel.
+
+**A tela aberta enxerga a categoria nova sem recarregar e sem perder o digitado**: o painel
+avisa as telas (`categorias:mudaram`), e cada uma relê a árvore que guarda. No lançamento
+rápido, no formulário completo, na edição do detalhe e na barra da importação, **a nova já vem
+escolhida** se for do sentido que está ali. Renomear, inativar e excluir continuam só no
+Cadastro.
+
 ## O formulário completo explica o que vai fazer
 
 Antes de registrar, o formulário mostra uma linha dizendo **o que o modelo fará**: em qual

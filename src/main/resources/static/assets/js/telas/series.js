@@ -395,3 +395,7 @@ const Series = {
     return quantos === 1 ? `1 ${singular}` : `${quantos} ${plural}`;
   },
 };
+
+document.addEventListener('categorias:mudaram', (evento) => {
+  Series.arvore = evento.detail.arvore.filter((raiz) => !raiz.sistema);
+});

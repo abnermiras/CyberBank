@@ -7,6 +7,12 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
+Também em **2026-12-21**: **botão flutuante + CAT** (e tecla `C`) que cria categoria ou
+subcategoria sem sair da tela, e as telas abertas a recebem sem perder o digitado
+(`docs/06-interface/navegacao.md`, *Criar categoria no meio do caminho*). Dirigido no navegador;
+**falta o Abner testar no uso**. Limite conhecido: o modal de edição de Séries já aberto só vê a
+nova ao reabrir.
+
 Situação em **2026-12-21**: **vários holerites num envio só** (mesma branch
 `importacao-ofx-conta`). Segue o boleto em lote, com três diferenças: o grupo é o **código da
 verba** (o leitor passou a devolvê-lo, porque `2820` e `2821 Adiant Quinzenal` têm sentidos

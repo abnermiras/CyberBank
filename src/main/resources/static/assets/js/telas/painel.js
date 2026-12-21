@@ -488,3 +488,7 @@ const Painel = {
     }).join('');
   },
 };
+
+document.addEventListener('categorias:mudaram', (evento) => {
+  Painel.arvore = evento.detail.arvore;
+});

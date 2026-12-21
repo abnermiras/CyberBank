@@ -369,3 +369,7 @@ const Cadastro = {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   },
 };
+
+document.addEventListener('categorias:mudaram', () => {
+  if (!document.querySelector('[data-tela="cadastro"]').classList.contains('hidden')) Cadastro.recarregar();
+});

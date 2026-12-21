@@ -123,6 +123,36 @@ const Lancar = {
     });
 
     document.addEventListener('keydown', Lancar.aoTeclar);
+    document.addEventListener('categorias:mudaram', Lancar.aoMudarCategorias);
+  },
+
+  aoMudarCategorias(evento) {
+    const { arvore, criada } = evento.detail;
+    Lancar.arvore = arvore.filter((raiz) => !raiz.sistema);
+
+    if (!document.getElementById('qa').hidden) {
+      const campo = document.getElementById('qaCategoria');
+      const antes = campo.value;
+      Lancar.montarRapido();
+      campo.value = criada.sentido === Lancar.sentidoRapido ? String(criada.id) : antes;
+      if (campo.selectedIndex < 0) campo.value = '';
+    }
+
+    if (!document.getElementById('modalCompleto').hidden && Lancar.aba !== 'TRANSFERENCIA') {
+      const raiz = document.getElementById('compCategoria');
+      const sub = document.getElementById('compSubcategoria');
+      const doSentido = criada.sentido === Lancar.SENTIDO_DA_ABA[Lancar.aba];
+      const [raizEscolhida, subEscolhida] = doSentido
+        ? [String(criada.paiId || criada.id), String(criada.id)]
+        : [raiz.value, sub.value];
+      Lancar.montarCategorias();
+      raiz.value = raizEscolhida;
+      if (raiz.selectedIndex < 0) raiz.value = '';
+      Lancar.montarSubcategorias('comp');
+      sub.value = subEscolhida;
+      if (sub.selectedIndex < 0 && sub.options.length) sub.selectedIndex = 0;
+      Lancar.explicarCompleto();
+    }
   },
 
   aoTeclar(evento) {

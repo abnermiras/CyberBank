@@ -485,6 +485,17 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 .fab:hover{background:#fffa5e;box-shadow:0 0 44px rgba(247,241,60,.55)}
 .fab:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 .so-leitura .fab,.so-leitura .so-escrita{display:none}
+.fab-cat{bottom:32px;right:96px;width:46px;height:46px;z-index:65;font-size:22px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  color:var(--void);background:var(--cyan);box-shadow:0 0 24px rgba(0,240,255,.3)}
+.fab-cat small{font:700 8px/1 var(--mono);letter-spacing:.12em}
+.fab-cat:hover{background:#5ff7ff;box-shadow:0 0 36px rgba(0,240,255,.5)}
+.qa.qc{z-index:70}
+@media(min-width:960px){.qa.qc.ao-lado{padding-right:456px;background:none}}
+.qc-feito{position:fixed;right:156px;bottom:38px;z-index:66;max-width:min(360px,calc(100vw - 170px));
+  padding:9px 12px;font:10px/1.5 var(--mono);letter-spacing:.08em;color:var(--void);
+  background:var(--cyan);clip-path:var(--chamfer-sm)}
+.qc-feito[hidden]{display:none}
 
 .qa{position:fixed;inset:0;z-index:55;display:flex;align-items:flex-end;justify-content:flex-end;
   padding:22px;background:linear-gradient(to top,rgba(2,4,8,.72),transparent 55%)}
@@ -515,6 +526,8 @@ details.painel-sistema:not([open]) summary .abrir::after{content:' ▼'}
 
 @media(max-width:700px){
   .fab{right:16px;bottom:16px}
+  .fab-cat{right:84px;bottom:22px}
+  .qc-feito{right:140px;bottom:26px;max-width:calc(100vw - 154px)}
   .qa{padding:14px}
   .qabox{margin-bottom:70px}
   .seg.wide{grid-template-columns:1fr 1fr}

@@ -403,6 +403,22 @@ const Detalhe = {
     Detalhe.montarSubcategorias();
   },
 
+  aoMudarCategorias(criada) {
+    const raiz = document.getElementById('edCategoria');
+    const sub = document.getElementById('edSubcategoria');
+    const doSentido = criada.sentido === document.getElementById('edSentido').value;
+    const [raizEscolhida, subEscolhida] = doSentido
+      ? [String(criada.paiId || criada.id), String(criada.id)]
+      : [raiz.value, sub.value];
+    Detalhe.montarCategorias();
+    raiz.value = raizEscolhida;
+    if (raiz.selectedIndex < 0 && raiz.options.length) raiz.selectedIndex = 0;
+    Detalhe.montarSubcategorias();
+    sub.value = subEscolhida;
+    if (sub.selectedIndex < 0 && sub.options.length) sub.selectedIndex = 0;
+    Detalhe.mostrarImpacto();
+  },
+
   montarSubcategorias() {
     const d = Detalhe.dados;
     const raizId = Number(document.getElementById('edCategoria').value);

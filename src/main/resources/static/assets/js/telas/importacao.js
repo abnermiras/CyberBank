@@ -657,6 +657,22 @@ const Importacao = {
       }
     });
 
+    document.addEventListener('categorias:mudaram', (evento) => {
+      const { arvore, criada } = evento.detail;
+      Importacao.arvore = arvore.filter((raiz) => !raiz.sistema);
+      const nova = String(criada.id);
+      if (Importacao.itens.length) {
+        Importacao.categoriaId = nova;
+        Importacao.desenharBarra();
+      }
+      if (ImportacaoHolerite.itens.length) {
+        if (ImportacaoHolerite.sentido === criada.sentido) ImportacaoHolerite.categoriaId = nova;
+        ImportacaoHolerite.desenharBarra();
+      }
+      if (ImportacaoFaturaOfx.itens.length) ImportacaoFaturaOfx.desenharBarra();
+      if (ImportacaoExtratoOfx.itens.length) ImportacaoExtratoOfx.desenharBarra();
+    });
+
     window.addEventListener('beforeunload', (evento) => {
       if (!Importacao.pendente()) return;
       evento.preventDefault();

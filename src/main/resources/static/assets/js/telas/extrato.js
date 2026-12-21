@@ -278,3 +278,9 @@ const Extrato = {
     alvo.innerHTML = mensagem ? `<div class="aviso err">${Formato.texto(mensagem)}</div>` : '';
   },
 };
+
+document.addEventListener('categorias:mudaram', (evento) => {
+  const { arvore, criada } = evento.detail;
+  Extrato.arvore = arvore.filter((raiz) => !raiz.sistema);
+  if (Detalhe.editando && document.getElementById('edCategoria')) Detalhe.aoMudarCategorias(criada);
+});

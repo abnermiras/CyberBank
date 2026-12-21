@@ -893,6 +893,40 @@
 
 <button class="fab" id="fab" type="button" title="Lançar (tecla N)"
         aria-label="Lançar">+</button>
+<button class="fab fab-cat" id="fabCategoria" type="button" title="Nova categoria (tecla C)"
+        aria-label="Nova categoria ou subcategoria">+<small>CAT</small></button>
+<div class="qc-feito" id="qcFeito" role="status" hidden></div>
+
+<div class="qa qc" id="qc" hidden>
+  <div class="panel hot qabox">
+    <span class="corner tr"></span>
+    <div class="panel-head">
+      <h3>Nova categoria</h3>
+      <span class="tele">ESC PARA FECHAR</span>
+    </div>
+    <form id="fCategoriaRapida" autocomplete="off">
+      <div class="seg" id="qcNivel">
+        <button type="button" class="on" data-nivel="RAIZ">CATEGORIA</button>
+        <button type="button" data-nivel="SUB">SUBCATEGORIA</button>
+      </div>
+      <div class="seg" id="qcSentido">
+        <button type="button" class="on" data-sentido="SAIDA">SAÍDA</button>
+        <button type="button" data-sentido="ENTRADA">ENTRADA</button>
+      </div>
+      <div class="field hidden" id="qcCampoPai"><label for="qcPai">Dentro de</label>
+        <select id="qcPai"></select>
+        <p class="dica hidden mt10" id="qcPaiDica"></p></div>
+      <div class="field"><label for="qcNome">Nome</label>
+        <input id="qcNome" type="text" maxlength="80" placeholder="NOME" required></div>
+      <div class="field" id="qcCampoCor"><label>Cor</label>
+        <div class="swatches" id="qcCores"></div></div>
+      <div id="qcAviso"></div>
+      <button class="btn primary" style="width:100%" type="submit" id="btnCategoriaRapida">Criar categoria</button>
+    </form>
+    <p class="dica mt10">A nova já aparece no lançamento que estiver aberto. Renomear, inativar e
+      excluir ficam no <b>Cadastro</b>.</p>
+  </div>
+</div>
 
 <div class="qa" id="qa" hidden>
   <div class="panel hot qabox">
@@ -1049,6 +1083,7 @@
 <script src="assets/js/telas/cadastro.js"></script>
 <script src="assets/js/telas/contas.js"></script>
 <script src="assets/js/lancar.js"></script>
+<script src="assets/js/categoria-rapida.js"></script>
 <script src="assets/js/telas/extrato.js"></script>
 <script src="assets/js/telas/fatura.js"></script>
 <script src="assets/js/telas/series.js"></script>
