@@ -18,17 +18,17 @@ import org.junit.jupiter.api.Test;
 class QuadroDeHoleriteTest {
 
     @Test
-    void cada_linha_do_quadro_vira_um_item_com_descricao_e_valor_na_ordem_do_documento() {
+    void cada_linha_do_quadro_vira_um_item_com_codigo_descricao_e_valor_na_ordem_do_documento() {
         HoleriteLido lido = QuadroDeHolerite.ler(HoleriteFicticio.padrao().linhas());
 
         assertThat(lido.itens())
-                .extracting(LinhaDeHolerite::linha, LinhaDeHolerite::descricao,
-                        LinhaDeHolerite::valorCentavos)
+                .extracting(LinhaDeHolerite::linha, LinhaDeHolerite::codigo,
+                        LinhaDeHolerite::descricao, LinhaDeHolerite::valorCentavos)
                 .containsExactly(
-                        tuple(1, "Salário Base", 500000L),
-                        tuple(2, "Adiant Quinzenal", 200000L),
-                        tuple(3, "IR Retido", 30000L),
-                        tuple(4, "INSS", 45000L));
+                        tuple(1, "0010", "Salário Base", 500000L),
+                        tuple(2, "2821", "Adiant Quinzenal", 200000L),
+                        tuple(3, "5500", "IR Retido", 30000L),
+                        tuple(4, "5560", "INSS", 45000L));
     }
 
     @Test

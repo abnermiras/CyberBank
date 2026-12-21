@@ -16,7 +16,10 @@ usuário.** O que acontece com os itens é de `docs/02-dominio/importacao-concil
 
 **O leitor, os endpoints e a tela existem** (`QuadroDeHolerite`, pacote `importacao`, `V020`,
 `docs/04-api/endpoints-importacoes.md`, `docs/06-interface/importacao.md`); o leitor leu os 14
-holerites reais de teste, e o teste manual com um holerite real pela tela passou em 04/12.
+holerites reais de teste, e o teste manual com um holerite real pela tela passou em 04/12. Em
+21/12 leu **27 dos 28** holerites reais de 2026 — adiantamento, mensal, férias, PLR e 13º no
+mesmo layout. O recusado (`COMPOSICAO_NAO_CONFERE`) é um demonstrativo **zerado** que o portal
+emitiu, sem linha no quadro: recusa correta.
 
 **Não é um boleto, e não reaproveita a leitura dele.** O holerite tem leitor, identidade,
 endpoints e tela próprios. Do boleto só compartilha a extração do texto (`ADR-0017`), a borda do
@@ -29,7 +32,7 @@ arquivo e a tabela de origem.
 | Tipo | **Holerite**. O nome não leva o empregador: o código vai para o repositório |
 | Formato | **PDF digital** do *Demonstrativo de Pagamento*, com texto selecionável |
 | Fora do escopo | PDF escaneado e foto; holerite de outro layout. São recusados |
-| Quantidade | **Um arquivo por envio** |
+| Quantidade | **Um ou vários arquivos por envio**, lidos um por pedido (`06-interface/importacao`) |
 | Espécie | Mensal, férias, 13º: o layout é o mesmo e o leitor não distingue |
 | Validação na borda | A mesma do boleto: assinatura `%PDF`, até **2 MB**, até 5 páginas, só lido |
 
@@ -70,7 +73,7 @@ Cada linha tem a forma `CCCC descrição [quantidade] valor`:
 
 | Parte | Regra |
 |---|---|
-| `CCCC` | o código da verba, 4 dígitos. Sai da descrição |
+| `CCCC` | o código da verba, 4 dígitos. Sai da descrição e vai para o `codigo` do item |
 | quantidade | um número sem vírgula no fim da descrição (`200`, `113.33`, `19`). Sai da descrição |
 | valor | o último número, no formato `1.234,56` |
 
@@ -96,6 +99,7 @@ nenhuma linha se perdeu, mesmo sem o leitor saber a coluna de cada uma.
 
 | Campo do item | Origem |
 |---|---|
+| `codigo` | o código da verba, como está no documento (`2820`). A tela junta as linhas de vários holerites por ele: a mesma descrição pode ter códigos de sentidos opostos (`2820 Adiant Quinzenal` é vencimento no holerite do adiantamento, `2821 Adiant Quinzenal` é desconto no mensal). Não é gravado e não decide nada |
 | `descricao` | o texto da linha, sem código, sem quantidade e sem espaço duplicado |
 | `valor` | em centavos, **sempre positivo** |
 | `linha` | a posição no quadro, a partir de 1. É a ordem do grid **e** a segunda parte da origem |
@@ -140,12 +144,12 @@ VENCIMENTOS DESCONTOS LÍQUIDO
 TOTAIS 5.000,00 2.750,00 2.250,00
 ```
 
-| `linha` | `descricao` | `valor` |
-|---|---|---|
-| 1 | Salário Base | `500000` |
-| 2 | Adiant Quinzenal | `200000` |
-| 3 | IR Retido | `30000` |
-| 4 | INSS | `45000` |
+| `linha` | `codigo` | `descricao` | `valor` |
+|---|---|---|---|
+| 1 | `0010` | Salário Base | `500000` |
+| 2 | `2821` | Adiant Quinzenal | `200000` |
+| 3 | `5500` | IR Retido | `30000` |
+| 4 | `5560` | INSS | `45000` |
 
 Soma `775000` = `500000 + 275000`; `500000 − 275000 = 225000` → **lido**. Identidade:
 `20270331` `202703` `000000500000` `000000275000`.

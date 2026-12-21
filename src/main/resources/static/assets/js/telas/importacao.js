@@ -94,8 +94,9 @@ const Importacao = {
       EXTRATO_OFX: ImportacaoExtratoOfx,
     };
     const propria = proprias[Importacao.tipo];
-    document.getElementById('impQuantos').textContent =
-      propria ? 'UM ARQUIVO POR ENVIO' : 'VÁRIOS BOLETOS DE UMA VEZ';
+    const quantos = { HOLERITE: 'VÁRIOS HOLERITES DE UMA VEZ' };
+    document.getElementById('impQuantos').textContent = quantos[Importacao.tipo]
+      || (propria ? 'UM ARQUIVO POR ENVIO' : 'VÁRIOS BOLETOS DE UMA VEZ');
     Object.values(proprias).filter((tela) => tela !== propria).forEach((tela) => tela.esconder());
     if (propria) {
       document.getElementById('impCampoConta').classList.add('hidden');

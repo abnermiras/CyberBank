@@ -410,10 +410,12 @@
         <div id="impArquivos"></div>
 
         <label class="imp-envio hidden" id="holEnvio" aria-disabled="true">
-          <input id="holArquivo" type="file" accept="application/pdf,.pdf">
-          <span class="imp-envio-titulo" id="holEnvioTitulo">3 · Solte o PDF aqui, ou clique para escolher</span>
+          <input id="holArquivo" type="file" accept="application/pdf,.pdf" multiple>
+          <span class="imp-envio-titulo" id="holEnvioTitulo">3 · Solte os PDFs aqui, ou clique para escolher</span>
           <span class="tele" id="holEnvioDica">ESCOLHA A CONTA ANTES</span>
         </label>
+
+        <div class="hidden" id="holArquivos"></div>
 
         <label class="imp-envio hidden" id="ofxEnvio" aria-disabled="true">
           <input id="ofxArquivo" type="file" accept=".ofx,.OFX,application/x-ofx">
@@ -448,19 +450,20 @@
       <section class="panel hidden" id="holLeitura">
         <div class="panel-head">
           <h3>Holerite</h3>
-          <button class="btn sm ghost" type="button" id="holOutro">Enviar outro</button>
+          <button class="btn sm ghost" type="button" id="holOutro">Enviar outros</button>
         </div>
         <div class="tele" id="holResumo"></div>
 
         <div id="holGrid" class="mt18"></div>
-        <div id="holRodape"></div>
         <div id="holBarra"></div>
+        <div id="holRodape"></div>
 
         <p class="rodape-regra">O holerite não diz o que é entrada e o que é desconto: <b>você
-          escolhe</b>, junto com a categoria e o meio, para as linhas marcadas. Cada uma vira
-          <b>um lançamento</b>, com a data de pagamento, na conta escolhida. O salário entra bruto
-          e cada desconto sai da mesma conta. Se você sair agora, o que foi salvo está salvo; as
-          linhas que sobraram voltam quando este holerite for enviado de novo.</p>
+          escolhe</b>, junto com a categoria e o meio, por verba. As linhas vêm juntas pelo código
+          da verba, e cada uma vira <b>um lançamento</b>, com a data de pagamento do seu holerite,
+          na conta escolhida. Em cada holerite a entrada não passa dos vencimentos, nem a saída dos
+          descontos. A classificação vive só nesta tela: se você sair antes de lançar, envie os
+          holerites de novo e as linhas que faltam voltam.</p>
       </section>
 
       <section class="panel hidden" id="ofxLeitura">

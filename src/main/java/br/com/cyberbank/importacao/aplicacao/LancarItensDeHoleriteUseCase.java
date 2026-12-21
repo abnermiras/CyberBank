@@ -2,10 +2,12 @@ package br.com.cyberbank.importacao.aplicacao;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
-import br.com.cyberbank.importacao.dominio.LinhaDeHolerite;
 import br.com.cyberbank.importacao.dominio.LoteDeHolerite;
 import br.com.cyberbank.importacao.dominio.OrigemRepository;
 import br.com.cyberbank.importacao.dominio.TipoDeDocumento;
@@ -37,28 +39,37 @@ public class LancarItensDeHoleriteUseCase {
     @Transactional
     public List<LancarItensUseCase.ItemLancado> executar(Long ambienteId, Long autorId,
             LoteDeHolerite lote) {
-        Meio meio = meios.buscarAcessivel(lote.meioId(), ambienteId)
+        Map<Long, Meio> meiosDoLote = lote.meios().stream().collect(Collectors.toMap(
+                Function.identity(),
+                meioId -> meioDaContaCorrente(meioId, ambienteId)));
+
+        lote.exigirNenhumaLancada(lote.documentos().stream().collect(Collectors.toMap(
+                documento -> documento,
+                documento -> origens.linhasLancadas(ambienteId, TipoDeDocumento.HOLERITE,
+                        documento))));
+
+        List<LancarItensUseCase.ItemLancado> lancados = new ArrayList<>();
+        for (LoteDeHolerite.Linha linha : lote.linhas()) {
+            Sentido sentido = switch (linha.sentido()) {
+                case ENTRADA -> Sentido.ENTRADA;
+                case SAIDA -> Sentido.SAIDA;
+            };
+            Lancamento lancamento = lancar.executar(ambienteId, autorId,
+                    meiosDoLote.get(linha.meioId()).id(), linha.categoriaId(), sentido,
+                    linha.valorCentavos(), linha.dataEvento(), null, linha.descricao(), null);
+            origens.gravar(lote.origemDe(ambienteId, linha, lancamento.id()));
+            lancados.add(new LancarItensUseCase.ItemLancado(linha.documento().digitos(),
+                    linha.linha(), lancamento));
+        }
+        return List.copyOf(lancados);
+    }
+
+    private Meio meioDaContaCorrente(Long meioId, Long ambienteId) {
+        Meio meio = meios.buscarAcessivel(meioId, ambienteId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
         if (!meio.tipo().servePara(CONTA_CORRENTE)) {
             throw new RegraDeDominioException(CodigoDeErro.MEIO_FORA_DA_CONTA_CORRENTE);
         }
-
-        lote.exigirNenhumaLancada(origens.linhasLancadas(ambienteId, TipoDeDocumento.HOLERITE,
-                lote.documento().digitos()));
-
-        Sentido sentido = switch (lote.sentido()) {
-            case ENTRADA -> Sentido.ENTRADA;
-            case SAIDA -> Sentido.SAIDA;
-        };
-        List<LancarItensUseCase.ItemLancado> lancados = new ArrayList<>();
-        for (LinhaDeHolerite item : lote.itens()) {
-            Lancamento lancamento = lancar.executar(ambienteId, autorId, meio.id(),
-                    lote.categoriaId(), sentido, item.valorCentavos(), lote.dataEvento(), null,
-                    item.descricao(), null);
-            origens.gravar(lote.origemDe(ambienteId, item, lancamento.id()));
-            lancados.add(new LancarItensUseCase.ItemLancado(lote.documento().digitos(),
-                    item.linha(), lancamento));
-        }
-        return List.copyOf(lancados);
+        return meio;
     }
 }

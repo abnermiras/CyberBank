@@ -133,6 +133,7 @@ Erro previsível tem código, e **o código entra aqui antes de existir no códi
 | `MEIO_NAO_E_BOLETO` | 409 | Salvar itens de um boleto num meio que não é `BOLETO`. O sistema não cria o meio sozinho |
 | `LINHA_JA_LANCADA` | 409 | Salvar uma linha de documento que já virou lançamento neste ambiente. A origem é única por ambiente, documento e linha. Vale também para a linha do extrato já efetivada ou ignorada |
 | `MEIO_FORA_DA_CONTA_CORRENTE` | 409 | Salvar itens de um holerite num meio que não move conta `CORRENTE` (cartão, dinheiro, benefício) |
+| `SENTIDO_NAO_CONFERE` | 422 | Lançar itens de holerite em que, num mesmo documento, as entradas passam do total de vencimentos ou as saídas passam do total de descontos. Nada do lote entra (`docs/02-dominio/importacao-conciliacao.md`) |
 
 **Cada linha aponta para uma invariante já escrita no domínio.** Código novo sem invariante
 por trás é sinal de regra inventada no controller — e regra no controller é proibida

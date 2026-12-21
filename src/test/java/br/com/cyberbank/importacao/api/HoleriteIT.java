@@ -36,6 +36,8 @@ class HoleriteIT {
 
     private static final String DOCUMENTO =
             "20261130" + "202611" + "000000500000" + "000000275000";
+    private static final String ADIANTAMENTO =
+            "20261113" + "202611" + "000000200000" + "000000000000";
 
     @Container
     static final PostgreSQLContainer POSTGRES = BancoDeTeste.novoContainer();
@@ -75,13 +77,13 @@ class HoleriteIT {
                 .containsEntry("liquido", 225000)
                 .containsEntry("valorJaLancado", 0);
         assertThat((List<Map<String, Object>>) resposta.getBody().get("itens"))
-                .extracting(item -> item.get("linha"), item -> item.get("descricao"),
-                        item -> item.get("valor"))
+                .extracting(item -> item.get("linha"), item -> item.get("codigo"),
+                        item -> item.get("descricao"), item -> item.get("valor"))
                 .containsExactly(
-                        tuple(1, "Salário Base", 500000),
-                        tuple(2, "Adiant Quinzenal", 200000),
-                        tuple(3, "IR Retido", 30000),
-                        tuple(4, "INSS", 45000));
+                        tuple(1, "0010", "Salário Base", 500000),
+                        tuple(2, "2821", "Adiant Quinzenal", 200000),
+                        tuple(3, "5500", "IR Retido", 30000),
+                        tuple(4, "5560", "INSS", 45000));
     }
 
     @Test
@@ -121,6 +123,50 @@ class HoleriteIT {
                 .extracting(item -> item.get("linha"))
                 .containsExactly(2);
         assertThat(releitura).containsEntry("valorJaLancado", 575000);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void varios_holerites_entram_num_lote_so_cada_linha_com_sentido_meio_e_data_do_seu_documento() {
+        var sessao = novaSessao("variosholerites");
+        Integer conta = criarConta(sessao, "Corrente", "CORRENTE", List.of("TED", "DESCONTO_EM_FOLHA"));
+        Integer ted = meioDa(sessao, conta, "TED");
+        Integer folha = meioDa(sessao, conta, "DESCONTO_EM_FOLHA");
+        Integer salario = criarCategoria(sessao, "Salário", "ENTRADA");
+        Integer impostos = criarCategoria(sessao, "Impostos", "SAIDA");
+
+        var resposta = lancar(sessao, List.of(
+                linha(ADIANTAMENTO, 1, "Adiantamento", 200000, "ENTRADA", salario, ted),
+                linha(DOCUMENTO, 1, "Salário Base", 500000, "ENTRADA", salario, ted),
+                linha(DOCUMENTO, 2, "Adiant Quinzenal", 200000, "SAIDA", impostos, folha)));
+
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat((List<Map<String, Object>>) resposta.getBody().get("itens"))
+                .extracting(item -> item.get("documento"), item -> item.get("linha"),
+                        item -> item.get("sentido"), item -> item.get("dataEvento"))
+                .containsExactly(
+                        tuple(ADIANTAMENTO, 1, "ENTRADA", "2026-11-13"),
+                        tuple(DOCUMENTO, 1, "ENTRADA", "2026-11-30"),
+                        tuple(DOCUMENTO, 2, "SAIDA", "2026-11-30"));
+        assertThat(contarLancamentosDoMeio(sessao, ted)).isEqualTo(2);
+        assertThat(contarLancamentosDoMeio(sessao, folha)).isEqualTo(1);
+    }
+
+    @Test
+    void entradas_que_passam_dos_vencimentos_de_um_holerite_recusam_o_lote_inteiro() {
+        var sessao = novaSessao("naoconfere");
+        Integer ted = meioDa(sessao, criarConta(sessao, "Corrente", "CORRENTE",
+                List.of("TED")), "TED");
+        Integer salario = criarCategoria(sessao, "Salário", "ENTRADA");
+
+        var resposta = lancar(sessao, List.of(
+                linha(ADIANTAMENTO, 1, "Adiantamento", 200000, "ENTRADA", salario, ted),
+                linha(DOCUMENTO, 1, "Salário Base", 500000, "ENTRADA", salario, ted),
+                linha(DOCUMENTO, 2, "Adiant Quinzenal", 200000, "ENTRADA", salario, ted)));
+
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(resposta.getBody()).containsEntry("codigo", "SENTIDO_NAO_CONFERE");
+        assertThat(contarLancamentosDoMeio(sessao, ted)).isZero();
     }
 
     @Test
@@ -267,11 +313,28 @@ class HoleriteIT {
 
     private ResponseEntity<Map<String, Object>> salvar(Sessao sessao, String sentido,
             Integer meioId, Integer categoriaId, List<Map<String, Object>> itens) {
-        Map<String, Object> corpo = new HashMap<>(Map.of("documento", DOCUMENTO,
-                "meioId", meioId, "categoriaId", categoriaId, "itens", new ArrayList<>(itens)));
-        corpo.put("sentido", sentido);
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> item : itens) {
+            Map<String, Object> linha = new HashMap<>(item);
+            linha.put("documento", DOCUMENTO);
+            linha.put("sentido", sentido);
+            linha.put("meioId", meioId);
+            linha.put("categoriaId", categoriaId);
+            linhas.add(linha);
+        }
+        return lancar(sessao, linhas);
+    }
+
+    private static Map<String, Object> linha(String documento, int linha, String descricao,
+            int valor, String sentido, Integer categoriaId, Integer meioId) {
+        return Map.of("documento", documento, "linha", linha, "descricao", descricao,
+                "valor", valor, "sentido", sentido, "categoriaId", categoriaId, "meioId", meioId);
+    }
+
+    private ResponseEntity<Map<String, Object>> lancar(Sessao sessao,
+            List<Map<String, Object>> linhas) {
         return troca(http().post().uri(caminho(sessao, "/importacoes/holerites/lancamentos"))
-                .body(corpo), sessao);
+                .body(Map.of("itens", linhas)), sessao);
     }
 
     @SuppressWarnings("unchecked")

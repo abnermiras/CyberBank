@@ -30,7 +30,7 @@ final class QuadroDeHolerite {
     private static final Pattern TOTAIS = Pattern.compile(
             "^TOTAIS\\s+(" + VALOR + ")\\s+(" + VALOR + ")\\s+(" + VALOR + ")$");
     private static final Pattern ITEM =
-            Pattern.compile("^\\d{4}\\s+(.+?)\\s+(" + VALOR + ")$");
+            Pattern.compile("^(\\d{4})\\s+(.+?)\\s+(" + VALOR + ")$");
     private static final Pattern QUANTIDADE_NO_FIM = Pattern.compile("\\s+\\d+(?:\\.\\d+)?$");
     private static final Pattern REFERENCIA =
             Pattern.compile("^\\d{2}/(\\p{L}+)/(\\d{4})(?:\\s.*)?$");
@@ -68,8 +68,8 @@ final class QuadroDeHolerite {
             if (!item.matches()) {
                 throw naoConfere();
             }
-            itens.add(new LinhaDeHolerite(itens.size() + 1, descricao(item.group(1)),
-                    centavos(item.group(2))));
+            itens.add(new LinhaDeHolerite(itens.size() + 1, item.group(1),
+                    descricao(item.group(2)), centavos(item.group(3))));
         }
 
         Matcher totais = linhas.subList(fim, linhas.size()).stream()

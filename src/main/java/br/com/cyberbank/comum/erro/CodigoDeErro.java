@@ -60,7 +60,8 @@ public enum CodigoDeErro {
     CASAMENTO_INVALIDO(409, "O lançamento sugerido não casa mais com esta linha. Leia o arquivo de novo"),
     MEIO_NAO_E_BOLETO(409, "Este meio não é um boleto"),
     LINHA_JA_LANCADA(409, "Esta linha do documento já foi lançada"),
-    MEIO_FORA_DA_CONTA_CORRENTE(409, "Este meio não move uma conta corrente");
+    MEIO_FORA_DA_CONTA_CORRENTE(409, "Este meio não move uma conta corrente"),
+    SENTIDO_NAO_CONFERE(422, "As entradas ou as saídas de um holerite passam dos totais dele");
 
     private final int status;
     private final String titulo;

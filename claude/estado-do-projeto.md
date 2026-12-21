@@ -7,6 +7,17 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
+Situação em **2026-12-21**: **vários holerites num envio só** (mesma branch
+`importacao-ofx-conta`). Segue o boleto em lote, com três diferenças: o grupo é o **código da
+verba** (o leitor passou a devolvê-lo, porque `2820` e `2821 Adiant Quinzenal` têm sentidos
+opostos), sentido, categoria e meio são **por linha**, e há a **conferência** — em cada holerite,
+entradas ≤ vencimentos e saídas ≤ descontos, na tela e no servidor (`SENTIDO_NAO_CONFERE`).
+**Quebra de contrato** no `POST .../holerites/lancamentos` (`docs/04-api/endpoints-importacoes.md`).
+O leitor aceitou 27 dos 28 holerites reais de 2026; a tela foi dirigida no navegador com
+holerites fictícios. **Falta o Abner subir os reais.** Atenção ao lançar: férias, 13º e
+adiantamento aparecem duas vezes por natureza do holerite (pago num documento e descontado no
+outro, como `Líquido Férias` e `Desc. 13º Salário - Adiantamento`).
+
 Situação em **2026-12-13**: **extrato de conta corrente por OFX** (branch `importacao-ofx-conta`,
 fora de `main`). Cada linha se lança, casa com o que já existe (holerite, boleto, fatura ou
 lançamento), vira transferência, é ignorada ou fica para depois; importar o passado redefine a

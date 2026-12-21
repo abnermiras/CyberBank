@@ -42,20 +42,20 @@ public class ImportacaoHoleriteController {
             List<ItemResponse> itens) {
     }
 
-    public record ItemResponse(int linha, String descricao, long valor) {
+    public record ItemResponse(int linha, String codigo, String descricao, long valor) {
     }
 
-    public record LancamentosRequest(String documento, SentidoEscolhido sentido, Long meioId,
-            Long categoriaId, List<ItemRequest> itens) {
+    public record LancamentosRequest(List<ItemRequest> itens) {
     }
 
-    public record ItemRequest(Integer linha, String descricao, Long valor) {
+    public record ItemRequest(String documento, Integer linha, String descricao, Long valor,
+            SentidoEscolhido sentido, Long categoriaId, Long meioId) {
     }
 
     public record LancamentosResponse(List<ItemLancadoResponse> itens) {
     }
 
-    public record ItemLancadoResponse(int linha, Long lancamentoId, Sentido sentido, long valor,
+    public record ItemLancadoResponse(String documento, int linha, Long lancamentoId, Sentido sentido, long valor,
             LocalDate dataEvento, Situacao situacao) {
     }
 
@@ -81,7 +81,7 @@ public class ImportacaoHoleriteController {
                 lido.dataPagamento(), lido.totalVencimentos(), lido.totalDescontos(),
                 lido.liquido(), leitura.valorJaLancado(),
                 leitura.itensParaDecidir().stream()
-                        .map(item -> new ItemResponse(item.linha(), item.descricao(),
+                        .map(item -> new ItemResponse(item.linha(), item.codigo(), item.descricao(),
                                 item.valorCentavos()))
                         .toList());
     }
@@ -90,12 +90,12 @@ public class ImportacaoHoleriteController {
     public ResponseEntity<LancamentosResponse> lancar(@PathVariable Long ambienteId,
             @RequestBody LancamentosRequest requisicao) {
 
-        LoteDeHolerite lote = LoteDeHolerite.de(requisicao.documento(), requisicao.sentido(),
-                requisicao.meioId(), requisicao.categoriaId(),
+        LoteDeHolerite lote = LoteDeHolerite.de(
                 requisicao.itens() == null ? null : requisicao.itens().stream()
                         .map(item -> item == null ? null
-                                : new LoteDeHolerite.ItemInformado(item.linha(),
-                                        item.descricao(), item.valor()))
+                                : new LoteDeHolerite.LinhaInformada(item.documento(),
+                                        item.linha(), item.descricao(), item.valor(),
+                                        item.sentido(), item.categoriaId(), item.meioId()))
                         .toList());
 
         List<LancarItensUseCase.ItemLancado> lancados =
@@ -104,7 +104,7 @@ public class ImportacaoHoleriteController {
         return ResponseEntity
                 .created(URI.create("/api/v1/ambientes/" + ambienteId + "/lancamentos"))
                 .body(new LancamentosResponse(lancados.stream()
-                        .map(item -> new ItemLancadoResponse(item.linha(),
+                        .map(item -> new ItemLancadoResponse(item.documento(), item.linha(),
                                 item.lancamento().id(), item.lancamento().sentido(),
                                 item.lancamento().valorCentavos(),
                                 item.lancamento().dataEvento(), item.lancamento().situacao()))

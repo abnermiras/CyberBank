@@ -361,9 +361,13 @@ class ExtratoOfxIT {
 
     private void lancarHolerite(Sessao sessao, String documento, String sentido, Integer meio,
             Integer categoria, Map<String, Object> item) {
+        Map<String, Object> linha = new HashMap<>(item);
+        linha.put("documento", documento);
+        linha.put("sentido", sentido);
+        linha.put("meioId", meio);
+        linha.put("categoriaId", categoria);
         assertThat(troca(http().post().uri(caminho(sessao, "/importacoes/holerites/lancamentos"))
-                .body(Map.of("documento", documento, "sentido", sentido, "meioId", meio,
-                        "categoriaId", categoria, "itens", List.of(item))), sessao)
+                .body(Map.of("itens", List.of(linha))), sessao)
                 .getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
 

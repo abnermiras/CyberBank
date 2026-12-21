@@ -9,8 +9,8 @@ status: ativo
 # Importação
 
 A tela em que o usuário **sobe um arquivo** (boleto de condomínio, holerite, fatura de cartão ou extrato de conta em OFX) e transforma
-as linhas lidas em lançamentos, até não sobrar nada. O boleto aceita **vários arquivos** por envio;
-os outros tipos, um.
+as linhas lidas em lançamentos, até não sobrar nada. O boleto e o holerite aceitam **vários
+arquivos** por envio; os OFX, um.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
 tela.
@@ -100,36 +100,40 @@ A classificação vive **só na tela**, ao contrário da fatura: são poucos gru
 
 ## O holerite
 
-Escolher **Holerite** no tipo troca as etapas 2 a 4 pelas do holerite; o tipo, o aviso e a regra
-do arquivo descartado são os mesmos. Ele não reaproveita o grid do boleto, porque o documento
-não diz o sentido de nenhuma linha.
+Escolher **Holerite** no tipo troca as etapas 2 a 4 pelas do holerite (`importacao-holerite.js`);
+o tipo, o aviso e a regra do arquivo descartado são os mesmos. **Ele segue o boleto** — vários
+PDFs, fila de arquivos, grupos, classificar e lançar em dois passos —, com três diferenças: o
+grupo, a barra e a conferência.
 
 | Etapa | Regra |
 |---|---|
 | **2. Conta** | Contas `CORRENTE` ativas com **algum meio ativo**. Vazio → diz por quê e aponta o Cadastro. Com uma só, já vem escolhida |
-| **3. Envio** | **Um PDF** por envio, escolher já envia, vazio ou acima de 2 MB recusado no navegador |
-| **4. Grid** | Descrição editável, data de pagamento e valor **sem sinal**. Nenhuma linha vem com sentido sugerido |
+| **3. Envio** | **Um ou vários PDFs**, com a mesma fila do boleto. Cada arquivo mostra a data de pagamento e o líquido; o repetido é o de mesma identidade |
+| **4. Grid** | Linhas juntas **pelo código da verba**: o grupo mostra o código e a descrição. Aberto, cada linha tem descrição editável, data de pagamento e valor **sem sinal**. Nenhuma linha vem com sentido sugerido |
 
-Acima do grid: a conta, a referência, a data de pagamento e os três totais do holerite
-(vencimentos, descontos, líquido), para o usuário conferir o que lança.
+Acima do grid: a conta, quantos holerites, de que data a que data de pagamento e o líquido somado.
+Com um holerite só, a referência, a data de pagamento e os três totais.
 
-**A barra do lote tem três campos**, nesta ordem:
+**A barra classifica com três campos**, nesta ordem:
 
 | Campo | Regra |
 |---|---|
 | Sentido | Entrada ou saída, **sem padrão**. Sem ele, a categoria fica desabilitada e a dica diz que o holerite não informa |
 | Categoria | A mesma lista com `optgroup` do boleto, filtrada pelo sentido escolhido |
-| Meio | Os meios ativos da conta. Com um só, vem escolhido; na **saída**, vem **Desconto em folha** se a conta tiver. Na entrada não há sugestão |
+| Meio | Os meios ativos da conta. Com um só, vem escolhido; na **saída**, vem **Desconto em folha** se a conta tiver. Na entrada não há sugestão. Trocar o sentido refaz a sugestão |
 
-**Salvar (n)** exige linha marcada, os três campos e descrição em toda marcada. Salvo, as linhas
-saem do grid e os três campos voltam vazios: o próximo lote costuma ser de outro sentido.
+**Classificar (n)** exige os três campos. O destino aparece no grupo: `ENTRADA → SALÁRIO · TED`.
+Ignorar e Desfazer são os do boleto. A linha classificada de entrada fica verde.
 
-O rodapé tem **Total das linhas** (vencimentos + descontos), **Lançado**, **Ignorado** e **Falta**. Debaixo do **Lançado**, depois do primeiro salvar, a tela mostra quanto entrou e quanto
-saiu nesta tela — o que já estava lançado antes do envio não tem sentido conhecido, e fica só no
-número.
+**A conferência.** Se, em algum holerite, o classificado (mais o lançado nesta tela) de entrada
+passa dos vencimentos ou o de saída passa dos descontos, um aviso acima do rodapé lista cada
+holerite que não fecha, com a data de pagamento, a referência e o número que passou, e **Lançar
+fica desabilitado**. É a mesma regra do servidor (`02-dominio/importacao-conciliacao`).
 
-**Ignorar (n)** tira as linhas do grid e pede confirmação. Estados vazios, recusa, sair com linhas
-no grid e papel só leitura: como no boleto, com "holerite" no texto. As mensagens de recusa que falam do documento têm versão do holerite.
+O rodapé é o do boleto, somando vencimentos + descontos de todos os holerites no **Total das
+linhas**; debaixo do **Classificado**, quanto entra e quanto sai. A confirmação do lançar diz o
+mesmo. Estados vazios, recusa, sair com linhas no grid e papel só leitura: como no boleto, com
+"holerite" no texto. As mensagens de recusa que falam do documento têm versão do holerite.
 
 ## A fatura de cartão (OFX)
 

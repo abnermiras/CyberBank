@@ -83,24 +83,26 @@ um **grupo**: o texto da descrição **antes do primeiro número ou parêntese**
 e `Condomínio 01/2026` são `Condomínio`). O grupo não é gravado, não entra na origem e não decide
 nada: se juntar o que não devia, o usuário trata a linha sozinha.
 
-**No holerite,** o usuário marca
-um ou mais itens e escolhe a categoria **uma vez para o lote**. O salvar cria **um lançamento
-por item marcado** — nunca uma soma — numa transação só: ou entram todos, ou nenhum. Cada
-lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`).
+**No holerite também vários documentos entram juntos**, e cada linha leva o seu sentido, a sua
+categoria e o seu meio. O lançar cria **um lançamento por linha classificada** — nunca uma
+soma —, cada um na data de pagamento do seu holerite, numa transação só: ou entram todos, ou
+nenhum. Cada lançamento grava o seu `LANCAMENTO_CRIADO` (`docs/02-dominio/evento.md`). O grupo do
+holerite é o **código da verba** (`05-integracoes/holerite`), e não o texto: a mesma descrição
+aparece com códigos de sentidos opostos.
 
 | Campo do lançamento | Valor | De onde vem |
 |---|---|---|
 | `ambiente` | o ambiente ativo de quem salvou | regra comum (`lancamento.md`) |
 | `autor` | quem clicou em salvar | regra comum |
 | `conta` | a escolhida antes do envio | usuário |
-| `meioDePagamento` | boleto: o meio **`BOLETO`** daquela conta. Holerite: o escolhido **no lote**, entre os meios ativos da conta. Fatura: o **cartão** (meio de crédito) escolhido antes do envio | fonte ou usuário |
-| `sentido` | boleto: `SAIDA`, e item de valor **negativo** vira `ENTRADA`. Holerite: o escolhido **no lote** | fonte ou usuário |
+| `meioDePagamento` | boleto: o meio **`BOLETO`** daquela conta. Holerite: o escolhido **na classificação de cada linha**, entre os meios ativos da conta. Fatura: o **cartão** (meio de crédito) escolhido antes do envio | fonte ou usuário |
+| `sentido` | boleto: `SAIDA`, e item de valor **negativo** vira `ENTRADA`. Holerite: o escolhido **na classificação de cada linha** | fonte ou usuário |
 | `valor` | o do item, em centavos, sem sinal | fonte — **não editável** |
 | `descricao` | o texto do grid, **editável**; por padrão, o lido no documento | usuário |
 | `dataEvento` | a data proposta do item: no boleto, o **vencimento**; no holerite, a **data de pagamento**; na fatura, a **data da transação** (na parcela, a data estimada da compra — `02-dominio/recorrencia`) | fonte |
 | `dataEfeito` e `situacao` | pela regra do meio. Boleto: vencimento futuro → `PREVISTO`; vencimento passado → `REALIZADO` na data do vencimento. Fatura: a do crédito, `PROVISIONADO` até a fatura encerrar | `meio-de-pagamento.md` |
 | `fatura` | só na fatura por OFX: **a fatura confirmada pelo usuário**, de qualquer status (`ADR-0019`) | usuário |
-| `categoria` | boleto: a da classificação de cada linha; holerite: a escolhida no salvar. Nos dois, **obrigatória**. Fatura por OFX: a da classificação de cada linha, **ou nenhuma**, e a linha sem categoria vira pendência. A subcategoria segue `docs/02-dominio/categoria.md` | usuário |
+| `categoria` | boleto e holerite: a da classificação de cada linha, **obrigatória**. Fatura por OFX: a da classificação de cada linha, **ou nenhuma**, e a linha sem categoria vira pendência. A subcategoria segue `docs/02-dominio/categoria.md` | usuário |
 
 O valor não se edita porque quebraria a conferência da soma. A descrição se edita, e o que o
 usuário escreveu é o que fica no lançamento.
@@ -109,9 +111,17 @@ A categoria tem de servir ao sentido de **cada** item: a linha negativa do bolet
 categoria de entrada.
 
 **No holerite o documento não diz o sentido.** Vencimento e desconto chegam iguais, como
-descrição e valor positivo, e o usuário escolhe sentido, categoria e meio para o lote. O salário
-entra bruto e cada desconto sai da mesma conta (`meio-de-pagamento.md`), mas quem aplica a regra
-é o usuário: o sistema não sugere. O meio tem de mover conta `CORRENTE`.
+descrição e valor positivo, e o usuário escolhe sentido, categoria e meio de cada linha. O
+salário entra bruto e cada desconto sai da mesma conta (`meio-de-pagamento.md`), mas quem aplica
+a regra é o usuário: o sistema não sugere. O meio tem de mover conta `CORRENTE`.
+
+**O sentido escolhido tem de caber nos totais do holerite.** Em cada documento do lote, a soma
+das linhas de entrada não passa do total de vencimentos, e a das de saída não passa do total de
+descontos (`SENTIDO_NAO_CONFERE`; os totais estão na identidade). Como a soma das linhas é
+vencimentos + descontos, o holerite lançado inteiro só passa com os sentidos certos: é a
+conferência que o documento permite sem dizer a coluna de cada linha. *(O servidor confere o que
+vem no pedido; as linhas lançadas em pedidos anteriores ficam com a tela, que soma o que lançou
+na mesma sessão.)*
 
 Como o servidor não guarda a leitura, o salvar recebe de volta da tela a linha, a descrição e o
 valor de cada item. O servidor confia nesses dados: o que eles deixam fazer é só o que o

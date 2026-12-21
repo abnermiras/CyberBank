@@ -18,9 +18,9 @@ class HoleriteLidoTest {
     private static final LocalDate PAGAMENTO = LocalDate.of(2027, 3, 31);
     private static final YearMonth REFERENCIA = YearMonth.of(2027, 3);
     private static final List<LinhaDeHolerite> ITENS = List.of(
-            new LinhaDeHolerite(1, "Salário Base", 500000),
-            new LinhaDeHolerite(2, "IR Retido", 30000),
-            new LinhaDeHolerite(3, "INSS", 45000));
+            new LinhaDeHolerite(1, "0010", "Salário Base", 500000),
+            new LinhaDeHolerite(2, "5500", "IR Retido", 30000),
+            new LinhaDeHolerite(3, "5560", "INSS", 45000));
 
     @Test
     void confere_quando_a_soma_e_os_totais_fecham() {
@@ -47,8 +47,8 @@ class HoleriteLidoTest {
     void sem_itens_ou_com_item_sem_valor_nao_confere() {
         assertNaoConfere(() -> HoleriteLido.conferido(PAGAMENTO, REFERENCIA, 0, 0, 0, List.of()));
         assertNaoConfere(() -> HoleriteLido.conferido(PAGAMENTO, REFERENCIA, 500000, 0, 500000,
-                List.of(new LinhaDeHolerite(1, "Salário Base", 500000),
-                        new LinhaDeHolerite(2, "Nada", 0))));
+                List.of(new LinhaDeHolerite(1, "0010", "Salário Base", 500000),
+                        new LinhaDeHolerite(2, "9999", "Nada", 0))));
     }
 
     @Test

@@ -145,9 +145,9 @@ cria os lançamentos com origem, e o servidor não guarda nada entre eles.
   "liquido": 225000,
   "valorJaLancado": 200000,
   "itens": [
-    { "linha": 1, "descricao": "Salário Base", "valor": 500000 },
-    { "linha": 3, "descricao": "IR Retido", "valor": 30000 },
-    { "linha": 4, "descricao": "INSS", "valor": 45000 }
+    { "linha": 1, "codigo": "0010", "descricao": "Salário Base", "valor": 500000 },
+    { "linha": 3, "codigo": "5500", "descricao": "IR Retido", "valor": 30000 },
+    { "linha": 4, "codigo": "5560", "descricao": "INSS", "valor": 45000 }
   ] }
 ```
 
@@ -159,6 +159,7 @@ cria os lançamentos com origem, e o servidor não guarda nada entre eles.
 | `dataPagamento` | É a `dataEvento` de todo lançamento que sair deste holerite |
 | `totalVencimentos`, `totalDescontos`, `liquido` | Os da linha `TOTAIS`, já conferidos. Só para a tela comparar |
 | `valorJaLancado` | A soma das linhas que já têm origem neste ambiente |
+| `itens[].codigo` | O código da verba, 4 dígitos. Só serve para a tela juntar linhas de vários holerites |
 | `itens[].valor` | Em centavos, **sempre positivo**. O documento não diz se é entrada ou saída |
 
 **Erros:** `ARQUIVO_INVALIDO`, `PDF_ILEGIVEL`, `DOCUMENTO_DE_OUTRO_TIPO` (não é o layout do
@@ -166,31 +167,48 @@ holerite) e `COMPOSICAO_NAO_CONFERE`, com o mesmo significado da leitura do bole
 
 ### `POST /api/v1/ambientes/{ambienteId}/importacoes/holerites/lancamentos`
 
-Lança os itens marcados com o **sentido, a categoria e o meio do lote**: um lançamento por item,
-numa transação só.
+Lança os itens classificados, de **um ou vários holerites**: um lançamento por item, cada um com
+o **seu sentido, categoria e meio**, numa transação só. Ou entram todos, ou nenhum.
 
 ```
 POST /api/v1/ambientes/1/importacoes/holerites/lancamentos
-{ "documento": "20270331202703000000500000000000275000",
-  "sentido": "SAIDA",
-  "meioId": 7,
-  "categoriaId": 12,
-  "itens": [
-    { "linha": 3, "descricao": "IR Retido", "valor": 30000 },
-    { "linha": 4, "descricao": "INSS", "valor": 45000 }
+{ "itens": [
+    { "documento": "20270315202703000000200000000000000000", "linha": 1,
+      "descricao": "Adiant Quinzenal", "valor": 200000,
+      "sentido": "ENTRADA", "categoriaId": 9, "meioId": 6 },
+    { "documento": "20270331202703000000500000000000275000", "linha": 2,
+      "descricao": "Adiant Quinzenal", "valor": 200000,
+      "sentido": "SAIDA", "categoriaId": 12, "meioId": 7 }
   ] }
 
 201 Created
+Location: /api/v1/ambientes/1/lancamentos
+{ "itens": [
+    { "documento": "20270315202703000000200000000000000000", "linha": 1,
+      "lancamentoId": 201, "sentido": "ENTRADA", "valor": 200000,
+      "dataEvento": "2027-03-15", "situacao": "REALIZADO" },
+    { "documento": "20270331202703000000500000000000275000", "linha": 2,
+      "lancamentoId": 202, "sentido": "SAIDA", "valor": 200000,
+      "dataEvento": "2027-03-31", "situacao": "REALIZADO" }
+  ] }
 ```
 
-A resposta tem o formato da do boleto. A `dataEvento` não vem na requisição: sai da data de
-pagamento dentro do `documento`.
+| Campo | Nota |
+|---|---|
+| `itens[].documento` | A identidade que a leitura devolveu. Cada item leva a sua |
+| `itens[].sentido`, `itens[].categoriaId`, `itens[].meioId` | **Obrigatórios**, por item. A categoria tem de servir ao sentido, e o meio tem de mover conta `CORRENTE` |
+| `dataEvento` | **Não vem na requisição**: sai da data de pagamento dentro do `documento` de cada item |
+
+**Quebra de contrato, decidida em 21/12/2026:** até então o corpo levava um `documento`, um
+`sentido`, um `meioId` e uma `categoriaId` para todos os itens. O único consumidor é a tela, que
+mudou junto para o envio de vários holerites.
 
 **Erros:**
 
 | Código | Quando |
 |---|---|
-| `VALIDACAO` (422) | Todos de uma vez: `documento` (fora do formato), `sentido`, `meioId`, `categoriaId`, `itens` vazio, e por item `linha`, `descricao`, `valor` (zero ou negativo) |
+| `VALIDACAO` (422) | Todos de uma vez: `itens` vazio, e por item `documento` (fora do formato), `linha` (ausente, menor que 1 ou `REPETIDA` no mesmo documento), `descricao`, `valor` (zero ou negativo), `sentido`, `categoriaId`, `meioId` |
+| `SENTIDO_NAO_CONFERE` (422) | Num mesmo documento, as entradas passam do total de vencimentos ou as saídas passam do de descontos. **Nada do lote entra** |
 | `CORPO_INVALIDO` (400) | `sentido` fora de `ENTRADA`/`SAIDA` |
 | `NAO_ENCONTRADO` (404) | O meio não existe ou não é acessível |
 | `MEIO_FORA_DA_CONTA_CORRENTE` (409) | O meio não move conta `CORRENTE` |
