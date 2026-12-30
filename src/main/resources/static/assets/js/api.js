@@ -44,7 +44,7 @@ const API = {
     MEIO_NAO_RECORRE:
       'Só o cartão de crédito tem cobrança recorrente hoje: quem dispara a ocorrência é o fechamento da fatura.',
     LANCAMENTO_DO_CICLO:
-      'Este lançamento foi criado pelo sistema. O saldo de abertura se corrige editando o valor.',
+      'Este lançamento foi criado pelo sistema. Do saldo de abertura, só o valor e o dia se corrigem.',
     LANCAMENTO_COM_ESTORNO: 'Exclua primeiro o estorno, senão ele fica órfão.',
     TRANSFERENCIA_MESMA_CONTA: 'Origem e destino são a mesma conta.',
     BENEFICIO_NAO_TRANSFERE:

@@ -92,7 +92,7 @@ public class EditarLancamentoUseCase {
             exigirContaDisponivel(ambienteId, novaContaId);
             return lancamento.corrigido(novaContaId, null, novaCategoriaId, novoSentido,
                     novoValorCentavos, novaDataEvento, novaDataEfeito, novaDescricao,
-                    novaSituacao);
+                    novaSituacao, diaLocal.hoje());
         }
 
         if (novaContaId != null) {
@@ -111,7 +111,8 @@ public class EditarLancamentoUseCase {
 
         Lancamento corrigido = lancamento
                 .corrigido(meio.contaId(), meio.id(), novaCategoriaId, novoSentido,
-                        novoValorCentavos, dataEvento, dataEfeito, novaDescricao, novaSituacao)
+                        novoValorCentavos, dataEvento, dataEfeito, novaDescricao, novaSituacao,
+                        diaLocal.hoje())
                 .naFatura(faturaId);
 
         if (novaSituacao != null || lancamento.entraEmFatura() == corrigido.entraEmFatura()) {
@@ -205,7 +206,7 @@ public class EditarLancamentoUseCase {
         return lancamentos.salvarTodos(
                 lancamentos.listarDaTransferencia(umDosLados.transferenciaId(), ambienteId).stream()
                         .map(lado -> lado.corrigidoNaTransferencia(novoValorCentavos,
-                                novaDataEvento, novaDescricao, novaSituacao))
+                                novaDataEvento, novaDescricao, novaSituacao, diaLocal.hoje()))
                         .toList());
     }
 }

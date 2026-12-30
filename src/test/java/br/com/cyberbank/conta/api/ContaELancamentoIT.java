@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -69,6 +70,52 @@ class ContaELancamentoIT {
                     .as("campo que não se aplica não vem: ninguém pagou nada")
                     .doesNotContainKey("meioId");
         });
+    }
+
+    @Test
+    void o_saldo_vale_do_comeco_do_dia_informado_e_o_que_vem_depois_desconta_dele() {
+        var sessao = novaSessao("diadosaldo");
+        LocalDate dia = LocalDate.now(ZoneId.of("America/Sao_Paulo")).minusDays(29);
+        Integer nubank = abrirNoDia(sessao, "Nubank", 100000L, dia);
+        Integer mercado = criarCategoria(sessao, "Mercado", "SAIDA");
+        Integer debito = meioDa(sessao, nubank);
+
+        assertThat(extrato(sessao)).singleElement().satisfies(abertura -> assertThat(abertura)
+                .containsEntry("dataEvento", dia.toString())
+                .containsEntry("dataEfeito", dia.toString()));
+
+        assertThat(gastar(sessao, debito, mercado, 10000, dia)).isEqualTo(HttpStatus.CREATED);
+        assertThat(conta(sessao, nubank))
+                .as("o gasto do próprio dia desconta do saldo com que o dia começou")
+                .containsEntry("saldoRealizadoCentavos", 90000);
+
+        assertThat(gastar(sessao, debito, mercado, 50000, dia.plusDays(1)))
+                .isEqualTo(HttpStatus.CREATED);
+        assertThat(conta(sessao, nubank)).containsEntry("saldoRealizadoCentavos", 40000);
+        assertThat(extrato(sessao)).extracting(l -> l.get("dataEvento"))
+                .as("a abertura fica embaixo de tudo o que veio depois dela")
+                .containsExactly(dia.plusDays(1).toString(), dia.toString(), dia.toString());
+        assertThat(extrato(sessao).getLast()).containsEntry("descricao", "Saldo de abertura");
+    }
+
+    @Test
+    void sem_dia_informado_o_saldo_e_o_de_hoje_e_depois_de_hoje_e_recusado() {
+        var sessao = novaSessao("semdia");
+        LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        criarConta(sessao, "Nubank", "CORRENTE", 100000L);
+
+        assertThat(extrato(sessao)).singleElement().satisfies(abertura ->
+                assertThat(abertura).containsEntry("dataEvento", hoje.toString()));
+
+        Map<String, Object> amanha = campos(Map.of("nome", "Itaú", "tipo", "CORRENTE",
+                "saldoInicial", 100000, "dataSaldoInicial", hoje.plusDays(1).toString()));
+        var recusa = criarContaCru(sessao, amanha);
+
+        assertThat(recusa.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(recusa.getBody()).containsEntry("codigo", "VALIDACAO");
+        assertThat(itens(contas(sessao)))
+                .as("a recusa desfaz a conta inteira")
+                .extracting(c -> c.get("nome")).containsExactly("Nubank");
     }
 
     @Test
@@ -579,6 +626,21 @@ class ContaELancamentoIT {
         var resposta = criarContaCru(sessao, corpo);
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         return (Integer) resposta.getBody().get("id");
+    }
+
+    private Integer abrirNoDia(Sessao sessao, String nome, Long saldo, LocalDate dia) {
+        var resposta = criarContaCru(sessao, campos(Map.of("nome", nome, "tipo", "CORRENTE",
+                "saldoInicial", saldo, "dataSaldoInicial", dia.toString(),
+                "meios", List.of("DEBITO"))));
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        return (Integer) resposta.getBody().get("id");
+    }
+
+    private HttpStatusCode gastar(Sessao sessao, Integer meioId, Integer categoriaId, int valor,
+            LocalDate dia) {
+        return lancar(sessao, campos(Map.of("meioId", meioId, "categoriaId", categoriaId,
+                "sentido", "SAIDA", "valor", valor, "dataEvento", dia.toString(),
+                "descricao", "Mercado"))).getStatusCode();
     }
 
     private ResponseEntity<Map<String, Object>> criarContaCru(Sessao sessao, Map<String, Object> corpo) {

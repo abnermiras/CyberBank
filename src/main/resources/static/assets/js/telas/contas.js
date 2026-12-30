@@ -102,8 +102,9 @@ const Contas = {
     const tipo = Contas.tipoEscolhido();
 
     Contas.meiosEscolhidos = new Set(tipo.meios.length === 1 ? tipo.meios : []);
-    document.getElementById('contaSaldo').closest('.field')
-      .classList.toggle('hidden', !tipo.aceitaSaldoInicial);
+    ['contaSaldo', 'contaSaldoDia'].forEach((id) =>
+      document.getElementById(id).closest('.field')
+        .classList.toggle('hidden', !tipo.aceitaSaldoInicial));
 
     Contas.desenharMeiosDaAbertura();
   },
@@ -158,12 +159,16 @@ const Contas = {
 
   explicarAbertura(tipo) {
     const centavos = Formato.centavos(document.getElementById('contaSaldo').value);
+    const dia = CampoDeData.valor('contaSaldoDia');
 
-    return centavos
-      ? `Vai nascer um <b>lançamento de abertura</b> de ${Formato.dinheiro(centavos)}, já
-         realizado, na categoria de sistema <b>Saldo de abertura</b>. Ele é do ciclo: você
-         corrige o valor, mas não o exclui.`
-      : 'Sem saldo informado a conta nasce zerada, e nenhum lançamento é criado.';
+    if (!centavos) {
+      return 'Sem saldo informado a conta nasce zerada, e nenhum lançamento é criado.';
+    }
+    if (!dia) return 'Diga <b>em que dia</b> a conta tinha esse saldo.';
+
+    return `Vai nascer um <b>lançamento de abertura</b> de ${Formato.dinheiro(centavos)} em
+      <b>${Formato.dia(dia)}</b>. É o saldo do <b>começo do dia</b>: o que você lançar nesse dia ou
+      depois desconta dele. Dá para corrigir o valor e o dia, mas não excluir.`;
   },
 
   explicarCartao() {
@@ -181,7 +186,11 @@ const Contas = {
 
   ligarOuvintes() {
     document.getElementById('contaTipo').addEventListener('change', Contas.aoTrocarTipo);
-    document.getElementById('contaSaldo').addEventListener('input', Contas.explicar);
+    ['contaSaldo', 'contaSaldoDia'].forEach((id) =>
+      ['input', 'change'].forEach((tipo) =>
+        document.getElementById(id).addEventListener(tipo, Contas.explicar)));
+    CampoDeData.ligar('contaSaldoDia');
+    CampoDeData.definir('contaSaldoDia', Formato.hoje());
     ['cartaoDiaVencimento', 'cartaoDiasAntes'].forEach((id) =>
       document.getElementById(id).addEventListener('input', Contas.explicarOContrato));
 
@@ -577,17 +586,24 @@ const Contas = {
   async abrir() {
     const tipo = Contas.tipoEscolhido();
     const bruto = document.getElementById('contaSaldo').value;
+    const semSaldo = !tipo.aceitaSaldoInicial || bruto.trim() === '';
+    const dia = CampoDeData.valor('contaSaldoDia');
+
+    if (!semSaldo && !dia) {
+      Contas.avisar('Dia do saldo inválido. Use dd/mm/aaaa, ou o calendário.');
+      return;
+    }
 
     await Contas.tentar(() => API.abrirConta(Contexto.ambiente.id, {
       nome: document.getElementById('contaNome').value,
       tipo: tipo.tipo,
-      saldoInicial: !tipo.aceitaSaldoInicial || bruto.trim() === ''
-        ? null
-        : Formato.centavos(bruto),
+      saldoInicial: semSaldo ? null : Formato.centavos(bruto),
+      dataSaldoInicial: semSaldo ? null : dia,
       meios: [...Contas.meiosEscolhidos],
       cartoes: [],
     }), () => {
       document.getElementById('fConta').reset();
+      CampoDeData.definir('contaSaldoDia', Formato.hoje());
       Contas.aoTrocarTipo();
       document.getElementById('contaNome').focus();
     });

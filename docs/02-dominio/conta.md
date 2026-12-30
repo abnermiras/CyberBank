@@ -126,8 +126,18 @@ um lançamento de abertura naquele valor, `REALIZADO` — o dinheiro já está l
 "saldo é a soma dos lançamentos" continua verdadeira literalmente, sem um "mais o saldo
 inicial" grudado em cada cálculo.
 
-**A abertura só muda de dia por um caminho:** importar o extrato de um período anterior a ela, com
-confirmação (`docs/02-dominio/importacao-conciliacao.md`, `ADR-0021`). Fica no Diário.
+**O saldo inicial tem dia, e quem informa é o usuário.** Ele é o saldo do **começo** daquele dia, e
+o que for lançado nele já desconta: 1.000 em 01/12 e um mercado de 100 no mesmo dia deixam 900 em
+01/12. Sem dia informado, vale hoje; depois de hoje é recusado, porque a abertura nasce
+`REALIZADO`. É o que permite abrir a conta hoje e lançar o mês desde o começo sem descontar duas
+vezes o que o saldo de hoje já descontou.
+
+**Lançamento anterior à abertura é aceito, sem aviso e sem bloqueio** (decisão do Abner,
+30/12/2026): a ordem natural é informar o saldo do dia e lançar o que veio depois.
+
+**A abertura muda de dia por dois caminhos:** a correção do usuário, junto com o valor
+(`docs/02-dominio/lancamento.md`), e a importação do extrato de um período anterior a ela, com
+confirmação (`docs/02-dominio/importacao-conciliacao.md`, `ADR-0021`). Os dois ficam no Diário.
 
 **Conta `CARTAO` não tem saldo inicial, e é a única exceção.** O saldo dela não é dinheiro
 parado: é dívida, e **dívida de cartão não é um número, é um conjunto de faturas** — com
@@ -149,7 +159,7 @@ do `CLAUDE.md` e não-objetivo do roadmap.
 
 | Momento | Regra |
 |---|---|
-| Criação | Nome, tipo e saldo inicial (que vira lançamento de abertura) — **menos na `CARTAO`** |
+| Criação | Nome, tipo, saldo inicial e o dia dele (que viram lançamento de abertura) — **menos na `CARTAO`** |
 | Criação de uma `CARTAO` | **Sem saldo inicial.** Limite, dia do vencimento, quantos dias antes fecha e conta pagadora padrão. Nasce zerada e já com a fatura `ABERTA` do ciclo corrente, vazia (`docs/02-dominio/fatura-cartao.md`) |
 | Edição | Nome livre. **Tipo não muda** depois de existir lançamento — mudaria o significado do histórico |
 | Inativação | Não aceita lançamento novo **do usuário**; histórico e saldo continuam existindo e visíveis. **Os `PREVISTO` dela são descartados** — não vão acontecer, a conta saiu da sua vida. Numa `CARTAO`, o ciclo da fatura continua correndo: cancelar cartão não perdoa dívida |

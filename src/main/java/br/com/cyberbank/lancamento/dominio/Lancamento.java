@@ -39,16 +39,21 @@ public record Lancamento(
     public static final int TAMANHO_MAXIMO_DA_DESCRICAO = 200;
 
     public static Lancamento deAbertura(Long ambienteId, Long contaId, Long categoriaDeSistemaId,
-            Long autorId, long saldoComSinal, LocalDate dia, Instant agora) {
+            Long autorId, long saldoComSinal, LocalDate dia, LocalDate hoje, Instant agora) {
 
         if (saldoComSinal == 0) {
             throw new ValidacaoException(List.of(new ErroDeValidacao("saldoInicial", "ZERO",
                     "Zero não é lançamento: uma conta sem saldo inicial nasce sem abertura.")));
         }
+        recusarAberturaNoFuturo("dataSaldoInicial", dia, hoje);
         Sentido sentido = Sentido.de(saldoComSinal);
         return new Lancamento(null, ambienteId, contaId, null, categoriaDeSistemaId, autorId,
                 sentido, Math.abs(saldoComSinal), dia, dia, "Saldo de abertura",
                 Situacao.REALIZADO, null, null, null, null, null, null, null, true, null, agora);
+    }
+
+    public boolean ehAbertura() {
+        return doCiclo && recorrenciaId == null && rolagemDeFatura == null;
     }
 
     public Lancamento comAberturaRedefinida(Long novaCategoriaId, long saldoComSinal,
@@ -247,16 +252,22 @@ public record Lancamento(
 
     public Lancamento corrigido(Long novaContaId, Long novoMeioId, Long novaCategoriaId,
             Sentido novoSentido, Long novoValorCentavos, LocalDate novaDataEvento,
-            LocalDate novaDataEfeito, String novaDescricao, Situacao novaSituacao) {
+            LocalDate novaDataEfeito, String novaDescricao, Situacao novaSituacao,
+            LocalDate hoje) {
 
         if (doCiclo) {
-            exigirCorrecaoSoDeValor(novaContaId, novoMeioId, novaCategoriaId, novoSentido,
-                    novaDataEvento, novaDataEfeito, novaDescricao, novaSituacao);
+            exigirQueOCicloEntregue(novaContaId, novoMeioId, novaCategoriaId, novoSentido,
+                    ehAbertura() ? null : novaDataEvento, novaDataEfeito, novaDescricao,
+                    novaSituacao);
+        }
+        if (ehAbertura()) {
+            recusarAberturaNoFuturo("dataEvento", novaDataEvento, hoje);
         }
 
         Long valor = novoValorCentavos == null ? valorCentavos : novoValorCentavos;
         LocalDate evento = novaDataEvento == null ? dataEvento : novaDataEvento;
-        LocalDate efeito = novaDataEfeito == null ? dataEfeito : novaDataEfeito;
+        LocalDate efeitoPedido = novaDataEfeito == null ? dataEfeito : novaDataEfeito;
+        LocalDate efeito = ehAbertura() ? evento : efeitoPedido;
         String texto = novaDescricao == null ? descricao : novaDescricao;
 
         List<ErroDeValidacao> erros = new ArrayList<>();
@@ -278,10 +289,11 @@ public record Lancamento(
     }
 
     public Lancamento corrigidoNaTransferencia(Long novoValorCentavos,
-            LocalDate novaDataEvento, String novaDescricao, Situacao novaSituacao) {
+            LocalDate novaDataEvento, String novaDescricao, Situacao novaSituacao,
+            LocalDate hoje) {
 
         return corrigido(null, null, null, null, novoValorCentavos, novaDataEvento,
-                novaDataEvento, novaDescricao, novaSituacao);
+                novaDataEvento, novaDescricao, novaSituacao, hoje);
     }
 
     public Lancamento realizadoPelaData(LocalDate hoje) {
@@ -346,7 +358,14 @@ public record Lancamento(
         }
     }
 
-    private static void exigirCorrecaoSoDeValor(Object... camposQueOCicloNaoEntrega) {
+    private static void recusarAberturaNoFuturo(String campo, LocalDate dia, LocalDate hoje) {
+        if (dia != null && dia.isAfter(hoje)) {
+            throw new ValidacaoException(List.of(new ErroDeValidacao(campo, "FUTURO",
+                    "O dia do saldo não pode ser depois de hoje.")));
+        }
+    }
+
+    private static void exigirQueOCicloEntregue(Object... camposQueOCicloNaoEntrega) {
         if (Stream.of(camposQueOCicloNaoEntrega).anyMatch(Objects::nonNull)) {
             throw new RegraDeDominioException(CodigoDeErro.LANCAMENTO_DO_CICLO);
         }

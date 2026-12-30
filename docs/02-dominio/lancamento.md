@@ -247,7 +247,7 @@ A fronteira é uma só, e é o espelho da regra já escrita para conta e categor
 | Um lado de uma transferência | Sim, mas age no **par inteiro**. Não existe metade de transferência |
 | **Parcela isolada** de um parcelamento | **Não.** Quebraria a soma das parcelas, e o usuário já não edita parcela sozinha. Quem se arrepende exclui o parcelamento (`docs/02-dominio/recorrencia.md`) |
 | Lançamento que **tem estorno** apontando para ele | **Não**, enquanto o estorno existir: ele ficaria órfão. Exclui-se o estorno primeiro, se ele também for engano |
-| **Par de rolagem** e **lançamento de abertura** | **Não.** São do ciclo. O saldo de abertura se corrige editando o valor |
+| **Par de rolagem** e **lançamento de abertura** | **Não.** São do ciclo. O saldo de abertura se corrige editando o valor e o dia |
 
 **Pagamento de fatura é do usuário**, inclusive o agendado: ele o cria, o edita e o exclui
 como qualquer outro lançamento (`docs/02-dominio/fatura-pagamento.md`). O sistema não cria e
@@ -304,12 +304,12 @@ seria guardar a memória de uma regra que não vale mais. Na transferência vale
 motivo: mover dinheiro entre contas não tem vencimento, e a `dataEvento` move as duas datas dos
 dois lados.
 
-**Do lançamento que o ciclo criou, só o `valor` é do usuário.** É o que torna verdadeira a
-frase que a tabela de exclusão já dizia — *o saldo de abertura se corrige editando o valor* —,
-e a recusa vale para todo o resto: conta, meio, categoria, sentido, as duas datas, descrição e
-situação. Eles descrevem a abertura da conta, não uma escolha de ninguém. **Corrigir o valor é
-permitido; excluir continua não sendo**, e as duas coisas não se contradizem: a linha descreve
-um fato que aconteceu, e é só o número que estava errado.
+**Do lançamento que o ciclo criou, só o `valor` é do usuário — e, na abertura, também o dia.** A
+recusa vale para todo o resto: conta, meio, categoria, sentido, descrição, situação e a
+`dataEfeito`, que na abertura acompanha a `dataEvento`. O saldo inicial é um valor que o usuário
+informou **para um dia** (`docs/02-dominio/conta.md`), e os dois podem ter sido digitados errado; o
+resto descreve a abertura da conta, não uma escolha de ninguém. **Corrigir é permitido; excluir
+continua não sendo**, e as duas coisas não se contradizem: a linha descreve um fato que aconteceu.
 
 **A situação é do usuário e o sistema não a re-deriva.** Ele decide se o boleto adiado volta a
 `PREVISTO` ou continua `REALIZADO` — mexer nisso por conta própria seria extrapolar valor
@@ -335,7 +335,8 @@ Nada precisa ser recalculado: como saldo é sempre a soma dos lançamentos
 - Estorno aponta para o lançamento que estorna (`estornoDe`) e nunca o apaga.
 - `parcelamento` e `recorrencia` nunca aparecem preenchidos no mesmo lançamento.
 - Lançamento de abertura de conta e lançamento de rendimento nascem `REALIZADO`.
-- Do lançamento que o ciclo criou, a correção aceita **só o `valor`**; todo outro campo é
+- Do lançamento que o ciclo criou, a correção aceita **só o `valor`** — e, na abertura, também o
+  **dia**, que move as duas datas juntas e nunca passa de hoje; todo outro campo é
   recusado, e ele continua não se excluindo.
 - Todo lançamento tem exatamente um ambiente e uma conta.
 - Todo lançamento tem `autor`, inclusive os que o ciclo cria sozinho — nesses, o dono do
@@ -378,7 +379,7 @@ Nada precisa ser recalculado: como saldo é sempre a soma dos lançamentos
 | **`recorrencia`** | O campo não existe nem na tabela, e é Fase 2. **`fatura` e `parcelamento` existem desde o cartão**, e com eles o `PROVISIONADO` e o eixo *por compra* do relatório |
 | **O eixo *por compra* na tela** | O modelo já o sustenta — a `dataEvento` de toda parcela é a da compra —, mas nenhum relatório oferece a troca de eixo ainda (`docs/06-interface/dashboard.md`) |
 | **Estorno de lançamento do ciclo** | Não é recusado explicitamente; não há caso que o produza enquanto a rolagem não existir |
-| **A rolagem dentro da regra do ciclo** | *Só o `valor` é corrigível* vale hoje para o único lançamento do ciclo que existe, a **abertura**. A rolagem é um **par que soma zero**, e corrigir o valor de um lado sozinho o quebraria — quando ela nascer, entra com guarda própria, como a transferência já tem |
+| **A rolagem dentro da regra do ciclo** | *Só o `valor` é corrigível* foi escrito para lançamento de uma linha só. A rolagem é um **par que soma zero**, e corrigir o valor de um lado sozinho o quebraria — quando ela nascer, entra com guarda própria, como a transferência já tem |
 | **Tirar a categoria de um lançamento já categorizado** | A correção lê campo ausente e campo nulo como a mesma coisa — *não mude* —, então categoria preenchida não volta a vazia. A tela não oferece a opção, em vez de oferecer e não fazer nada. Um lançamento categorizado por engano se corrige **para outra categoria** |
 
 ## Fronteiras com outros docs

@@ -92,7 +92,7 @@ class LancamentoTest {
         Lancamento realizado = comId(20L, mercado());
 
         assertThat(realizado.corrigido(null, null, null, null, null, null, null, null,
-                Situacao.PREVISTO).situacao())
+                Situacao.PREVISTO, HOJE).situacao())
                 .as("a correção descreve o registro, não o dinheiro — e anda nos dois sentidos")
                 .isEqualTo(Situacao.PREVISTO);
     }
@@ -100,7 +100,7 @@ class LancamentoTest {
     @Test
     void a_abertura_nasce_realizada_do_ciclo_e_sem_meio() {
         Lancamento abertura = Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR,
-                1123600L, HOJE, AGORA);
+                1123600L, HOJE, HOJE, AGORA);
 
         assertThat(abertura.situacao()).isEqualTo(Situacao.REALIZADO);
         assertThat(abertura.doCiclo()).isTrue();
@@ -115,7 +115,7 @@ class LancamentoTest {
     @Test
     void conta_no_vermelho_abre_com_saida_e_valor_positivo() {
         Lancamento abertura = Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR,
-                -50000L, HOJE, AGORA);
+                -50000L, HOJE, HOJE, AGORA);
 
         assertThat(abertura.sentido()).isEqualTo(Sentido.SAIDA);
         assertThat(abertura.valorCentavos()).isEqualTo(50000L);
@@ -125,7 +125,7 @@ class LancamentoTest {
     @Test
     void a_abertura_e_do_ciclo_e_o_usuario_nao_a_exclui() {
         Lancamento abertura = comId(21L,
-                Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR, 1000L, HOJE, AGORA));
+                Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR, 1000L, HOJE, HOJE, AGORA));
 
         assertThatThrownBy(() -> abertura.exigirExcluivelPeloUsuario(false))
                 .isInstanceOf(RegraDeDominioException.class)
@@ -202,7 +202,8 @@ class LancamentoTest {
                 CATEGORIA, CATEGORIA, AUTOR, 50000L, HOJE, HOJE, "Para a poupança",
                 Situacao.REALIZADO, 9L, AGORA).getFirst());
 
-        Lancamento adiada = saida.corrigidoNaTransferencia(null, HOJE.plusDays(5), null, null);
+        Lancamento adiada = saida.corrigidoNaTransferencia(null, HOJE.plusDays(5), null, null,
+                HOJE);
 
         assertThat(adiada.dataEvento()).isEqualTo(HOJE.plusDays(5));
         assertThat(adiada.dataEfeito())
@@ -211,28 +212,84 @@ class LancamentoTest {
     }
 
     @Test
-    void a_abertura_corrige_o_valor_e_recusa_todo_o_resto() {
+    void a_abertura_corrige_o_valor_e_recusa_o_que_descreve_a_conta() {
         Lancamento abertura = comId(50L, Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR,
-                1123600L, HOJE, AGORA));
+                1123600L, HOJE, HOJE, AGORA));
 
-        assertThat(abertura.corrigido(null, null, null, null, 980000L, null, null, null, null)
-                .valorCentavos())
+        assertThat(abertura.corrigido(null, null, null, null, 980000L, null, null, null, null,
+                HOJE).valorCentavos())
                 .as("o saldo de abertura se corrige editando o valor")
                 .isEqualTo(980000L);
 
         assertThatThrownBy(() -> abertura.corrigido(null, null, null, null, 980000L, null, null,
-                "Outra coisa", null))
+                "Outra coisa", null, HOJE))
                 .as("o resto do lançamento do ciclo não é do usuário para mexer")
                 .isInstanceOf(RegraDeDominioException.class)
                 .hasMessage(CodigoDeErro.LANCAMENTO_DO_CICLO.name());
 
         assertThatThrownBy(() -> abertura.corrigido(OUTRA_CONTA, null, null, null, null, null,
-                null, null, null))
+                null, null, null, HOJE))
                 .isInstanceOf(RegraDeDominioException.class);
 
         assertThatThrownBy(() -> abertura.exigirExcluivelPeloUsuario(false))
                 .as("corrigir o valor é permitido; excluir a abertura continua não sendo")
                 .isInstanceOf(RegraDeDominioException.class);
+    }
+
+    @Test
+    void a_abertura_vale_no_dia_informado_e_nunca_depois_de_hoje() {
+        LocalDate comecoDoMes = HOJE.minusDays(15);
+
+        Lancamento abertura = Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR, 100000L,
+                comecoDoMes, HOJE, AGORA);
+
+        assertThat(abertura.dataEvento()).isEqualTo(comecoDoMes);
+        assertThat(abertura.dataEfeito()).isEqualTo(comecoDoMes);
+        assertThatThrownBy(() -> Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR,
+                100000L, HOJE.plusDays(1), HOJE, AGORA))
+                .as("a abertura nasce realizada: o dinheiro já estava lá")
+                .isInstanceOf(ValidacaoException.class);
+    }
+
+    @Test
+    void o_dia_da_abertura_se_corrige_e_as_duas_datas_andam_juntas() {
+        Lancamento abertura = comId(51L, Lancamento.deAbertura(AMBIENTE, CONTA, CATEGORIA, AUTOR,
+                100000L, HOJE.minusDays(10), HOJE, AGORA));
+
+        for (LocalDate dia : List.of(HOJE.minusDays(30), HOJE)) {
+            Lancamento corrigida = abertura.corrigido(null, null, null, null, 90000L, dia, null,
+                    null, null, HOJE);
+
+            assertThat(corrigida.dataEvento()).isEqualTo(dia);
+            assertThat(corrigida.dataEfeito()).isEqualTo(dia);
+            assertThat(corrigida.valorCentavos()).isEqualTo(90000L);
+        }
+
+        assertThatThrownBy(() -> abertura.corrigido(null, null, null, null, null,
+                HOJE.plusDays(1), null, null, null, HOJE))
+                .isInstanceOf(ValidacaoException.class);
+        assertThatThrownBy(() -> abertura.corrigido(null, null, null, null, null, null, HOJE,
+                null, null, HOJE))
+                .as("a data de efeito acompanha a do evento, e não se manda sozinha")
+                .isInstanceOf(RegraDeDominioException.class);
+    }
+
+    @Test
+    void nos_outros_lancamentos_do_ciclo_o_dia_continua_nao_sendo_do_usuario() {
+        Lancamento ocorrencia = Lancamento.deOcorrenciaNoCredito(AMBIENTE, CONTA, MEIO, CATEGORIA,
+                AUTOR, 5000L, HOJE, "Streaming", 90L, 91L, AGORA);
+        Lancamento rolagem = Lancamento.parDeRolagem(AMBIENTE, CONTA, CATEGORIA, CATEGORIA, AUTOR,
+                5000L, HOJE, 90L, 92L, 1L, AGORA).getFirst();
+
+        assertThat(List.of(ocorrencia, rolagem)).allSatisfy(doCiclo -> {
+            assertThat(doCiclo.ehAbertura()).isFalse();
+            assertThat(doCiclo.corrigido(null, null, null, null, 6000L, null, null, null, null,
+                    HOJE).valorCentavos()).isEqualTo(6000L);
+            assertThatThrownBy(() -> doCiclo.corrigido(null, null, null, null, null,
+                    HOJE.minusDays(1), null, null, null, HOJE))
+                    .isInstanceOf(RegraDeDominioException.class)
+                    .hasMessage(CodigoDeErro.LANCAMENTO_DO_CICLO.name());
+        });
     }
 
     @Test

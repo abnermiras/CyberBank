@@ -192,7 +192,7 @@ literalmente (`docs/02-dominio/conta.md`).
 ```
 POST /api/v1/ambientes/1/contas
 { "nome": "Nubank", "tipo": "CORRENTE", "saldoInicial": 1123600,
-  "meios": ["DEBITO", "PIX", "BOLETO"] }
+  "dataSaldoInicial": "2026-12-01", "meios": ["DEBITO", "PIX", "BOLETO"] }
 
 201 Created
 Location: /api/v1/ambientes/1/contas/1
@@ -205,6 +205,7 @@ Location: /api/v1/ambientes/1/contas/1
 | `nome` | sim | Até 80 caracteres |
 | `tipo` | sim | `CORRENTE`, `CARTEIRA`, `APLICACAO`, `BENEFICIO`, `CARTAO` |
 | `saldoInicial` | não | Inteiro em centavos, **com sinal**: negativo abre a conta no vermelho, e o lançamento nasce `SAIDA` com valor positivo. Ausente, `null` ou `0` não criam lançamento nenhum — zero não é lançamento. **Proibido na `CARTAO`** |
+| `dataSaldoInicial` | não | O dia em que a conta tinha aquele saldo, no **começo do dia** (`docs/02-dominio/conta.md`). Vira a data do lançamento de abertura. Ausente é hoje; depois de hoje é recusado. Sem `saldoInicial`, é ignorado |
 | `meios` | não | Os tipos de meio que a conta passa a ter, **no mesmo ato**. Não existe cadastro de meio à parte (`docs/02-dominio/meio-de-pagamento.md`). Repetido na lista conta uma vez só; ausente ou vazio abre a conta sem meio nenhum, e ela ainda não lança nada |
 | `cartoes` | não | **Só na `CARTAO`**: os nomes dos cartões do contrato — físico, virtual, adicional —, um meio `CREDITO` para cada. É lista de **nome** e não de tipo porque só o `CREDITO` tem nome, e nele o nome é a identidade |
 | `diaVencimento` | **na `CARTAO`** | 1 a 31. Dia maior que o mês cai no último dia dele |
@@ -222,11 +223,11 @@ na Home.
 
 O lançamento de abertura nasce `REALIZADO`, sem meio de pagamento, com a categoria de sistema
 **`Saldo de abertura`** do sentido correspondente, e marcado como **do ciclo**: o usuário
-corrige o valor dele, mas não o exclui (`docs/02-dominio/lancamento.md`).
+corrige o valor e o dia dele, mas não o exclui (`docs/02-dominio/lancamento.md`).
 
 | Erro | Quando |
 |---|---|
-| `VALIDACAO` (422) | `nome` vazio ou longo demais; `tipo` ausente; `CARTAO` sem `diaVencimento` ou sem `diasAntesFechamento`; ciclo de fatura em conta que não é `CARTAO`; `limite` sem ser positivo |
+| `VALIDACAO` (422) | `nome` vazio ou longo demais; `tipo` ausente; `CARTAO` sem `diaVencimento` ou sem `diasAntesFechamento`; ciclo de fatura em conta que não é `CARTAO`; `limite` sem ser positivo; `dataSaldoInicial` depois de hoje (`FUTURO`) |
 | `CARTAO_SEM_SALDO_INICIAL` (422) | `saldoInicial` numa conta `CARTAO` — a única exceção da regra do saldo inicial |
 | `CORPO_INVALIDO` (400) | `tipo` fora da lista |
 

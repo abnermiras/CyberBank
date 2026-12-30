@@ -124,6 +124,31 @@ class ExtratoOfxIT {
     }
 
     @Test
+    void a_abertura_com_gasto_no_proprio_dia_fecha_com_o_extrato_que_comeca_no_dia_seguinte() {
+        var sessao = novaSessao("diaseguinte");
+        Integer conta = criarCorrente(sessao, "Roxa", 100000L);
+        Integer gasto = criarCategoria(sessao, "Casa", "SAIDA");
+        Integer abertura = (Integer) lancamentosDe(sessao, conta).getFirst().get("id");
+        assertThat(troca(http().patch().uri(caminho(sessao, "/lancamentos/" + abertura))
+                .body(Map.of("dataEvento", "2025-11-30")), sessao).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(troca(http().post().uri(caminho(sessao, "/lancamentos")).body(Map.of(
+                "meioId", meioDe(sessao, conta, "DEBITO"), "categoriaId", gasto,
+                "sentido", "SAIDA", "valor", 10000, "dataEvento", "2025-11-30",
+                "descricao", "Mercado")), sessao).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        var leitura = ler(sessao, conta, dezembro()
+                .com("DEBIT", "20251205", "-100.00", "a", "Padaria")
+                .saldo("800.00").daConta()).getBody();
+
+        assertThat((Map<String, Object>) leitura.get("saldos"))
+                .containsEntry("inicialDoBanco", 90000).containsEntry("inicialDoSistema", 90000);
+        assertThat(leitura.get("abertura"))
+                .as("o saldo do começo do dia menos o gasto do dia é o que o banco tinha à noite")
+                .isNull();
+    }
+
+    @Test
     void holerite_e_boleto_ja_lancados_casam_sem_criar_lancamento() {
         var sessao = novaSessao("casar");
         Integer conta = criarCorrente(sessao, "Roxa", 0L);

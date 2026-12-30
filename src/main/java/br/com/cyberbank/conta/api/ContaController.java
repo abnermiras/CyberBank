@@ -82,7 +82,7 @@ public class ContaController {
     }
 
     public record AberturaRequest(String nome, TipoDeConta tipo, Long saldoInicial,
-            List<TipoDeMeio> meios, List<String> cartoes, Integer diaVencimento,
+            LocalDate dataSaldoInicial, List<TipoDeMeio> meios, List<String> cartoes, Integer diaVencimento,
             Integer diasAntesFechamento, Long limite, Long contaPagadoraPadraoId) {
     }
 
@@ -189,7 +189,8 @@ public class ContaController {
 
         Conta criada = abrirConta.executar(ambienteId, ContextoDaRequisicao.usuarioId(),
                 new AberturaDeConta(requisicao.nome(), requisicao.tipo(),
-                        requisicao.saldoInicial(), requisicao.meios(), requisicao.cartoes(),
+                        requisicao.saldoInicial(), requisicao.dataSaldoInicial(),
+                        requisicao.meios(), requisicao.cartoes(),
                         requisicao.diaVencimento(), requisicao.diasAntesFechamento(),
                         requisicao.limite(), requisicao.contaPagadoraPadraoId())).conta();
 

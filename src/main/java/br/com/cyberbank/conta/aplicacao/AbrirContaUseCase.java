@@ -76,7 +76,10 @@ public class AbrirContaUseCase {
                 Evento.dados(
                         "nome", gravada.nome(),
                         "tipo", gravada.tipo().name(),
-                        "saldoInicial", saldoInicialCentavos),
+                        "saldoInicial", saldoInicialCentavos,
+                        "dataSaldoInicial", abertura.temSaldoInicial()
+                                ? abertura.diaDoSaldo(hoje).toString()
+                                : null),
                 hoje, relogio.instant()));
 
         if (ciclo != null) {
@@ -91,7 +94,7 @@ public class AbrirContaUseCase {
                 cadastrarMeio.executar(ambienteId, autorId, cartao, TipoDeMeio.CREDITO,
                         gravada.id()));
 
-        if (saldoInicialCentavos == null || saldoInicialCentavos == 0) {
+        if (!abertura.temSaldoInicial()) {
             return new ContaComSaldo(gravada, 0, 0);
         }
 
@@ -103,7 +106,8 @@ public class AbrirContaUseCase {
                 .id();
 
         lancamentos.salvarTodos(List.of(Lancamento.deAbertura(ambienteId, gravada.id(),
-                categoriaDeAbertura, autorId, saldoInicialCentavos, hoje, relogio.instant())));
+                categoriaDeAbertura, autorId, saldoInicialCentavos, abertura.diaDoSaldo(hoje),
+                hoje, relogio.instant())));
 
         return new ContaComSaldo(gravada, saldoInicialCentavos, 0);
     }

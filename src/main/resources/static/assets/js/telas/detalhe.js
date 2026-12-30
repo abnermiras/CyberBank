@@ -291,18 +291,39 @@ const Detalhe = {
       </section>`;
   },
 
+  ehAbertura() {
+    return Detalhe.dados.doCiclo && !Detalhe.dados.fatura;
+  },
+
   formularioDoCiclo() {
+    const valor = `<div class="field"><label for="edValor">Valor</label>
+      <input id="edValor" type="text" inputmode="decimal" placeholder="0,00"
+             value="${Detalhe.emReais(Detalhe.dados.valor)}" required></div>`;
+
     return `
       <section class="det-bloco">
-        <h4>Corrigindo o saldo de abertura</h4>
-        <p class="dica">Este lançamento foi o sistema que criou, e dele só o <b>valor</b> é
-          seu para corrigir. Conta, data, descrição e situação descrevem a abertura da conta,
-          não uma escolha sua — e a abertura não se exclui.</p>
+        ${Detalhe.ehAbertura() ? `
+          <h4>Corrigindo o saldo de abertura</h4>
+          <p class="dica">Este lançamento foi o sistema que criou, e dele o <b>valor</b> e o
+            <b>dia</b> são seus para corrigir. É o saldo do <b>começo do dia</b>: o que você
+            lançou nesse dia ou depois desconta dele. A abertura não se exclui.</p>` : `
+          <h4>Corrigindo o valor</h4>
+          <p class="dica">Este lançamento foi o sistema que criou, e dele só o <b>valor</b> é
+            seu para corrigir.</p>`}
 
         <form id="fCorrecao" autocomplete="off">
-          <div class="field"><label for="edValor">Valor</label>
-            <input id="edValor" type="text" inputmode="decimal" placeholder="0,00"
-                   value="${Detalhe.emReais(Detalhe.dados.valor)}" required></div>
+          ${Detalhe.ehAbertura() ? `
+            <div class="row">
+              ${valor}
+              <div class="field"><label for="edData">Dia do saldo</label>
+                <div class="campo-data">
+                  <input id="edData" type="text" inputmode="numeric" placeholder="dd/mm/aaaa"
+                         maxlength="10" value="${Formato.dia(Detalhe.dados.dataEvento)}" required>
+                  <button class="grid-data" type="button" id="edDataGrid"
+                          aria-label="Escolher no calendário"
+                          title="Escolher no calendário">▦</button>
+                </div></div>
+            </div>` : valor}
           <div class="explica" id="edImpacto"></div>
         </form>
       </section>`;
@@ -350,6 +371,7 @@ const Detalhe = {
     formulario.addEventListener('change', Detalhe.aoMexerNoFormulario);
 
     if (Detalhe.dados.doCiclo) {
+      if (Detalhe.ehAbertura()) CampoDeData.ligar('edData');
       Detalhe.mostrarImpacto();
       return;
     }
@@ -439,6 +461,7 @@ const Detalhe = {
   correcao() {
     const d = Detalhe.dados;
     const valor = Formato.centavos(document.getElementById('edValor').value);
+    if (Detalhe.ehAbertura()) return { valor, dataEvento: CampoDeData.valor('edData') };
     if (d.doCiclo) return { valor };
 
     const meio = Detalhe.meioEscolhido();
@@ -477,7 +500,7 @@ const Detalhe = {
     const d = Detalhe.dados;
     const corpo = Detalhe.correcao();
 
-    if (corpo.valor === null || (!d.doCiclo && !corpo.dataEvento)) {
+    if (corpo.valor === null || corpo.dataEvento === null) {
       return 'Valor ou data ainda não dão para ler — o impacto aparece quando derem.';
     }
 
@@ -531,8 +554,8 @@ const Detalhe = {
       Detalhe.avisar('O valor não dá para ler. Use 1234,56.');
       return;
     }
-    if (!Detalhe.dados.doCiclo && !corpo.dataEvento) {
-      Detalhe.avisar('Data do evento inválida. Use dd/mm/aaaa, ou o calendário.');
+    if (corpo.dataEvento === null) {
+      Detalhe.avisar('Data inválida. Use dd/mm/aaaa, ou o calendário.');
       return;
     }
     if (corpo.dataEfeito === null) {
@@ -662,10 +685,12 @@ const Detalhe = {
         </section>`;
     }
     if (d.doCiclo && !Detalhe.editando) {
+      const abertura = Detalhe.ehAbertura();
       return `<section class="det-acoes">
-          <span class="tele">ESTE LANÇAMENTO É DO SISTEMA — SÓ O VALOR SE CORRIGE,
-            E ELE NÃO SE EXCLUI</span>
-          <button class="btn sm" type="button" data-detalhe="editar">Corrigir o valor</button>
+          <span class="tele">ESTE LANÇAMENTO É DO SISTEMA — SÓ ${abertura
+            ? 'O VALOR E O DIA SE CORRIGEM' : 'O VALOR SE CORRIGE'}, E ELE NÃO SE EXCLUI</span>
+          <button class="btn sm" type="button" data-detalhe="editar">${abertura
+            ? 'Corrigir valor e dia' : 'Corrigir o valor'}</button>
         </section>`;
     }
     if (Detalhe.editando) {

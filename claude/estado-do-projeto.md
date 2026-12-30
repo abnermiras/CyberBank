@@ -7,6 +7,16 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
+Situação em **2026-12-30**: **o saldo de abertura tem dia**. Pedido do Abner: abrir a conta hoje
+dizendo quanto ela tinha em 01/12, para lançar o mês sem descontar duas vezes. O saldo é o do
+**começo do dia**, e o que se lança nele já desconta; lançamento anterior à abertura **não avisa nem
+bloqueia**. Valor e dia se corrigem depois, também nas contas antigas (`docs/02-dominio/conta.md`).
+Sem migration.
+
+Na mesma data, **excluir ambiente foi conversado e adiado pelo Abner**: as regras de
+compartilhamento entre usuário, ambiente, conta e cartão ainda estão conflitantes, e ficam como
+estão até ele retomar.
+
 Também em **2026-12-21**: **botão flutuante + CAT** (e tecla `C`) que cria categoria ou
 subcategoria sem sair da tela, e as telas abertas a recebem sem perder o digitado
 (`docs/06-interface/navegacao.md`, *Criar categoria no meio do caminho*). Dirigido no navegador;

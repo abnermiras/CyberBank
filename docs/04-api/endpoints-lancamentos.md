@@ -233,8 +233,8 @@ inventaria um dinheiro que voltou.
 
 | Erro | Quando |
 |---|---|
-| `LANCAMENTO_DO_CICLO` (409) | É lançamento que o sistema criou e a correção mandou **algo além do `valor`**. Só `{ "valor": ... }` passa: é assim que o saldo de abertura se corrige. O `DELETE` continua recusando o lançamento inteiro |
-| `VALIDACAO` (422) | O resultado da correção violaria valor positivo, datas ou descrição |
+| `LANCAMENTO_DO_CICLO` (409) | É lançamento que o sistema criou e a correção mandou **o que não é do usuário**. No saldo de abertura passam `valor` e `dataEvento`, e a `dataEfeito` acompanha sozinha; nos outros lançamentos do ciclo, só `valor`. O `DELETE` continua recusando o lançamento inteiro |
+| `VALIDACAO` (422) | O resultado da correção violaria valor positivo, datas ou descrição; ou o dia da abertura ficaria depois de hoje (`FUTURO`) |
 | `CATEGORIA_NAO_ESCOLHIVEL` (409) | A categoria nova não é destino de lançamento |
 | `CATEGORIA_DE_OUTRO_SENTIDO` (409) | A categoria nova é do outro sentido. Vale contra o sentido **resultante** da correção, não o antigo |
 | `MEIO_INCOMPATIVEL_COM_CONTA` (409) | O `contaId` enviado não é a conta do meio resultante |

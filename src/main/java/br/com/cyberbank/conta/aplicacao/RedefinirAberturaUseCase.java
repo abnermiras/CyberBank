@@ -72,7 +72,7 @@ public class RedefinirAberturaUseCase {
 
         if (atual.isEmpty()) {
             Lancamento criada = lancamentos.salvar(Lancamento.deAbertura(ambienteId, contaId,
-                    categoriaId, autorId, saldoCentavos, dia, relogio.instant()));
+                    categoriaId, autorId, saldoCentavos, dia, diaLocal.hoje(), relogio.instant()));
             registrar(ambienteId, autorId, TipoDeEvento.LANCAMENTO_CRIADO, criada,
                     List.of(Evento.dados("descricao", criada.descricao(),
                             "valor", criada.valorCentavos(),

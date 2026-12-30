@@ -164,8 +164,9 @@ conta fica, e nomeia o outro lado quando é transferência. É a regra de `naveg
 destrutiva mostra o impacto numérico antes de confirmar* — no lugar em que ela finalmente tem
 espaço para caber.
 
-**Lançamento do ciclo tem uma ação só**, e é `CORRIGIR O VALOR`: o formulário abre com esse
-campo e nenhum outro, e o texto diz por quê antes de a pessoa procurar o que falta. Excluir não
+**Lançamento do ciclo tem uma ação só.** Na abertura ela é `CORRIGIR VALOR E DIA`; nos outros,
+`CORRIGIR O VALOR`. O formulário abre com esses campos e nenhum outro, e o texto diz por quê antes
+de a pessoa procurar o que falta. Excluir não
 aparece, porque a abertura não é do usuário para apagar — as duas coisas juntas são a regra do
 `lancamento.md` inteira na tela, não metade dela.
 

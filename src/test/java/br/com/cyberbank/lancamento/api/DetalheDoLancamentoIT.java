@@ -333,7 +333,40 @@ class DetalheDoLancamentoIT {
     }
 
     @Test
-    void na_abertura_tudo_que_nao_e_o_valor_continua_sendo_do_ciclo() {
+    @SuppressWarnings("unchecked")
+    void o_dia_da_abertura_se_corrige_fica_no_diario_e_nao_mexe_no_saldo_de_hoje() {
+        var sessao = novaSessao("diaabertura");
+        LocalDate hoje = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        LocalDate antes = hoje.minusDays(29);
+
+        Integer nubank = criarConta(sessao, "Nubank", "CORRENTE", 500000L, List.of("PIX"));
+        Integer abertura = aberturaDa(sessao, nubank);
+
+        corrigir(sessao, abertura, Map.of("dataEvento", antes.toString()));
+
+        assertThat(detalhe(sessao, abertura).getBody())
+                .containsEntry("dataEvento", antes.toString())
+                .containsEntry("dataEfeito", antes.toString())
+                .containsEntry("valor", 500000);
+        assertThat(saldoDe(sessao, nubank)).isEqualTo(500000);
+
+        var historico = (List<Map<String, Object>>) troca(http().get()
+                .uri(caminho(sessao, "/eventos?alvo=LANCAMENTO&alvoId=" + abertura)), sessao)
+                .getBody().get("itens");
+        assertThat(historico).anySatisfy(evento -> {
+            assertThat(evento).containsEntry("tipo", "LANCAMENTO_EDITADO");
+            assertThat((Map<String, Object>) evento.get("dados"))
+                    .containsEntry("dataEventoDe", hoje.toString())
+                    .containsEntry("dataEventoPara", antes.toString());
+        });
+
+        assertThat(troca(http().patch().uri(caminho(sessao, "/lancamentos/" + abertura))
+                .body(Map.of("dataEvento", hoje.plusDays(1).toString())), sessao)
+                .getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    @Test
+    void na_abertura_o_que_nao_e_valor_nem_dia_continua_sendo_do_ciclo() {
         var sessao = novaSessao("sociclo");
 
         Integer nubank = criarConta(sessao, "Nubank", "CORRENTE", 500000L, List.of("PIX"));
