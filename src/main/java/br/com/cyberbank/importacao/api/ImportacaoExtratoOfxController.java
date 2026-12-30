@@ -24,6 +24,7 @@ import br.com.cyberbank.importacao.dominio.TipoDeCasamento;
 import br.com.cyberbank.importacao.dominio.TipoDeLinhaDeExtrato;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -38,9 +39,10 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/ambientes/{ambienteId}/importacoes/extratos-ofx")
 public class ImportacaoExtratoOfxController {
 
-    public record LeituraResponse(Long contaId, PerfilDeExtrato perfil, PeriodoResponse periodo,
+    public record LeituraResponse(Long documentoId, Long contaId, PerfilDeExtrato perfil,
+            PeriodoResponse periodo,
             SaldosResponse saldos, AberturaResponse abertura, long rendimentoFora,
-            List<ItemResponse> itens) {
+            List<ItemResponse> itens, List<LinhaResolvidaResponse> resolvidas) {
     }
 
     public record PeriodoResponse(LocalDate de, LocalDate ate) {
@@ -103,12 +105,21 @@ public class ImportacaoExtratoOfxController {
             @RequestPart(required = false) MultipartFile arquivo,
             @RequestParam(required = false) Long contaId,
             @RequestParam(required = false) String perfil) {
+        return paraResposta(ler.executar(ambienteId, contaId,
+                valorDe(PerfilDeExtrato.class, perfil), bytesDe(arquivo)));
+    }
 
-        LeituraDeExtrato leitura = ler.executar(ambienteId, contaId,
-                valorDe(PerfilDeExtrato.class, perfil), bytesDe(arquivo));
+    @GetMapping("/leituras/{documentoId}")
+    public LeituraResponse reabrir(@PathVariable Long ambienteId,
+            @PathVariable Long documentoId) {
+        return paraResposta(ler.reabrir(ambienteId, documentoId));
+    }
+
+    private static LeituraResponse paraResposta(LeituraDeExtrato leitura) {
         AberturaPeloExtrato.Proposta abertura = leitura.abertura();
 
-        return new LeituraResponse(leitura.contaId(), leitura.lido().perfil(),
+        return new LeituraResponse(leitura.documentoId(), leitura.contaId(),
+                leitura.lido().perfil(),
                 new PeriodoResponse(leitura.lido().de(), leitura.lido().ate()),
                 new SaldosResponse(leitura.lido().saldoInicialCentavos(),
                         leitura.lido().saldoFinalCentavos(),
@@ -117,7 +128,8 @@ public class ImportacaoExtratoOfxController {
                         abertura.saldoAtualCentavos(), abertura.dia(), abertura.saldoCentavos()),
                 leitura.lido().rendimentoForaCentavos(),
                 leitura.linhas().stream().map(ImportacaoExtratoOfxController::paraResposta)
-                        .toList());
+                        .toList(),
+                LinhaResolvidaResponse.de(leitura.resolvidas()));
     }
 
     @PutMapping("/rascunho")

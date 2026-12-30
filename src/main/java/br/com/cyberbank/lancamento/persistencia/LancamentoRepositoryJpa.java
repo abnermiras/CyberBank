@@ -60,6 +60,15 @@ public class LancamentoRepositoryJpa implements LancamentoRepository {
     }
 
     @Override
+    public List<Lancamento> listarPorIds(Collection<Long> ids, Long ambienteId) {
+        return ids.isEmpty()
+                ? List.of()
+                : jpa.findByIdInAndAmbienteId(ids, ambienteId).stream()
+                        .map(LancamentoRepositoryJpa::paraDominio)
+                        .toList();
+    }
+
+    @Override
     public Optional<Lancamento> buscarVisivel(Long id) {
         return jpa.findById(id).map(LancamentoRepositoryJpa::paraDominio);
     }

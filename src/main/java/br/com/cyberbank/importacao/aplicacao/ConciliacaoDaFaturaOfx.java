@@ -103,11 +103,17 @@ public class ConciliacaoDaFaturaOfx {
 
     public List<ItemDaFaturaOfx> estados(Long ambienteId, Conta cartao,
             List<LinhaDeFaturaOfx> itens) {
+        return estadosDeCada(ambienteId, cartao, List.of(itens)).getFirst();
+    }
 
+    public List<List<ItemDaFaturaOfx>> estadosDeCada(Long ambienteId, Conta cartao,
+            List<List<LinhaDeFaturaOfx>> documentos) {
+
+        List<String> chaves = documentos.stream().flatMap(List::stream)
+                .map(LinhaDeFaturaOfx::chave).distinct().toList();
         Set<String> importadas = origens.documentosLancados(ambienteId,
-                TipoDeDocumento.OFX_CARTAO, itens.stream().map(LinhaDeFaturaOfx::chave).toList());
-        Set<String> ignoradas = origens.documentosIgnorados(ambienteId,
-                itens.stream().map(LinhaDeFaturaOfx::chave).toList());
+                TipoDeDocumento.OFX_CARTAO, chaves);
+        Set<String> ignoradas = origens.documentosIgnorados(ambienteId, chaves);
 
         List<Lancamento> doCartao = new ArrayList<>();
         for (Fatura fatura : faturas.listarDaConta(cartao.id())) {
@@ -117,10 +123,22 @@ public class ConciliacaoDaFaturaOfx {
         }
         Set<Long> comOrigem = new HashSet<>(origens.lancamentosComOrigem(ambienteId,
                 doCartao.stream().map(Lancamento::id).toList()));
-        Set<Long> usados = new HashSet<>();
         Map<Long, Optional<Parcelamento>> parcelamentosLidos = new HashMap<>();
         Map<Long, List<Lancamento>> parcelasLidas = new HashMap<>();
 
+        return documentos.stream()
+                .map(itens -> estadosDoDocumento(ambienteId, itens, importadas, ignoradas,
+                        doCartao, comOrigem, parcelamentosLidos, parcelasLidas))
+                .toList();
+    }
+
+    private List<ItemDaFaturaOfx> estadosDoDocumento(Long ambienteId,
+            List<LinhaDeFaturaOfx> itens, Set<String> importadas, Set<String> ignoradas,
+            List<Lancamento> doCartao, Set<Long> comOrigem,
+            Map<Long, Optional<Parcelamento>> parcelamentosLidos,
+            Map<Long, List<Lancamento>> parcelasLidas) {
+
+        Set<Long> usados = new HashSet<>();
         List<ItemDaFaturaOfx> resultado = new ArrayList<>(itens.size());
         for (LinhaDeFaturaOfx item : itens) {
             ItemDaFaturaOfx estado;

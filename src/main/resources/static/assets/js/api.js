@@ -72,13 +72,13 @@ const API = {
     CONTA_NAO_E_CORRENTE: 'Só conta corrente importa extrato.',
     PDF_ILEGIVEL:
       'Este PDF não se deixa ler: está protegido por senha, tem mais de 5 páginas ou é uma imagem escaneada. Baixe o boleto de novo no site ou no app da administradora.',
-    DOCUMENTO_DE_OUTRO_TIPO: 'Este arquivo não é um documento do tipo escolhido.',
+    DOCUMENTO_DE_OUTRO_TIPO: 'Este arquivo não é do assunto desta aba.',
     COMPOSICAO_NAO_CONFERE:
       'A soma das linhas deste boleto não fecha com o valor dele. Nada foi lido, e nada foi lançado.',
     MEIO_NAO_E_BOLETO: 'Esta conta não tem o meio Boleto. Escolha outra.',
     MEIO_FORA_DA_CONTA_CORRENTE: 'Este meio não é de conta corrente. Escolha outro.',
     LINHA_JA_LANCADA:
-      'Alguma das linhas marcadas já foi lançada, talvez em outra aba. Nada deste lote entrou: envie o boleto de novo para ver o que falta.',
+      'Alguma destas linhas já tinha sido lançada, talvez em outra aba. Nada deste lote entrou. A lista abaixo já mostra só o que falta.',
     CATEGORIA_DE_OUTRO_SENTIDO: 'Esta categoria é do outro sentido.',
     CORPO_INVALIDO: 'Requisição malformada.',
     ERRO_INTERNO: 'Falha nossa. Tente de novo.',
@@ -289,20 +289,42 @@ const API = {
   estornarLancamento: (ambienteId, id, corpo) =>
     API.post(API.doAmbiente(ambienteId, `/lancamentos/${id}/estorno`), corpo),
 
-  lerDocumento(ambienteId, tipo, arquivo) {
+  LEITURAS: {
+    boleto: '/importacoes/leituras',
+    holerite: '/importacoes/holerites/leituras',
+    fatura: '/importacoes/faturas-ofx/leituras',
+    extrato: '/importacoes/extratos-ofx/leituras',
+  },
+
+  documentosImportados: (ambienteId) =>
+    API.get(API.doAmbiente(ambienteId, '/importacoes/documentos')),
+
+  reabrirLeitura: (ambienteId, aba, documentoId) =>
+    API.get(API.doAmbiente(ambienteId, `${API.LEITURAS[aba]}/${documentoId}`)),
+
+  ignorarLinhasImportadas: (ambienteId, documentoId, linhas, ignorada) =>
+    API.put(API.doAmbiente(ambienteId, `/importacoes/documentos/${documentoId}/ignoradas`),
+      { linhas, ignorada }),
+
+  removerDocumentoImportado: (ambienteId, documentoId) =>
+    API.remover(API.doAmbiente(ambienteId, `/importacoes/documentos/${documentoId}`)),
+
+  lerDocumento(ambienteId, { tipo, contaId, arquivo }) {
     const formulario = new FormData();
     formulario.append('tipo', tipo);
+    formulario.append('contaId', contaId);
     formulario.append('arquivo', arquivo);
-    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/leituras'), formulario);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, API.LEITURAS.boleto), formulario);
   },
 
   lancarItensImportados: (ambienteId, corpo) =>
     API.post(API.doAmbiente(ambienteId, '/importacoes/lancamentos'), corpo),
 
-  lerHolerite(ambienteId, arquivo) {
+  lerHolerite(ambienteId, { contaId, arquivo }) {
     const formulario = new FormData();
+    formulario.append('contaId', contaId);
     formulario.append('arquivo', arquivo);
-    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/holerites/leituras'), formulario);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, API.LEITURAS.holerite), formulario);
   },
 
   lancarItensDeHolerite: (ambienteId, corpo) =>
@@ -314,7 +336,7 @@ const API = {
     formulario.append('contaId', contaId);
     formulario.append('perfil', perfil);
     if (totalDaFatura) formulario.append('totalDaFatura', totalDaFatura);
-    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/faturas-ofx/leituras'), formulario);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, API.LEITURAS.fatura), formulario);
   },
 
   lancarItensDeFaturaOfx: (ambienteId, corpo) =>
@@ -328,7 +350,7 @@ const API = {
     formulario.append('arquivo', arquivo);
     formulario.append('contaId', contaId);
     formulario.append('perfil', perfil);
-    return API.enviarFormulario(API.doAmbiente(ambienteId, '/importacoes/extratos-ofx/leituras'), formulario);
+    return API.enviarFormulario(API.doAmbiente(ambienteId, API.LEITURAS.extrato), formulario);
   },
 
   classificarLinhasDeExtrato: (ambienteId, corpo) =>

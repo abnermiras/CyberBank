@@ -148,11 +148,10 @@ esperando, senão ensina que o app está quebrado.
 única tela que não é sobre dinheiro. Como ele se organiza por dentro é de
 `docs/06-interface/perfil.md`.
 
-**A Importação também não entra no rail, e a porta dela é o botão Importar no Extrato.**
-Importar é uma ação de uma vez por mês, não uma pergunta que a tela responde, e o que ela
-produz aparece no Extrato — é dali que se sai e para lá que se volta. A tela tem rota própria
-(`#/importacao`) e é de `docs/06-interface/importacao.md`. O botão só existe quando funciona:
-o leitor não o vê. O OFX, de fatura e de extrato, entra pela mesma porta.
+**A Importação entra no rail, logo abaixo do Extrato** (decidido pelo Abner em 30/12/2026; antes a
+porta era um botão no Extrato). Ela responde a uma pergunta própria: *o que eu já importei e o que
+falta resolver*. A rota é `#/importacao/<aba>`, e a tela é de `docs/06-interface/importacao.md`. O
+leitor não vê o item, porque importar lança.
 
 Ainda não existem: o convite de pessoas para um ambiente e a lista de sessões. Os dois têm
 **espaço reservado no Perfil**, dizendo o que esperam.

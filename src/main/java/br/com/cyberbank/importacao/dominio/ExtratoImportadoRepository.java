@@ -11,7 +11,10 @@ public interface ExtratoImportadoRepository {
 
     Set<Long> lancamentosVinculados(Long ambienteId, Collection<Long> lancamentoIds);
 
-    void gravar(Long ambienteId, Long contaId, String chave, List<Long> lancamentoIds);
+    List<VinculoDaLinha> vinculos(Long ambienteId, Collection<String> chaves);
+
+    void gravar(Long ambienteId, Long contaId, String chave, boolean casada,
+            List<Long> lancamentoIds);
 
     void gravarIgnorada(Long ambienteId, Long contaId, String chave);
 }

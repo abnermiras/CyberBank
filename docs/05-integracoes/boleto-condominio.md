@@ -37,7 +37,7 @@ requisição que o lê.
 
 | Onde poderia ficar | Como se impede |
 |---|---|
-| Banco | Não há coluna para ele. A importação não é guardada (`importacao-conciliacao`) |
+| Banco | Não há coluna para ele. Ficam só as linhas lidas, com descrição, data e valor (`ADR-0022`). O nosso número e os dados de quem paga são descartados |
 | Temporário do upload | O multipart guarda em memória todo arquivo abaixo de `file-size-threshold`, e esse limiar (3 MB) fica acima do maior pedido aceito (`max-request-size`, 2100 KB). Um teste trava a relação |
 | Rascunho do leitor | O PDFBox abre o documento só em memória (`ADR-0017`) |
 | Log e exceção | Ver *O que vai para o log* |

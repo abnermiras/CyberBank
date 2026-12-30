@@ -4,13 +4,13 @@ const TELAS = [
   { id: 'home', rotulo: 'HOME', icone: '◈' },
   { id: 'painel', rotulo: 'PAINEL', icone: '▦' },
   { id: 'extrato', rotulo: 'EXTRATO', icone: '≡' },
+  { id: 'importacao', rotulo: 'IMPORTAR', icone: '⇪', soEscrita: true },
   { id: 'fatura', rotulo: 'FATURA', icone: '▤' },
   { id: 'series', rotulo: 'SÉRIES', icone: '∞' },
   { id: 'reserva', rotulo: 'RESERVA', icone: '◆' },
   { id: 'diario', rotulo: 'DIÁRIO', icone: '◷' },
   { id: 'cadastro', rotulo: 'CADASTRO', icone: '⊕' },
   { id: 'perfil', rotulo: 'PERFIL', icone: '◉', foraDoRail: true },
-  { id: 'importacao', rotulo: 'IMPORTAR', icone: '⇪', foraDoRail: true },
 ];
 
 const EM_ESPERA = {};
@@ -20,7 +20,7 @@ const seletor = (id) => document.querySelector(`[data-tela="${id}"]`);
 function montarRail() {
   document.getElementById('rail').innerHTML =
     TELAS.filter((t) => !t.foraDoRail)
-      .map((t) => `<a class="nav${EM_ESPERA[t.id] ? ' vazia' : ''}" href="#/${t.id}"
+      .map((t) => `<a class="nav${EM_ESPERA[t.id] ? ' vazia' : ''}${t.soEscrita ? ' so-escrita' : ''}" href="#/${t.id}"
         data-nav="${t.id}"><span>${t.icone}</span>${t.rotulo}</a>`).join('')
     + '<div class="railfoot tele">CB<br>NC77</div>';
 }
@@ -58,7 +58,7 @@ const AO_ENTRAR = {
   diario: () => Diario.montar(),
   cadastro: () => abrirAba(document.querySelector('#abasCadastro .aba.on').dataset.aba),
   perfil: () => Perfil.montar(),
-  importacao: () => Importacao.montar(),
+  importacao: (aba, consulta) => Importacao.montar(aba, consulta),
 };
 
 function abrirAba(nome) {

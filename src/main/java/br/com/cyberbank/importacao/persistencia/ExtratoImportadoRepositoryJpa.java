@@ -10,6 +10,7 @@ import br.com.cyberbank.comum.erro.CodigoDeErro;
 import br.com.cyberbank.comum.erro.RegraDeDominioException;
 import br.com.cyberbank.importacao.dominio.EstadoDaLinhaDeExtrato;
 import br.com.cyberbank.importacao.dominio.ExtratoImportadoRepository;
+import br.com.cyberbank.importacao.dominio.VinculoDaLinha;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
@@ -47,8 +48,14 @@ public class ExtratoImportadoRepositoryJpa implements ExtratoImportadoRepository
     }
 
     @Override
-    public void gravar(Long ambienteId, Long contaId, String chave, List<Long> lancamentoIds) {
-        Long linhaId = criar(ambienteId, contaId, chave, false);
+    public List<VinculoDaLinha> vinculos(Long ambienteId, Collection<String> chaves) {
+        return chaves.isEmpty() ? List.of() : vinculos.dasLinhas(ambienteId, chaves);
+    }
+
+    @Override
+    public void gravar(Long ambienteId, Long contaId, String chave, boolean casada,
+            List<Long> lancamentoIds) {
+        Long linhaId = criar(ambienteId, contaId, chave, false, casada);
         try {
             vinculos.saveAllAndFlush(lancamentoIds.stream()
                     .map(id -> new LinhaDeExtratoLancamentoEntity(ambienteId, linhaId, id))
@@ -60,14 +67,15 @@ public class ExtratoImportadoRepositoryJpa implements ExtratoImportadoRepository
 
     @Override
     public void gravarIgnorada(Long ambienteId, Long contaId, String chave) {
-        criar(ambienteId, contaId, chave, true);
+        criar(ambienteId, contaId, chave, true, false);
     }
 
-    private Long criar(Long ambienteId, Long contaId, String chave, boolean ignorada) {
+    private Long criar(Long ambienteId, Long contaId, String chave, boolean ignorada,
+            boolean casada) {
         linhas.apagarSemLancamento(ambienteId, chave);
         try {
             return linhas.saveAndFlush(
-                    new LinhaDeExtratoEntity(ambienteId, contaId, chave, ignorada)).id();
+                    new LinhaDeExtratoEntity(ambienteId, contaId, chave, ignorada, casada)).id();
         } catch (DataIntegrityViolationException linhaRepetida) {
             throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
         }

@@ -270,6 +270,7 @@ class HoleriteIT {
         var sessao = novaSessao("pelaportadoboleto");
         LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
         corpo.add("tipo", "HOLERITE");
+        corpo.add("contaId", contaDaLeitura(sessao).toString());
         corpo.add("arquivo", arquivo(pdfDoHolerite()));
 
         var resposta = troca(http().post().uri(caminho(sessao, "/importacoes/leituras"))
@@ -307,6 +308,7 @@ class HoleriteIT {
     private ResponseEntity<Map<String, Object>> ler(Sessao sessao, byte[] bytes) {
         LinkedMultiValueMap<String, Object> corpo = new LinkedMultiValueMap<>();
         corpo.add("arquivo", arquivo(bytes));
+        corpo.add("contaId", contaDaLeitura(sessao).toString());
         return troca(http().post().uri(caminho(sessao, "/importacoes/holerites/leituras"))
                 .contentType(MediaType.MULTIPART_FORM_DATA).body(corpo), sessao);
     }
@@ -342,6 +344,15 @@ class HoleriteIT {
         var itens = (List<Map<String, Object>>) troca(http().get()
                 .uri(caminho(sessao, "/lancamentos")), sessao).getBody().get("itens");
         return itens.stream().filter(lancamento -> meioId.equals(lancamento.get("meioId"))).count();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Integer contaDaLeitura(Sessao sessao) {
+        var contas = (List<Map<String, Object>>) troca(
+                http().get().uri(caminho(sessao, "/contas")), sessao).getBody().get("itens");
+        return contas.stream().filter(conta -> "CORRENTE".equals(conta.get("tipo")))
+                .map(conta -> (Integer) conta.get("id"))
+                .findFirst().orElseGet(() -> criarConta(sessao, "Da leitura", "CORRENTE", List.of("TED")));
     }
 
     private record Sessao(Integer ambienteId, String cookie) {

@@ -19,10 +19,12 @@ import br.com.cyberbank.lancamento.dominio.Sentido;
 import br.com.cyberbank.lancamento.dominio.Situacao;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -32,6 +34,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class ImportacaoHoleriteController {
 
     public record LeituraResponse(
+            Long documentoId,
+            Long contaId,
             String documento,
             String referencia,
             LocalDate dataPagamento,
@@ -39,7 +43,8 @@ public class ImportacaoHoleriteController {
             long totalDescontos,
             long liquido,
             long valorJaLancado,
-            List<ItemResponse> itens) {
+            List<ItemResponse> itens,
+            List<LinhaResolvidaResponse> resolvidas) {
     }
 
     public record ItemResponse(int linha, String codigo, String descricao, long valor) {
@@ -70,20 +75,29 @@ public class ImportacaoHoleriteController {
 
     @PostMapping("/leituras")
     public LeituraResponse ler(@PathVariable Long ambienteId,
+            @RequestParam(required = false) Long contaId,
             @RequestPart(required = false) MultipartFile arquivo) {
+        return paraResposta(lerHolerite.executar(ambienteId, contaId, bytesDe(arquivo)));
+    }
 
-        LeituraDeHolerite leitura = lerHolerite.executar(ambienteId, bytesDe(arquivo));
+    @GetMapping("/leituras/{documentoId}")
+    public LeituraResponse reabrir(@PathVariable Long ambienteId,
+            @PathVariable Long documentoId) {
+        return paraResposta(lerHolerite.reabrir(ambienteId, documentoId));
+    }
+
+    private static LeituraResponse paraResposta(LeituraDeHolerite leitura) {
         HoleriteLido lido = leitura.holerite();
 
-        return new LeituraResponse(lido.identidade().digitos(),
-                String.format("%02d/%d", lido.referencia().getMonthValue(),
-                        lido.referencia().getYear()),
+        return new LeituraResponse(leitura.documentoId(), leitura.contaId(),
+                lido.identidade().digitos(), lido.identidade().mesDeReferencia(),
                 lido.dataPagamento(), lido.totalVencimentos(), lido.totalDescontos(),
                 lido.liquido(), leitura.valorJaLancado(),
                 leitura.itensParaDecidir().stream()
                         .map(item -> new ItemResponse(item.linha(), item.codigo(), item.descricao(),
                                 item.valorCentavos()))
-                        .toList());
+                        .toList(),
+                LinhaResolvidaResponse.de(leitura.resolvidas()));
     }
 
     @PostMapping("/lancamentos")

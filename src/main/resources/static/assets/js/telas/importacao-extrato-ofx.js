@@ -17,11 +17,11 @@ const ImportacaoExtratoOfx = {
   MENSAGENS: {
     OFX_INVALIDO: 'Envie o arquivo OFX do extrato, de até 1 MB e com ao menos uma transação.',
     DOCUMENTO_DE_OUTRO_TIPO:
-      'Este arquivo é de uma fatura de cartão. Escolha o tipo Fatura de cartão (OFX).',
+      'Este arquivo é de uma fatura de cartão. Envie na aba Fatura.',
     LINHA_JA_LANCADA:
-      'Alguma linha já foi efetivada, talvez em outra aba. Nada entrou: envie o arquivo de novo para ver o que falta.',
+      'Alguma destas linhas já tinha sido efetivada, talvez em outra aba. Nada entrou. A lista abaixo já mostra só o que falta.',
     CASAMENTO_INVALIDO:
-      'Um lançamento sugerido mudou desde a leitura. Nada entrou: envie o arquivo de novo.',
+      'Um lançamento sugerido mudou desde que você abriu. Nada entrou. A lista abaixo está atualizada: confira e efetive de novo.',
   },
 
   contaId: '',
@@ -32,7 +32,6 @@ const ImportacaoExtratoOfx = {
   outraContaId: '',
   meioPadrao: '',
   ajustarAbertura: true,
-  saldoEfetivado: null,
   confirmandoEfetivar: false,
   ocupado: false,
   ligado: false,
@@ -42,8 +41,6 @@ const ImportacaoExtratoOfx = {
       ImportacaoExtratoOfx.ligarOuvintes();
       ImportacaoExtratoOfx.ligado = true;
     }
-    ImportacaoExtratoOfx.contaId = '';
-    ImportacaoExtratoOfx.perfil = '';
     ImportacaoExtratoOfx.recomecar();
   },
 
@@ -54,14 +51,8 @@ const ImportacaoExtratoOfx = {
     ImportacaoExtratoOfx.outraContaId = '';
     ImportacaoExtratoOfx.meioPadrao = '';
     ImportacaoExtratoOfx.ajustarAbertura = true;
-    ImportacaoExtratoOfx.saldoEfetivado = null;
     ImportacaoExtratoOfx.confirmandoEfetivar = false;
     document.getElementById('extArquivo').value = '';
-    document.getElementById('extLeitura').classList.add('hidden');
-  },
-
-  travado() {
-    return ImportacaoExtratoOfx.leitura !== null || ImportacaoExtratoOfx.ocupado;
   },
 
   esconder() {
@@ -92,7 +83,7 @@ const ImportacaoExtratoOfx = {
   },
 
   desenharEtapas() {
-    const travado = ImportacaoExtratoOfx.travado();
+    const { ocupado } = ImportacaoExtratoOfx;
     const contas = ImportacaoExtratoOfx.contas();
     if (!contas.some((c) => String(c.id) === ImportacaoExtratoOfx.contaId)) ImportacaoExtratoOfx.contaId = '';
     if (contas.length === 1) ImportacaoExtratoOfx.contaId = String(contas[0].id);
@@ -106,24 +97,24 @@ const ImportacaoExtratoOfx = {
       + contas.map((c) => `<option value="${c.id}">${
         Formato.texto(ImportacaoExtratoOfx.nomeDaConta(c.id))}</option>`).join('');
     conta.value = ImportacaoExtratoOfx.contaId;
-    conta.disabled = travado;
+    conta.disabled = ocupado;
 
     const banco = document.getElementById('extBanco');
     banco.value = ImportacaoExtratoOfx.perfil;
-    banco.disabled = travado;
+    banco.disabled = ocupado;
 
-    const pronto = Boolean(ImportacaoExtratoOfx.contaId && ImportacaoExtratoOfx.perfil) && !travado;
+    const pronto = Boolean(ImportacaoExtratoOfx.contaId && ImportacaoExtratoOfx.perfil) && !ocupado;
     const envio = document.getElementById('extEnvio');
-    envio.classList.toggle('hidden', ImportacaoExtratoOfx.leitura !== null);
-    envio.classList.toggle('lendo', ImportacaoExtratoOfx.ocupado);
+    envio.classList.remove('hidden');
+    envio.classList.toggle('lendo', ocupado);
     envio.setAttribute('aria-disabled', String(!pronto));
     document.getElementById('extArquivo').disabled = !pronto;
 
-    document.getElementById('extEnvioTitulo').textContent = ImportacaoExtratoOfx.ocupado
+    document.getElementById('extEnvioTitulo').textContent = ocupado
       ? 'Lendo o extrato…'
-      : '3 · Solte o OFX aqui, ou clique para escolher';
+      : '2 · Solte o OFX aqui, ou clique para escolher';
     let dica = 'IMPORTE ANTES O HOLERITE, O BOLETO E A FATURA DO MÊS: O EXTRATO CASA COM ELES';
-    if (ImportacaoExtratoOfx.ocupado) dica = 'NADA É LANÇADO NESTE PASSO';
+    if (ocupado) dica = 'NADA É LANÇADO NESTE PASSO';
     else if (!pronto) dica = 'ESCOLHA A CONTA E O BANCO ANTES';
     document.getElementById('extEnvioDica').textContent = dica;
   },
@@ -139,15 +130,18 @@ const ImportacaoExtratoOfx = {
       document.getElementById('extArquivo').value = '';
       return;
     }
+    const { vez } = Importacao;
     ImportacaoExtratoOfx.ocupado = true;
     Importacao.avisar('');
     Importacao.desenharEtapas();
     try {
-      ImportacaoExtratoOfx.receber(await API.lerExtratoOfx(Contexto.ambiente.id, {
+      const leitura = await API.lerExtratoOfx(Contexto.ambiente.id, {
         arquivo,
         contaId: ImportacaoExtratoOfx.contaId,
         perfil: ImportacaoExtratoOfx.perfil,
-      }));
+      });
+      if (vez === Importacao.vez) Importacao.abrirDocumento(leitura.documentoId);
+      else await Importacao.atualizar();
     } catch (erro) {
       if (tratarFalha(erro)) return;
       Importacao.avisar(ImportacaoExtratoOfx.falha(erro));
@@ -155,21 +149,24 @@ const ImportacaoExtratoOfx = {
       ImportacaoExtratoOfx.ocupado = false;
       document.getElementById('extArquivo').value = '';
       Importacao.desenharEtapas();
-      if (ImportacaoExtratoOfx.leitura) ImportacaoExtratoOfx.desenharLeitura();
     }
   },
 
-  receber(leitura) {
+  receber([leitura], manter) {
+    const marcadas = new Set(manter ? ImportacaoExtratoOfx.marcados().map((item) => item.chave) : []);
     ImportacaoExtratoOfx.leitura = leitura;
-    ImportacaoExtratoOfx.ajustarAbertura = leitura.abertura !== null;
-    ImportacaoExtratoOfx.saldoEfetivado = null;
+    ImportacaoExtratoOfx.contaId = String(leitura.contaId);
+    ImportacaoExtratoOfx.perfil = leitura.perfil;
+    ImportacaoExtratoOfx.ajustarAbertura = leitura.abertura !== null
+      && (!manter || ImportacaoExtratoOfx.ajustarAbertura);
     ImportacaoExtratoOfx.itens = leitura.itens
       .filter((item) => item.estado === 'ABERTA')
       .map((item) => {
-        const novo = { ...item, descricaoOriginal: item.descricao, marcado: false };
+        const novo = { ...item, descricaoOriginal: item.descricao, marcado: marcadas.has(item.chave) };
         ImportacaoExtratoOfx.aplicarRascunho(novo, item.rascunho);
         return novo;
       });
+    ImportacaoExtratoOfx.desenharLeitura();
   },
 
   aplicarRascunho(item, rascunho) {
@@ -204,7 +201,7 @@ const ImportacaoExtratoOfx = {
   desenharLeitura() {
     const leitura = ImportacaoExtratoOfx.leitura;
     document.getElementById('extLeitura').classList.remove('hidden');
-    document.getElementById('extResumo').innerHTML = [
+    document.getElementById('pagResumo').innerHTML = [
       `CONTA <b>${Formato.texto(ImportacaoExtratoOfx.nomeDaConta(leitura.contaId))}</b>`,
       `BANCO <b>${Formato.texto(ImportacaoExtratoOfx.BANCOS[leitura.perfil] || leitura.perfil)}</b>`,
       `PERÍODO <b>${Formato.dia(leitura.periodo.de)} – ${Formato.dia(leitura.periodo.ate)}</b>`,
@@ -249,24 +246,10 @@ const ImportacaoExtratoOfx = {
   desenharGrid() {
     const alvo = document.getElementById('extGrid');
     const itens = ImportacaoExtratoOfx.itens;
-    const recolhidas = (estado, titulo) => {
-      const doEstado = ImportacaoExtratoOfx.leitura.itens.filter((item) => item.estado === estado);
-      return doEstado.length
-        ? `<div class="imp-grupo tele">${titulo} · <b>${doEstado.length}</b> · ${
-          Formato.dinheiro(Importacao.soma(doEstado))}</div>` : '';
-    };
-    const recolhido = recolhidas('JA_IMPORTADA', 'JÁ IMPORTADAS')
-      + recolhidas('IGNORADA', 'IGNORADAS NUMA IMPORTAÇÃO ANTERIOR');
 
     if (!itens.length) {
       alvo.innerHTML = `
-        <div class="vazio">
-          Todas as linhas deste extrato já foram resolvidas.
-          <div class="hstack gap10 mt18" style="justify-content:center">
-            <button class="btn sm" type="button" data-acao="outro">Enviar outro extrato</button>
-            <a class="btn sm ghost" href="#/extrato/${ImportacaoExtratoOfx.contaId}">Ver no Extrato</a>
-          </div>
-        </div>${recolhido}`;
+        <div class="vazio"><b>Nada pendente.</b> Todas as linhas deste extrato estão resolvidas.</div>`;
       return;
     }
 
@@ -284,7 +267,7 @@ const ImportacaoExtratoOfx = {
       ? `<div class="imp-grupo tele">${grupo.titulo.toUpperCase()} · <b>${doGrupo.length}</b> · ${
         Formato.dinheiro(Importacao.soma(doGrupo))}</div>${doGrupo.map(ImportacaoExtratoOfx.linha).join('')}`
       : '';
-  }).join('')}${recolhido}`;
+  }).join('')}`;
   },
 
   destino(item) {
@@ -296,8 +279,8 @@ const ImportacaoExtratoOfx = {
     }
     if (item.decisao === 'ADIAR') {
       const motivo = item.tipo === 'PAGAMENTO_DE_FATURA' && !casamento
-        ? 'A FATURA AINDA NÃO ESTÁ NO SISTEMA · IMPORTE A FATURA E ENVIE ESTE ARQUIVO DE NOVO'
-        : 'FICA DE FORA AGORA · VOLTA NO PRÓXIMO ENVIO';
+        ? 'A FATURA AINDA NÃO ESTÁ NO SISTEMA · IMPORTE A FATURA E ABRA ESTE EXTRATO DE NOVO'
+        : 'FICA DE FORA AGORA · CONTINUA PENDENTE';
       return `<span class="tele imp-sub">${motivo}${voltar}</span>`;
     }
     if (item.decisao === 'TRANSFERIR') {
@@ -410,7 +393,6 @@ const ImportacaoExtratoOfx = {
       const atualConta = abertura.diaAtual && abertura.diaAtual <= periodo.ate;
       sistema += (atualConta ? abertura.saldoAtual : 0) - abertura.saldo;
     }
-    if (ImportacaoExtratoOfx.saldoEfetivado !== null) sistema = ImportacaoExtratoOfx.saldoEfetivado;
     return {
       lancam,
       transferem,
@@ -439,25 +421,25 @@ const ImportacaoExtratoOfx = {
         <span class="val ${tom}">${valor === null ? '—' : Formato.dinheiro(valor)}</span>
         <span class="sub">${sub}</span>
       </div>`;
-    const efetivado = ImportacaoExtratoOfx.saldoEfetivado !== null;
+    const ajusta = Boolean(abertura) && ImportacaoExtratoOfx.ajustarAbertura;
+    const mudaSaldo = ajusta || n.lancam.length + n.transferem.length > 0;
     const jaIgnoradas = ImportacaoExtratoOfx.leitura.itens.filter((item) => item.estado === 'IGNORADA');
     const deFora = Importacao.soma([...n.adiadas, ...n.ignoradas, ...jaIgnoradas]);
     const saldos = `
       <div class="imp-rodape">
         ${numero('Saldo no banco', n.banco, '', n.banco === null ? 'O ARQUIVO NÃO TRAZ' : `EM ${Formato.dia(periodo.ate)}`)}
-        ${numero('Saldo no sistema', n.sistema, 'cy', efetivado ? 'COM O QUE ENTROU' : 'DEPOIS DE EFETIVAR')}
+        ${numero('Saldo no sistema', n.sistema, 'cy', mudaSaldo ? 'DEPOIS DE EFETIVAR' : 'COM O QUE JÁ ENTROU')}
         ${numero('Diferença', n.diferenca, n.diferenca ? 'ac' : 'lm', n.diferenca === 0 ? 'FECHA COM O BANCO' : 'BANCO MENOS SISTEMA')}
         ${numero('Ficam de fora', deFora, '', 'PARA DEPOIS + IGNORADAS')}
       </div>`;
 
-    if (!ImportacaoExtratoOfx.itens.length && !(abertura && !efetivado)) {
+    if (!ImportacaoExtratoOfx.itens.length && !abertura) {
       alvo.innerHTML = saldos;
       return;
     }
 
     const meios = ImportacaoExtratoOfx.meiosDaConta();
     if (!meios.some((m) => String(m.id) === ImportacaoExtratoOfx.meioPadrao)) ImportacaoExtratoOfx.meioPadrao = '';
-    const ajusta = Boolean(abertura) && ImportacaoExtratoOfx.ajustarAbertura;
     const temAlgo = ajusta || n.lancam.length + n.transferem.length + n.casam.length + n.ignoradas.length > 0;
     const semDescricao = ImportacaoExtratoOfx.comuns([...n.lancam, ...n.transferem])
       .some((item) => !item.descricao.trim());
@@ -467,7 +449,8 @@ const ImportacaoExtratoOfx = {
     let dica = 'Só aqui algo vira lançamento. O que você decidiu fica guardado até lá, mesmo se fechar a página.';
     if (semDescricao) dica = 'Toda linha que entra precisa de descrição.';
     else if (faltaMeio) dica = 'Escolha o meio das linhas em que o arquivo não diz qual foi.';
-    else if (!temAlgo) dica = 'Todas as linhas estão para depois: não há o que efetivar.';
+    else if (!temAlgo) dica = ImportacaoExtratoOfx.itens.length
+      ? 'Todas as linhas estão para depois: não há o que efetivar.' : 'Não há o que efetivar.';
 
     const resumo = [
       n.lancam.length ? `${ImportacaoExtratoOfx.plural(n.lancam.length, 'LANÇAMENTO', 'LANÇAMENTOS')}${
@@ -562,6 +545,7 @@ const ImportacaoExtratoOfx = {
     ImportacaoExtratoOfx.confirmandoEfetivar = false;
     Importacao.avisar('');
     ImportacaoExtratoOfx.desenharRodape();
+    let recado;
     try {
       const resposta = await API.efetivarExtratoOfx(Contexto.ambiente.id, {
         contaId: leitura.contaId,
@@ -572,27 +556,15 @@ const ImportacaoExtratoOfx = {
         itens: entram.map(ImportacaoExtratoOfx.paraEnvio),
         ignoradas: n.ignoradas.map((item) => item.chave),
       });
-      const entraram = new Set(entram.map((item) => item.chave));
-      const ignoradas = new Set(resposta.ignoradas);
-      leitura.itens.forEach((item) => {
-        if (entraram.has(item.chave)) item.estado = 'JA_IMPORTADA';
-        else if (ignoradas.has(item.chave)) item.estado = 'IGNORADA';
-      });
-      if (resposta.aberturaRedefinida) leitura.abertura = null;
-      leitura.saldos.inicialDoSistema = resposta.aberturaRedefinida
-        ? leitura.saldos.inicialDoBanco : leitura.saldos.inicialDoSistema;
-      leitura.saldos.finalDoSistema = resposta.saldoDoSistema;
-      ImportacaoExtratoOfx.itens = n.adiadas;
-      ImportacaoExtratoOfx.itens.forEach((item) => { item.marcado = false; });
-      ImportacaoExtratoOfx.saldoEfetivado = n.adiadas.length ? null : resposta.saldoDoSistema;
-      Importacao.avisar(ImportacaoExtratoOfx.relato(n, resposta), 'ok');
+      recado = [ImportacaoExtratoOfx.relato(n, resposta), 'ok'];
     } catch (erro) {
       if (tratarFalha(erro)) return;
-      Importacao.avisar(ImportacaoExtratoOfx.falha(erro));
+      recado = [ImportacaoExtratoOfx.falha(erro)];
     } finally {
       ImportacaoExtratoOfx.ocupado = false;
-      ImportacaoExtratoOfx.desenharLeitura();
     }
+    await Importacao.atualizar();
+    Importacao.avisar(...recado);
   },
 
   relato(n, resposta) {
@@ -645,13 +617,6 @@ const ImportacaoExtratoOfx = {
       }
       ImportacaoExtratoOfx.enviar(arquivos[0]);
     });
-
-    const recomecar = () => {
-      ImportacaoExtratoOfx.recomecar();
-      Importacao.avisar('');
-      Importacao.desenharEtapas();
-    };
-    document.getElementById('extOutro').addEventListener('click', recomecar);
 
     const leitura = document.getElementById('extLeitura');
     leitura.addEventListener('change', (evento) => {
@@ -719,7 +684,6 @@ const ImportacaoExtratoOfx = {
           ImportacaoExtratoOfx.confirmandoEfetivar = false;
           ImportacaoExtratoOfx.desenharRodape();
         },
-        outro: recomecar,
       };
       await acoes[botao.dataset.acao]();
     });

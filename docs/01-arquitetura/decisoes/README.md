@@ -66,5 +66,6 @@ nome de variável, ou coisa que cabe no doc do módulo.
 | 0019 | [A importação da fatura escreve no passado do cartão](ADR-0019-importacao-escreve-no-passado-do-cartao.md) | aceita | 2026-12-07 |
 | 0020 | [O pagamento da fatura importada é o que entrou, não o total do arquivo](ADR-0020-pagamento-da-importacao-e-o-que-entrou.md) | aceita · substitui parte da decisão 2 da 0019 | 2026-12-08 |
 | 0021 | [A linha do extrato se vincula a lançamentos, e o arquivo redefine a abertura](ADR-0021-linha-do-extrato-se-vincula-e-o-arquivo-redefine-a-abertura.md) | aceita | 2026-12-13 |
+| 0022 | [A importação guarda as linhas lidas, e nunca o arquivo](ADR-0022-a-importacao-guarda-as-linhas-lidas.md) | aceita | 2026-12-30 |
 
 _(adicione uma linha por ADR)_

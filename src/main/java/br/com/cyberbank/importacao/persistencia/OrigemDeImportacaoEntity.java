@@ -41,27 +41,26 @@ public class OrigemDeImportacaoEntity {
     @Column(nullable = false)
     private boolean ignorada;
 
+    @Column(nullable = false)
+    private boolean casada;
+
     protected OrigemDeImportacaoEntity() {
     }
 
     public OrigemDeImportacaoEntity(Long ambienteId, TipoDeDocumento fonte, String documento,
-            short linha, Long lancamentoId) {
-        this(ambienteId, fonte, documento, linha, null, lancamentoId);
-    }
-
-    public OrigemDeImportacaoEntity(Long ambienteId, TipoDeDocumento fonte, String documento,
-            short linha, String compra, Long lancamentoId) {
+            short linha, String compra, Long lancamentoId, boolean casada) {
         this.compra = compra;
         this.ambienteId = ambienteId;
         this.fonte = fonte;
         this.documento = documento;
         this.linha = linha;
         this.lancamentoId = lancamentoId;
+        this.casada = casada;
     }
 
     public static OrigemDeImportacaoEntity ignoradaDoOfx(Long ambienteId, String chave) {
         OrigemDeImportacaoEntity ignorada = new OrigemDeImportacaoEntity(ambienteId,
-                TipoDeDocumento.OFX_CARTAO, chave, (short) 1, null, null);
+                TipoDeDocumento.OFX_CARTAO, chave, (short) 1, null, null, false);
         ignorada.ignorada = true;
         return ignorada;
     }

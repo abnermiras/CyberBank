@@ -7,9 +7,10 @@ import java.util.Map;
 import br.com.cyberbank.importacao.dominio.FaturaOfxLida;
 import br.com.cyberbank.importacao.dominio.RascunhoDeFaturaOfx;
 
-public record LeituraDeFaturaOfx(Long contaId, FaturaOfxLida lida, YearMonth faturaSugerida,
+public record LeituraDeFaturaOfx(Long documentoId, Long contaId, FaturaOfxLida lida, YearMonth faturaSugerida,
                                  List<FaturaParaImportar> faturas, List<ItemDaFaturaOfx> itens,
-                                 Map<String, RascunhoDeFaturaOfx> rascunhos) {
+                                 Map<String, RascunhoDeFaturaOfx> rascunhos,
+                                 List<LinhaResolvida> resolvidas) {
 
     public RascunhoDeFaturaOfx rascunhoDe(String chave) {
         return rascunhos.getOrDefault(chave, RascunhoDeFaturaOfx.vazio(chave));

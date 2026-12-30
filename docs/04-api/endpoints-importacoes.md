@@ -13,20 +13,22 @@ A regra é de `docs/02-dominio/importacao-conciliacao.md`; como o PDF é lido, d
 `docs/05-integracoes/boleto-condominio.md`. O extrato de conta está em
 `docs/04-api/endpoints-importacoes-extrato.md`.
 
-**São dois passos, e entre eles o servidor não guarda nada.** Ler devolve os itens; lançar cria
-os lançamentos com origem. O estado do grid é da tela. Os dois alteram dado na leitura do
-interceptador (`POST`), então **quem é só leitor recebe `403` nos dois**.
+**São dois passos.** Ler guarda as linhas do documento e devolve as que falta resolver; lançar cria
+os lançamentos com origem. **Quem é só leitor recebe `403` nos dois.** Listar, reabrir, ignorar e
+remover são de `docs/04-api/endpoints-importacoes-documentos.md`, que também é dono de
+`documentoId` e `resolvidas`, presentes nas quatro leituras.
 
 ## `POST /api/v1/ambientes/{ambienteId}/importacoes/leituras`
 
-Lê um documento e devolve **os itens ainda sem origem neste ambiente**. Não grava nada: nem o
-arquivo, nem a leitura, nem os itens. É `POST` porque o arquivo vai no corpo.
+Lê um documento, **guarda as linhas dele** e devolve **os itens pendentes neste ambiente**. O
+arquivo não é guardado. Reenviar o mesmo documento mantém o `documentoId`.
 
-`multipart/form-data`, com duas partes:
+`multipart/form-data`, com três partes:
 
 | Parte | Valor |
 |---|---|
 | `tipo` | `BOLETO_CONDOMINIO_NEON` |
+| `contaId` | A conta `CORRENTE` ativa que paga |
 | `arquivo` | O PDF, até **2 MB** |
 
 ```
@@ -34,12 +36,12 @@ POST /api/v1/ambientes/1/importacoes/leituras
 Content-Type: multipart/form-data; boundary=...
 
 tipo=BOLETO_CONDOMINIO_NEON
+contaId=3
 arquivo=<boleto.pdf>
 
 200 OK
-{ "tipo": "BOLETO_CONDOMINIO_NEON",
+{ "documentoId": 12, "tipo": "BOLETO_CONDOMINIO_NEON", "contaId": 3,
   "documento": "23791234546789012345767890123457513000000058000",
-  "nossoNumero": "09/00000000001-0",
   "competencia": "12/2025",
   "vencimento": "2025-12-19",
   "valor": 58000,
@@ -48,20 +50,22 @@ arquivo=<boleto.pdf>
     { "linha": 1, "grupo": "Gás", "descricao": "Gás 5,0000m³ 11,5000Kg (Leit.100,0000-105,0", "valor": 8000 },
     { "linha": 4, "grupo": "Tx.Leitura", "descricao": "Tx.Leitura 12/2025", "valor": 800 },
     { "linha": 5, "grupo": "Água", "descricao": "Água 7,0000m³ (Leit.200,0000-207,0000)", "valor": 7200 }
-  ] }
+  ],
+  "resolvidas": [ … ] }
 ```
 
-*(Exemplo fictício: as linhas 2 e 3 já foram lançadas neste ambiente, e por isso não vêm.)*
+*(Exemplo fictício: as linhas 2 e 3 já foram lançadas neste ambiente, e por isso vêm em
+`resolvidas`.)*
 
 | Campo | Nota |
 |---|---|
 | `documento` | A identidade do documento: a linha digitável só com dígitos. A tela a devolve no lançar |
 | `vencimento` | Lido da linha digitável. É a `dataEvento` de todo lançamento que sair deste documento |
 | `valor` | O valor do documento, em centavos. Já conferido contra a soma das linhas |
-| `valorJaLancado` | A soma, **com sinal**, das linhas que já têm origem neste ambiente. É o que o rodapé do grid precisa para fechar a conta quando o documento volta parcialmente lançado |
+| `valorJaLancado` | A soma, **com sinal**, das linhas que já têm origem neste ambiente. As ignoradas não contam |
 | `itens[].grupo` | O nome que a mesma cobrança tem em todos os meses. Só serve para a tela juntar linhas de vários boletos |
 | `itens[].valor` | Em centavos, **com sinal**: negativo é crédito e vira `ENTRADA` ao ser lançado |
-| `itens` | Vazio quando todas as linhas já foram lançadas |
+| `itens` | Só as pendentes. Vazio quando todas foram lançadas ou ignoradas |
 
 **Erros:**
 
@@ -71,7 +75,8 @@ arquivo=<boleto.pdf>
 | `PDF_ILEGIVEL` (422) | Malformado, com senha, com mais de 5 páginas ou sem texto |
 | `DOCUMENTO_DE_OUTRO_TIPO` (422) | Não é um documento do tipo escolhido |
 | `COMPOSICAO_NAO_CONFERE` (422) | É do tipo, mas a leitura não fecha. **Nenhum item volta** |
-| `VALIDACAO` (422) | Sem `tipo` — campo `tipo` |
+| `VALIDACAO` (422) | Sem `tipo` ou sem `contaId` |
+| `NAO_ENCONTRADO` (404), `CONTA_NAO_E_CORRENTE` (409), `CONTA_INATIVA` (409) | A conta |
 | `CORPO_INVALIDO` (400) | `tipo` fora da lista |
 
 ## `POST /api/v1/ambientes/{ambienteId}/importacoes/lancamentos`
@@ -111,7 +116,7 @@ Location: /api/v1/ambientes/1/lancamentos
 | `itens[].valor` | O lido, **com sinal**. A tela não deixa editar |
 | `dataEvento` | **Não vem na requisição**: sai do vencimento da linha digitável do `documento` de cada item |
 
-**O servidor confia no `valor` e na `linha` que a tela devolve**, porque não guarda a leitura. O
+**O servidor confia no `valor` e na `linha` que a tela devolve**, sem conferir com a linha guardada. O
 que isso deixa fazer é só o que o lançamento manual já deixa: lançar um valor qualquer no próprio
 ambiente. A chave de origem continua impedindo a mesma linha duas vezes.
 
@@ -128,16 +133,17 @@ ambiente. A chave de origem continua impedindo a mesma linha duas vezes.
 ## Holerite
 
 O holerite tem endpoints próprios, sob `.../importacoes/holerites`, e não passa pelos do boleto
-(`docs/05-integracoes/holerite.md`). Os dois passos são os mesmos: ler devolve os itens, lançar
-cria os lançamentos com origem, e o servidor não guarda nada entre eles.
+(`docs/05-integracoes/holerite.md`). Os dois passos são os mesmos.
 
 ### `POST /api/v1/ambientes/{ambienteId}/importacoes/holerites/leituras`
 
-`multipart/form-data`, com uma parte só: `arquivo`, o PDF, até **2 MB**.
+`multipart/form-data`, com `contaId`, a conta `CORRENTE` ativa que recebe, e `arquivo`, o PDF, até
+**2 MB**.
 
 ```
 200 OK
-{ "documento": "20270331202703000000500000000000275000",
+{ "documentoId": 13, "contaId": 3,
+  "documento": "20270331202703000000500000000000275000",
   "referencia": "03/2027",
   "dataPagamento": "2027-03-31",
   "totalVencimentos": 500000,
@@ -148,7 +154,8 @@ cria os lançamentos com origem, e o servidor não guarda nada entre eles.
     { "linha": 1, "codigo": "0010", "descricao": "Salário Base", "valor": 500000 },
     { "linha": 3, "codigo": "5500", "descricao": "IR Retido", "valor": 30000 },
     { "linha": 4, "codigo": "5560", "descricao": "INSS", "valor": 45000 }
-  ] }
+  ],
+  "resolvidas": [ … ] }
 ```
 
 *(Exemplo fictício: a linha 2 já foi lançada neste ambiente.)*
@@ -158,12 +165,12 @@ cria os lançamentos com origem, e o servidor não guarda nada entre eles.
 | `documento` | A identidade do holerite: datas e totais, só dígitos. A tela a devolve no lançar |
 | `dataPagamento` | É a `dataEvento` de todo lançamento que sair deste holerite |
 | `totalVencimentos`, `totalDescontos`, `liquido` | Os da linha `TOTAIS`, já conferidos. Só para a tela comparar |
-| `valorJaLancado` | A soma das linhas que já têm origem neste ambiente |
+| `valorJaLancado` | A soma das linhas que já têm origem neste ambiente. As ignoradas não contam |
 | `itens[].codigo` | O código da verba, 4 dígitos. Só serve para a tela juntar linhas de vários holerites |
 | `itens[].valor` | Em centavos, **sempre positivo**. O documento não diz se é entrada ou saída |
 
 **Erros:** `ARQUIVO_INVALIDO`, `PDF_ILEGIVEL`, `DOCUMENTO_DE_OUTRO_TIPO` (não é o layout do
-holerite) e `COMPOSICAO_NAO_CONFERE`, com o mesmo significado da leitura do boleto.
+holerite), `COMPOSICAO_NAO_CONFERE` e os da conta, com o mesmo significado da leitura do boleto.
 
 ### `POST /api/v1/ambientes/{ambienteId}/importacoes/holerites/lancamentos`
 
@@ -218,8 +225,8 @@ mudou junto para o envio de vários holerites.
 ## Fatura de cartão (OFX)
 
 Endpoints próprios, sob `.../importacoes/faturas-ofx` (`docs/05-integracoes/ofx.md`). São três
-passos: ler, classificar (rascunho) e efetivar. Entre eles o servidor guarda só a escolha de cada
-linha, pela `chave` (`02-dominio/importacao-conciliacao`, *classificar e efetivar*). **A fatura de destino não muda os
+passos: ler, que guarda as linhas, classificar, que guarda a escolha de cada uma pela `chave`, e
+efetivar (`02-dominio/importacao-conciliacao`, *classificar e efetivar*). **A fatura de destino não muda os
 estados dos itens**: a tela troca a fatura no select sem ler de novo.
 
 ### `POST /api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx/leituras`
@@ -235,7 +242,7 @@ estados dos itens**: a tela troca a fatura no select sem ler de novo.
 
 ```
 200 OK
-{ "contaId": 4, "perfil": "NUBANK",
+{ "documentoId": 14, "contaId": 4, "perfil": "NUBANK",
   "periodo": { "de": "2027-02-11", "ate": "2027-03-11" },
   "conferencia": { "situacao": "CONFERIDA", "por": "ARQUIVO", "somaLida": 25175, "total": 25175 },
   "faturaSugerida": "2027-03",
@@ -256,16 +263,17 @@ estados dos itens**: a tela troca a fatura no select sem ler de novo.
       "estado": "NOVO", "lancamentoId": null, "parcela": null },
     { "chave": "c07e…", "data": "2027-02-11", "descricao": "Loja Y - Parcela 2/5", "valor": -20000,
       "estado": "PARCELA_NOVA", "lancamentoId": null,
-      "parcela": { "numero": 2, "de": 5, "compra": "77d1…", "textoBase": "Loja Y" } } ] }
+      "parcela": { "numero": 2, "de": 5, "compra": "77d1…", "textoBase": "Loja Y" } } ],
+  "resolvidas": [ … ] }
 ```
 
 *(Exemplo fictício, o do `05-integracoes/ofx`. Todo item traz `rascunho`, vazio quando não há
 escolha; os dois últimos foram abreviados. Itens `JA_IMPORTADO` e `IGNORADO` também vêm, para a
-tela mostrar recolhidos e fechar a conta do rodapé.)*
+tela fechar a conta do rodapé.)*
 
 | Campo | Nota |
 |---|---|
-| `conferencia` | `situacao`: `CONFERIDA`, `TOTAL_NECESSARIO` ou `NAO_CONFERE`; `por`: `ARQUIVO` (o `BALAMT`) ou `USUARIO` (o `totalDaFatura`). Valores positivos quando há o que pagar. **Sem `CONFERIDA`, `itens`, `faturas` e `pagamentos` voltam vazios** |
+| `conferencia` | `situacao`: `CONFERIDA`, `TOTAL_NECESSARIO` ou `NAO_CONFERE`; `por`: `ARQUIVO` (o `BALAMT`) ou `USUARIO` (o `totalDaFatura`). Valores positivos quando há o que pagar. **Sem `CONFERIDA`, nada é guardado: `documentoId` vem nulo, e `itens`, `faturas` e `pagamentos`, vazios** |
 | `faturaSugerida` | A competência sugerida pelas datas. **Quem confirma é o usuário** |
 | `faturas` | As do cartão em que se pode importar, mais **uma** com `status: CRIAR`: a imediatamente anterior à mais antiga (`ADR-0019`), com as datas do ciclo |
 | `pagamentos` | Linhas de pagamento da fatura anterior. Só informação: não são itens |

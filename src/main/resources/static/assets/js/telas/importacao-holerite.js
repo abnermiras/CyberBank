@@ -7,9 +7,18 @@ const ImportacaoHolerite = {
     COMPOSICAO_NAO_CONFERE:
       'A soma das linhas não fecha com os totais do holerite. Nada dele foi lido.',
     LINHA_JA_LANCADA:
-      'Alguma das linhas já foi lançada, talvez em outra aba. Nada deste lote entrou: envie os holerites de novo para ver o que falta.',
+      'Alguma destas linhas já tinha sido lançada, talvez em outra aba. Nada deste lote entrou. A lista abaixo já mostra só o que falta.',
     SENTIDO_NAO_CONFERE:
       'As entradas ou as saídas de algum holerite passam dos totais dele. Nada deste lote entrou: confira o sentido dos grupos.',
+  },
+
+  FILA: {
+    prefixo: 'hol',
+    ler: (arquivo) => API.lerHolerite(Contexto.ambiente.id, {
+      contaId: ImportacaoHolerite.contaId, arquivo,
+    }),
+    falha: (erro) => ImportacaoHolerite.falha(erro),
+    dados: (documento) => `PAGO ${Formato.dia(documento.dataPagamento)} · ${Formato.dinheiro(documento.liquido)}`,
   },
 
   contaId: '',
@@ -18,6 +27,7 @@ const ImportacaoHolerite = {
   itens: [],
   abertos: new Set(),
   lancado: 0,
+  ignorado: 0,
   sentido: '',
   categoriaId: '',
   meioId: '',
@@ -30,7 +40,6 @@ const ImportacaoHolerite = {
       ImportacaoHolerite.ligarOuvintes();
       ImportacaoHolerite.ligado = true;
     }
-    ImportacaoHolerite.contaId = '';
     ImportacaoHolerite.recomecar();
   },
 
@@ -40,21 +49,17 @@ const ImportacaoHolerite = {
     ImportacaoHolerite.itens = [];
     ImportacaoHolerite.abertos = new Set();
     ImportacaoHolerite.lancado = 0;
+    ImportacaoHolerite.ignorado = 0;
     ImportacaoHolerite.limparBarra();
     ImportacaoHolerite.confirmandoLancar = false;
     document.getElementById('holArquivo').value = '';
-    document.getElementById('holLeitura').classList.add('hidden');
-    ImportacaoHolerite.desenharArquivos();
+    Importacao.desenharFila(ImportacaoHolerite);
   },
 
   limparBarra() {
     ImportacaoHolerite.sentido = '';
     ImportacaoHolerite.categoriaId = '';
     ImportacaoHolerite.meioId = '';
-  },
-
-  travado() {
-    return ImportacaoHolerite.documentos.length > 0 || ImportacaoHolerite.ocupado;
   },
 
   esconder() {
@@ -80,9 +85,6 @@ const ImportacaoHolerite = {
   },
 
   desenharEtapas() {
-    const comDocumento = ImportacaoHolerite.documentos.length > 0;
-    const travado = ImportacaoHolerite.travado();
-
     const contas = ImportacaoHolerite.contasQueRecebem();
     if (!contas.some((c) => String(c.id) === ImportacaoHolerite.contaId)) ImportacaoHolerite.contaId = '';
     if (contas.length === 1) ImportacaoHolerite.contaId = String(contas[0].id);
@@ -96,11 +98,11 @@ const ImportacaoHolerite = {
     conta.innerHTML = (contas.length > 1 ? '<option value="">— escolha a conta —</option>' : '')
       + contas.map((c) => `<option value="${c.id}">${Formato.texto(c.nome)}</option>`).join('');
     conta.value = ImportacaoHolerite.contaId;
-    conta.disabled = travado;
+    conta.disabled = ImportacaoHolerite.ocupado;
 
-    const pronto = Boolean(ImportacaoHolerite.contaId) && !travado;
+    const pronto = Boolean(ImportacaoHolerite.contaId) && !ImportacaoHolerite.ocupado;
     const envio = document.getElementById('holEnvio');
-    envio.classList.toggle('hidden', comDocumento);
+    envio.classList.remove('hidden');
     envio.classList.toggle('lendo', ImportacaoHolerite.ocupado);
     envio.setAttribute('aria-disabled', String(!pronto));
     document.getElementById('holArquivo').disabled = !pronto;
@@ -109,7 +111,7 @@ const ImportacaoHolerite = {
     const lidos = ImportacaoHolerite.arquivos.filter((a) => a.estado !== 'LENDO').length;
     document.getElementById('holEnvioTitulo').textContent = ImportacaoHolerite.ocupado
       ? `Lendo ${Math.min(lidos + 1, total)} de ${total}…`
-      : '3 · Solte os PDFs aqui, ou clique para escolher';
+      : '2 · Solte os PDFs aqui, ou clique para escolher';
     let dica = 'UM OU VÁRIOS · SÓ PDF DIGITAL DO DEMONSTRATIVO DE PAGAMENTO';
     if (ImportacaoHolerite.ocupado) dica = 'NADA É LANÇADO NESTE PASSO';
     else if (!ImportacaoHolerite.contaId) dica = 'ESCOLHA A CONTA ANTES';
@@ -122,103 +124,38 @@ const ImportacaoHolerite = {
 
   async enviar(arquivos) {
     if (!arquivos.length || document.getElementById('holArquivo').disabled) return;
-    ImportacaoHolerite.arquivos = arquivos.map((arquivo) => ({
-      arquivo, nome: arquivo.name, estado: 'LENDO', motivo: '', documento: null,
-    }));
-    ImportacaoHolerite.ocupado = true;
-    Importacao.avisar('');
-
-    const lidos = [];
-    for (const entrada of ImportacaoHolerite.arquivos) {
-      Importacao.desenharEtapas();
-      ImportacaoHolerite.desenharArquivos();
-      try {
-        await ImportacaoHolerite.lerArquivo(entrada, lidos);
-      } catch (erro) {
-        if (tratarFalha(erro)) {
-          ImportacaoHolerite.ocupado = false;
-          return;
-        }
-        entrada.estado = 'RECUSADO';
-        entrada.motivo = ImportacaoHolerite.falha(erro);
-      }
-    }
-
-    ImportacaoHolerite.ocupado = false;
-    document.getElementById('holArquivo').value = '';
-    ImportacaoHolerite.receber(lidos);
+    await Importacao.enviarEmFila(ImportacaoHolerite, arquivos);
   },
 
-  async lerArquivo(entrada, lidos) {
-    const { arquivo } = entrada;
-    if (arquivo.size === 0 || arquivo.size > Importacao.TAMANHO_MAXIMO) {
-      entrada.estado = 'RECUSADO';
-      entrada.motivo = API.MENSAGENS.ARQUIVO_INVALIDO;
-      return;
-    }
-    const leitura = await API.lerHolerite(Contexto.ambiente.id, arquivo);
-    entrada.documento = leitura;
-    if (lidos.some((lido) => lido.documento === leitura.documento)) {
-      entrada.estado = 'REPETIDO';
-      return;
-    }
-    entrada.estado = leitura.itens.length ? 'LIDO' : 'JA_LANCADO';
-    lidos.push(leitura);
-  },
-
-  receber(lidos) {
-    ImportacaoHolerite.documentos = lidos.sort((a, b) =>
+  receber(leituras, manter) {
+    const decididas = Importacao.decisoesNaTela(ImportacaoHolerite.itens, manter,
+      ['descricao', 'sentido', 'categoriaId', 'categoria', 'meioId', 'meio', 'marcado']);
+    ImportacaoHolerite.contaId = String(leituras[0].contaId);
+    ImportacaoHolerite.documentos = [...leituras].sort((a, b) =>
       a.dataPagamento.localeCompare(b.dataPagamento) || a.liquido - b.liquido);
-    ImportacaoHolerite.documentos.forEach((documento) => {
-      documento.entradasLancadas = 0;
-      documento.saidasLancadas = 0;
-    });
-    ImportacaoHolerite.itens = lidos.flatMap((documento) => documento.itens.map((item) => ({
-      ...item,
-      id: `${documento.documento}-${item.linha}`,
-      documento: documento.documento,
-      dataPagamento: documento.dataPagamento,
-      referencia: documento.referencia,
-      marcado: false,
-      ignorado: false,
-      sentido: '',
-      categoriaId: '',
-      categoria: '',
-      meioId: '',
-      meio: '',
-    })));
-    ImportacaoHolerite.lancado = lidos.reduce((total, documento) => total + documento.valorJaLancado, 0);
-    Importacao.desenharEtapas();
-    ImportacaoHolerite.desenharArquivos();
-    if (lidos.length) ImportacaoHolerite.desenharLeitura();
-  },
-
-  desenharArquivos() {
-    const alvo = document.getElementById('holArquivos');
-    const estados = {
-      LENDO: () => ['', 'NA FILA'],
-      LIDO: (a) => ['ok', `LIDO · ${a.documento.itens.length} LINHA${a.documento.itens.length > 1 ? 'S' : ''}`],
-      JA_LANCADO: () => ['', 'JÁ LANÇADO POR INTEIRO'],
-      REPETIDO: () => ['', 'REPETIDO NESTE ENVIO · CONTA UMA VEZ SÓ'],
-      RECUSADO: (a) => ['ruim', a.motivo],
-    };
-    const recusados = ImportacaoHolerite.arquivos.filter((a) => a.estado === 'RECUSADO').length;
-    const n = ImportacaoHolerite.arquivos.length;
-    alvo.innerHTML = n ? `
-      <details class="imp-arquivos mt18" ${recusados || ImportacaoHolerite.ocupado ? 'open' : ''}>
-        <summary class="tele"><b>${n}</b> ARQUIVO${n > 1 ? 'S' : ''}${
-          recusados ? ` · <b class="ruim">${recusados} RECUSADO${recusados > 1 ? 'S' : ''}</b>` : ''}</summary>
-        ${ImportacaoHolerite.arquivos.map((a) => {
-          const [tom, frase] = estados[a.estado](a);
-          return `
-            <div class="imp-arquivo">
-              <span class="nome">${Formato.texto(a.nome)}</span>
-              <span class="tele">${a.documento ? `PAGO ${Formato.dia(a.documento.dataPagamento)} · ${
-                Formato.dinheiro(a.documento.liquido)}` : ''}</span>
-              <span class="${a.estado === 'RECUSADO' ? '' : 'tele'} ${tom}">${Formato.texto(frase)}</span>
-            </div>`;
-        }).join('')}
-      </details>` : '';
+    ImportacaoHolerite.itens = ImportacaoHolerite.documentos.flatMap((documento) =>
+      documento.itens.map((item) => {
+        const id = `${documento.documento}-${item.linha}`;
+        return {
+          ...item,
+          id,
+          documentoId: documento.documentoId,
+          documento: documento.documento,
+          dataPagamento: documento.dataPagamento,
+          referencia: documento.referencia,
+          descricaoOriginal: item.descricao,
+          marcado: false,
+          sentido: '',
+          categoriaId: '',
+          categoria: '',
+          meioId: '',
+          meio: '',
+          ...decididas(id),
+        };
+      }));
+    ImportacaoHolerite.lancado = Importacao.resolvidasNaConta(leituras, (linha) => linha.destino !== 'IGNORADA');
+    ImportacaoHolerite.ignorado = Importacao.resolvidasNaConta(leituras, (linha) => linha.destino === 'IGNORADA');
+    ImportacaoHolerite.desenharLeitura();
   },
 
   desenharLeitura() {
@@ -227,7 +164,7 @@ const ImportacaoHolerite = {
     const primeiro = documentos[0];
     const ultimo = documentos[documentos.length - 1];
     document.getElementById('holLeitura').classList.remove('hidden');
-    document.getElementById('holResumo').innerHTML = [
+    document.getElementById('pagResumo').innerHTML = [
       `CONTA <b>${Formato.texto(conta ? conta.nome : '—')}</b>`,
       ...(documentos.length === 1 ? [
         `REFERÊNCIA <b>${Formato.texto(primeiro.referencia)}</b>`,
@@ -263,16 +200,9 @@ const ImportacaoHolerite = {
     const itens = ImportacaoHolerite.itens;
 
     if (!itens.length) {
-      const nadaVeio = ImportacaoHolerite.documentos.every((documento) => !documento.itens.length);
-      const um = ImportacaoHolerite.documentos.length === 1;
       alvo.innerHTML = `
-        <div class="vazio">
-          ${nadaVeio ? `Todas as linhas ${um ? 'deste holerite' : 'destes holerites'} já foram lançadas.` : '<b>Tudo resolvido.</b>'}
-          <div class="hstack gap10 mt18" style="justify-content:center">
-            <button class="btn sm" type="button" data-acao="outro">Enviar outros holerites</button>
-            <a class="btn sm ghost" href="#/extrato">Ver no Extrato</a>
-          </div>
-        </div>`;
+        <div class="vazio"><b>Nada pendente.</b> Todas as linhas ${
+  ImportacaoHolerite.documentos.length === 1 ? 'deste holerite' : 'destes holerites'} estão resolvidas.</div>`;
       return;
     }
 
@@ -290,11 +220,10 @@ const ImportacaoHolerite = {
   grupo(grupo) {
     const { itens } = grupo;
     const aberto = ImportacaoHolerite.abertos.has(grupo.chave);
-    const ignorado = itens.every((item) => item.ignorado);
     const entrada = itens.every((item) => item.sentido === 'ENTRADA');
     const n = itens.length;
     return `
-      <div class="imp-linha imp-cabeca-grupo${entrada ? ' credito' : ''}${ignorado ? ' ignorada' : ''}"
+      <div class="imp-linha imp-cabeca-grupo${entrada ? ' credito' : ''}"
            data-grupo="${Formato.texto(grupo.chave)}">
         <input type="checkbox" data-acao="marcar-grupo" aria-label="Marcar a verba ${Formato.texto(grupo.chave)} ${Formato.texto(grupo.nome)}">
         <div>
@@ -311,8 +240,7 @@ const ImportacaoHolerite = {
   },
 
   destino(item) {
-    if (item.ignorado) return 'IGNORADA · NÃO SERÁ LANÇADA';
-    if (!item.categoriaId) return 'SEM CLASSIFICAÇÃO · FICA AQUI';
+    if (!item.categoriaId) return 'SEM CLASSIFICAÇÃO';
     return `${item.sentido === 'ENTRADA' ? 'ENTRADA' : 'SAÍDA'} → ${item.categoria} · ${item.meio}`;
   },
 
@@ -330,7 +258,7 @@ const ImportacaoHolerite = {
   linha(item) {
     const rotulo = `${Formato.texto(item.descricao)} pago em ${Formato.dia(item.dataPagamento)}`;
     return `
-      <div class="imp-linha${item.sentido === 'ENTRADA' ? ' credito' : ''}${item.ignorado ? ' ignorada' : ''}" data-linha="${item.id}">
+      <div class="imp-linha${item.sentido === 'ENTRADA' ? ' credito' : ''}" data-linha="${item.id}">
         <input type="checkbox" data-acao="marcar" aria-label="Marcar ${rotulo}">
         <div>
           <input type="text" maxlength="200" data-acao="descrever" value="${Formato.texto(item.descricao)}"
@@ -362,18 +290,18 @@ const ImportacaoHolerite = {
   },
 
   prontos() {
-    return ImportacaoHolerite.itens.filter((item) => item.categoriaId && !item.ignorado);
+    return ImportacaoHolerite.itens.filter((item) => item.categoriaId);
   },
 
   naoFecham() {
     const prontos = ImportacaoHolerite.prontos();
     return ImportacaoHolerite.documentos.map((documento) => {
-      const doDocumento = prontos.filter((item) => item.documento === documento.documento);
-      const entradas = documento.entradasLancadas + Importacao.soma(
-        doDocumento.filter((item) => item.sentido === 'ENTRADA'));
-      const saidas = documento.saidasLancadas + Importacao.soma(
-        doDocumento.filter((item) => item.sentido === 'SAIDA'));
-      return { documento, entradas, saidas };
+      const somaDo = (sentido) =>
+        Importacao.soma(documento.resolvidas.filter((linha) =>
+          linha.lancamentos.some((feito) => feito.sentido === sentido)))
+        + Importacao.soma(prontos.filter((item) =>
+          item.documento === documento.documento && item.sentido === sentido));
+      return { documento, entradas: somaDo('ENTRADA'), saidas: somaDo('SAIDA') };
     }).filter(({ documento, entradas, saidas }) =>
       entradas > documento.totalVencimentos || saidas > documento.totalDescontos);
   },
@@ -381,8 +309,7 @@ const ImportacaoHolerite = {
   desenharRodape() {
     const alvo = document.getElementById('holRodape');
     const prontos = ImportacaoHolerite.prontos();
-    const ignorados = ImportacaoHolerite.itens.filter((item) => item.ignorado);
-    const falta = ImportacaoHolerite.itens.filter((item) => !item.ignorado && !item.categoriaId);
+    const falta = ImportacaoHolerite.itens.filter((item) => !item.categoriaId);
     const total = ImportacaoHolerite.documentos.reduce((soma, documento) =>
       soma + documento.totalVencimentos + documento.totalDescontos, 0);
     const entradas = Importacao.soma(prontos.filter((item) => item.sentido === 'ENTRADA'));
@@ -399,7 +326,7 @@ const ImportacaoHolerite = {
     const semDescricao = prontos.some((item) => !item.descricao.trim());
     const pode = n > 0 && !semDescricao && !naoFecham.length && !ImportacaoHolerite.ocupado;
     const quantos = `${n} LANÇAMENTO${n === 1 ? '' : 'S'}`;
-    let dica = 'Só aqui algo vira lançamento. Linha sem classificação fica na tela.';
+    let dica = 'Só aqui algo vira lançamento. Linha sem classificação continua pendente.';
     if (naoFecham.length) dica = 'Corrija o sentido antes de lançar: algum holerite não fecha.';
     else if (semDescricao) dica = 'Toda linha classificada precisa de descrição.';
     else if (!n) dica = 'Classifique ao menos uma linha.';
@@ -419,8 +346,7 @@ const ImportacaoHolerite = {
     const acao = ImportacaoHolerite.confirmandoLancar && pode
       ? `<div class="confirma">
           <span class="tele">${quantos} · ${Formato.dinheiro(entradas)} ENTRADA · ${Formato.dinheiro(saidas)} SAÍDA${
-            falta.length ? ` · ${falta.length} SEM CLASSIFICAÇÃO ${falta.length > 1 ? 'FICAM' : 'FICA'} AQUI` : ''}${
-            ignorados.length ? ` · ${ignorados.length} IGNORADA${ignorados.length > 1 ? 'S' : ''}` : ''}. CONFIRMA?</span>
+            falta.length ? ` · ${falta.length} SEM CLASSIFICAÇÃO ${falta.length > 1 ? 'CONTINUAM' : 'CONTINUA'} PENDENTE${falta.length > 1 ? 'S' : ''}` : ''}. CONFIRMA?</span>
           <button class="btn sm primary" type="button" data-acao="lancar-confirmado">Confirmar</button>
           <button class="btn sm ghost" type="button" data-acao="cancelar">Cancelar</button>
         </div>`
@@ -435,7 +361,7 @@ const ImportacaoHolerite = {
         ${numero('Lançado', ImportacaoHolerite.lancado, 'lm', 'JÁ VIROU LANÇAMENTO')}
         ${numero('Classificado', entradas + saidas, n ? 'cy' : '', n
           ? `${Formato.dinheiro(entradas)} ENTRA · ${Formato.dinheiro(saidas)} SAI` : 'PRONTO PARA LANÇAR')}
-        ${numero('Ignorado', Importacao.soma(ignorados), '', 'NÃO SERÁ LANÇADO')}
+        ${numero('Ignorado', ImportacaoHolerite.ignorado, '', 'NÃO SERÁ LANÇADO')}
         ${numero('Falta', Importacao.soma(falta), falta.length ? 'ac' : '', falta.length ? 'SEM CLASSIFICAÇÃO' : 'NADA SEM CLASSIFICAÇÃO')}
       </div>
       ${ImportacaoHolerite.itens.length ? `<div class="imp-barra imp-efetivar">${acao}</div>` : ''}`;
@@ -480,6 +406,8 @@ const ImportacaoHolerite = {
     let dica = '';
     if (sentido && !opcoes.ids.length) {
       dica = `Nenhuma categoria de <b>${nomeDoSentido}</b> ainda. Crie uma no <a href="#/cadastro">Cadastro</a>.`;
+    } else if (!meios) {
+      dica = 'A conta deste holerite está inativa ou sem meio ativo: ative em <a href="#/cadastro">Cadastro → Contas e meios</a>.';
     } else if (!n) {
       dica = 'Marque as verbas que têm o mesmo sentido, categoria e meio. Nada é lançado agora.';
     } else if (!sentido) {
@@ -526,7 +454,7 @@ const ImportacaoHolerite = {
   decidir(decisao) {
     ImportacaoHolerite.itens.filter((item) => item.marcado).forEach((item) => {
       Object.assign(item, {
-        ignorado: false, sentido: '', categoriaId: '', categoria: '', meioId: '', meio: '', ...decisao,
+        sentido: '', categoriaId: '', categoria: '', meioId: '', meio: '', ...decisao,
       });
       item.marcado = false;
     });
@@ -557,6 +485,7 @@ const ImportacaoHolerite = {
     ImportacaoHolerite.desenharBarra();
     ImportacaoHolerite.desenharRodape();
 
+    let recado;
     try {
       await API.lancarItensDeHolerite(Contexto.ambiente.id, {
         itens: prontos.map((item) => ({
@@ -569,34 +498,23 @@ const ImportacaoHolerite = {
           meioId: Number(item.meioId),
         })),
       });
-      prontos.forEach((item) => {
-        const documento = ImportacaoHolerite.documentos.find((d) => d.documento === item.documento);
-        if (item.sentido === 'ENTRADA') documento.entradasLancadas += item.valor;
-        else documento.saidasLancadas += item.valor;
-      });
-      ImportacaoHolerite.lancado += Importacao.soma(prontos);
-      ImportacaoHolerite.itens = ImportacaoHolerite.itens.filter((item) => !prontos.includes(item));
       const n = prontos.length;
       const holerites = new Set(prontos.map((item) => item.documento)).size;
-      Importacao.avisar(`${n} lançamento${n > 1 ? 's' : ''} de ${holerites} holerite${holerites > 1 ? 's' : ''}.`, 'ok');
+      recado = [`${n} lançamento${n > 1 ? 's' : ''} de ${holerites} holerite${holerites > 1 ? 's' : ''}.`, 'ok'];
     } catch (erro) {
       if (tratarFalha(erro)) return;
-      Importacao.avisar(ImportacaoHolerite.falha(erro));
+      recado = [ImportacaoHolerite.falha(erro)];
     } finally {
       ImportacaoHolerite.ocupado = false;
-      ImportacaoHolerite.desenharLeitura();
     }
+    await Importacao.atualizar();
+    Importacao.avisar(...recado);
   },
 
   marcar(itens, marcado) {
     itens.forEach((item) => { item.marcado = marcado; });
     ImportacaoHolerite.refletirMarcas();
     ImportacaoHolerite.desenharBarra();
-  },
-
-  pendente() {
-    return ImportacaoHolerite.itens.some((item) => !item.ignorado)
-      && !document.querySelector('[data-tela="importacao"]').classList.contains('hidden');
   },
 
   ligarOuvintes() {
@@ -621,13 +539,6 @@ const ImportacaoHolerite = {
       envio.classList.remove('sobre');
       ImportacaoHolerite.enviar([...evento.dataTransfer.files]);
     });
-
-    const recomecar = () => {
-      ImportacaoHolerite.recomecar();
-      Importacao.avisar('');
-      Importacao.desenharEtapas();
-    };
-    document.getElementById('holOutro').addEventListener('click', recomecar);
 
     const leitura = document.getElementById('holLeitura');
 
@@ -670,7 +581,7 @@ const ImportacaoHolerite = {
       } else if (acao === 'classificar') {
         ImportacaoHolerite.classificar();
       } else if (acao === 'ignorar') {
-        ImportacaoHolerite.decidir({ ignorado: true });
+        await Importacao.ignorarMarcadas(ImportacaoHolerite);
       } else if (acao === 'desfazer') {
         ImportacaoHolerite.decidir({});
       } else if (acao === 'lancar') {
@@ -681,15 +592,7 @@ const ImportacaoHolerite = {
       } else if (acao === 'cancelar') {
         ImportacaoHolerite.confirmandoLancar = false;
         ImportacaoHolerite.desenharRodape();
-      } else if (acao === 'outro') {
-        recomecar();
       }
-    });
-
-    window.addEventListener('beforeunload', (evento) => {
-      if (!ImportacaoHolerite.pendente()) return;
-      evento.preventDefault();
-      evento.returnValue = '';
     });
   },
 };

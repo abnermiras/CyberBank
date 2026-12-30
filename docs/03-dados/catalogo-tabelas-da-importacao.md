@@ -1,15 +1,15 @@
 ---
 id: 03-dados/catalogo-tabelas-da-importacao
 titulo: Catalogo de tabelas da importacao
-dono: definicao coluna a coluna de origem_de_importacao, dos rascunhos e da linha de extrato, com constraints, indices e politicas
+dono: definicao coluna a coluna do documento importado e das linhas dele, de origem_de_importacao, dos rascunhos e da linha de extrato, com constraints, indices e politicas
 ler-junto: [03-dados/catalogo-tabelas-do-ambiente, 02-dominio/importacao-conciliacao]
 status: ativo
 ---
 
 # Catálogo de tabelas da importação
 
-`origem_de_importacao`, `rascunho_de_fatura_ofx`, `linha_de_extrato`,
-`linha_de_extrato_lancamento` e `rascunho_de_extrato`. Todas são **da família do ambiente** — têm
+`documento_importado`, `linha_importada`, `origem_de_importacao`, `rascunho_de_fatura_ofx`,
+`linha_de_extrato`, `linha_de_extrato_lancamento` e `rascunho_de_extrato`. Todas são **da família do ambiente** — têm
 `ambiente_id` e política de RLS por ambiente, como as de
 `docs/03-dados/catalogo-tabelas-do-ambiente.md` —, e saíram para cá quando aquele doc passou das
 300 linhas do `CONVENTIONS`, pelo mesmo corte por assunto do catálogo do cartão.
@@ -17,7 +17,50 @@ status: ativo
 As convenções de tipo e o padrão de RLS continuam sendo de
 `docs/03-dados/catalogo-tabelas.md` e `docs/03-dados/modelo-de-dados.md`.
 
-## `origem_de_importacao` — família do ambiente (`V019`, `V020`, `V021`, `V022`)
+## `documento_importado` — família do ambiente (`V024`)
+
+O cabeçalho de um arquivo lido (`ADR-0022`). **O arquivo e o nome dele não são guardados.**
+
+| Coluna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `id` | `bigint` identity | não | PK |
+| `ambiente_id`, `conta_id` | `bigint` | não | FKs com `ON DELETE CASCADE`. A conta escolhida no envio |
+| `fonte` | `varchar(40)` | não | `BOLETO_CONDOMINIO_NEON`, `HOLERITE`, `OFX_CARTAO` ou `OFX_CONTA` |
+| `identidade` | `varchar(64)` | sim | Só dígitos. Obrigatória no boleto e no holerite, proibida no OFX |
+| `competencia`, `vencimento` | `varchar(10)`, `date` | sim | Do boleto. No holerite, as datas e os totais saem da identidade |
+| `perfil` | `varchar(20)` | sim | O banco. Só no OFX, e obrigatório nele |
+| `periodo_de`, `periodo_ate` | `date` | sim | Do OFX. Obrigatórios no extrato |
+| `total_centavos`, `conferido_por` | `bigint`, `varchar(10)` | sim | Da fatura: o total e quem o conferiu, `ARQUIVO` ou `USUARIO` |
+| `saldo_inicial_centavos`, `saldo_final_centavos` | `bigint` | sim | Do extrato. Nulos quando o arquivo não traz |
+| `rendimento_fora_centavos` | `bigint` | não | Do extrato. Default `0` |
+| `lido_em` | `timestamptz` | não | A última leitura |
+
+`uq_documento_importado_identidade` `(ambiente_id, fonte, identidade)` e
+`uq_documento_importado_extrato` `(ambiente_id, conta_id, periodo_de)`, parciais, impedem dois
+documentos do mesmo arquivo. A fatura não tem único: quem decide é a comparação das linhas
+(`docs/02-dominio/importacao-conciliacao.md`, *O documento guardado*).
+
+## `linha_importada` — família do ambiente (`V024`)
+
+| Coluna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `id` | `bigint` identity | não | PK |
+| `ambiente_id` | `bigint` | não | FK → `ambiente`, `ON DELETE CASCADE` |
+| `documento_id` | `bigint` | não | FK `(documento_id, ambiente_id)` → `documento_importado`, `ON DELETE CASCADE` |
+| `posicao` | `integer` | não | A partir de 1, única no documento. No boleto e no holerite é a `linha` da origem |
+| `tipo` | `varchar(20)` | não | `ITEM`, `PAGAMENTO` (da fatura anterior, só informação), `PAGAMENTO_DE_FATURA` ou `RENDIMENTO` |
+| `chave` | `varchar(32)` | sim | A da transação, no OFX. Liga à origem e ao vínculo |
+| `codigo` | `varchar(20)` | sim | O da verba do holerite |
+| `data` | `date` | sim | A da transação, no OFX |
+| `descricao`, `valor_centavos` | `text`, `bigint` | não | Os lidos. Do extrato, a descrição já limpa, sem CPF nem conta de terceiros |
+| `meio` | `varchar(10)` | sim | O deduzido do texto do extrato |
+| `parcela_numero`, `parcela_de`, `parcela_texto`, `compra` | | sim | A parcela da fatura |
+| `ignorada` | `boolean` | não | Só no boleto e no holerite. Default `false` |
+
+**Não há coluna de resolvida ou pendente**: isso se calcula da origem e do vínculo. RLS das duas
+habilitado e forçado, `ambiente_id = app_ambiente_id()`, como a origem.
+
+## `origem_de_importacao` — família do ambiente (`V019`, `V020`, `V021`, `V022`, `V024`)
 
 O registro de que um lançamento nasceu de uma linha de um documento importado
 (`docs/02-dominio/importacao-conciliacao.md`). **Não guarda valor, descrição nem nada do arquivo**.
@@ -32,6 +75,7 @@ O registro de que um lançamento nasceu de uma linha de um documento importado
 | `compra` | `varchar(32)` | sim | — | Só na parcela do `OFX_CARTAO`: a chave da compra parcelada, que acha o mesmo parcelamento nos meses seguintes (`V021`) |
 | `lancamento_id` | `bigint` | sim (`V022`) | — | FK → `lancamento`, **`ON DELETE CASCADE`**. Nulo só na linha ignorada |
 | `ignorada` | `boolean` | não | `false` | Só no `OFX_CARTAO`: a linha que o usuário ignorou ao efetivar. Não tem lançamento (`V022`) |
+| `casada` | `boolean` | não | `false` | O lançamento já existia, e a linha só se ligou a ele (`V024`) |
 | `criado_em` | `timestamptz` | não | `now()` | |
 
 | Constraint | Protege |
@@ -78,7 +122,7 @@ fica sem escolha.
 **RLS:** habilitado e forçado, `ambiente_id = app_ambiente_id()`, sem o `OR` do `ADR-0004`, como
 a origem.
 
-## `linha_de_extrato` — família do ambiente (`V023`)
+## `linha_de_extrato` — família do ambiente (`V023`, `V024`)
 
 A linha do extrato de conta que já foi efetivada ou ignorada (`ADR-0021`). **Não guarda valor,
 data nem texto.**
@@ -90,6 +134,7 @@ data nem texto.**
 | `conta_id` | `bigint` | não | — | FK → `conta`, `ON DELETE CASCADE` |
 | `chave` | `varchar(32)` | não | — | Hex de 32 (`docs/05-integracoes/ofx-conta.md`) |
 | `ignorada` | `boolean` | não | `false` | |
+| `casada` | `boolean` | não | `false` | Casou com lançamento que já existia (`V024`) |
 | `criado_em` | `timestamptz` | não | `now()` | |
 
 `uq_linha_de_extrato_chave` `(ambiente_id, chave)` impede efetivar a mesma linha duas vezes.

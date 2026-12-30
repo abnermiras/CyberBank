@@ -9,7 +9,8 @@ public enum TipoDeDocumento {
 
     BOLETO_CONDOMINIO_NEON,
     HOLERITE,
-    OFX_CARTAO;
+    OFX_CARTAO,
+    OFX_CONTA;
 
     public static TipoDeDocumento exigido(TipoDeDocumento tipo) {
         if (tipo == null) {

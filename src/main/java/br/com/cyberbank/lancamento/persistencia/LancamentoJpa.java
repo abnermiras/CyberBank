@@ -18,6 +18,8 @@ interface LancamentoJpa extends JpaRepository<LancamentoEntity, Long> {
 
     Optional<LancamentoEntity> findByIdAndAmbienteId(Long id, Long ambienteId);
 
+    List<LancamentoEntity> findByIdInAndAmbienteId(Collection<Long> ids, Long ambienteId);
+
     List<LancamentoEntity> findByTransferenciaIdAndAmbienteIdOrderByIdAsc(
             Long transferenciaId, Long ambienteId);
 

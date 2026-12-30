@@ -5,5 +5,11 @@ public record OrigemDeImportacao(
         TipoDeDocumento fonte,
         String documento,
         int linha,
-        Long lancamentoId) {
+        Long lancamentoId,
+        boolean casada) {
+
+    public OrigemDeImportacao(Long ambienteId, TipoDeDocumento fonte, String documento, int linha,
+            Long lancamentoId) {
+        this(ambienteId, fonte, documento, linha, lancamentoId, false);
+    }
 }

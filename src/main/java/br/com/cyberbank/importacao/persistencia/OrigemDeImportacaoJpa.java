@@ -29,6 +29,18 @@ interface OrigemDeImportacaoJpa extends JpaRepository<OrigemDeImportacaoEntity, 
             @Param("documentos") Collection<String> documentos);
 
     @Query("""
+            select new br.com.cyberbank.importacao.dominio.OrigemDeImportacao(
+                   o.ambienteId, o.fonte, o.documento, cast(o.linha as integer), o.lancamentoId,
+                   o.casada)
+              from OrigemDeImportacaoEntity o
+             where o.ambienteId = :ambienteId and o.fonte = :fonte and o.documento in :documentos
+               and o.ignorada = false
+            """)
+    List<OrigemDeImportacao> lancadas(@Param("ambienteId") Long ambienteId,
+            @Param("fonte") TipoDeDocumento fonte,
+            @Param("documentos") Collection<String> documentos);
+
+    @Query("""
             select o.lancamentoId from OrigemDeImportacaoEntity o
              where o.ambienteId = :ambienteId and o.compra = :compra
             """)

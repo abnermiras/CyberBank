@@ -29,17 +29,22 @@ public class LinhaDeExtratoEntity {
     @Column(nullable = false)
     private boolean ignorada;
 
+    @Column(nullable = false)
+    private boolean casada;
+
     @Column(name = "criado_em", insertable = false, updatable = false)
     private Instant criadoEm;
 
     protected LinhaDeExtratoEntity() {
     }
 
-    LinhaDeExtratoEntity(Long ambienteId, Long contaId, String chave, boolean ignorada) {
+    LinhaDeExtratoEntity(Long ambienteId, Long contaId, String chave, boolean ignorada,
+            boolean casada) {
         this.ambienteId = ambienteId;
         this.contaId = contaId;
         this.chave = chave;
         this.ignorada = ignorada;
+        this.casada = casada;
     }
 
     Long id() {

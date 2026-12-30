@@ -6,7 +6,10 @@ import br.com.cyberbank.importacao.dominio.HoleriteLido;
 import br.com.cyberbank.importacao.dominio.LinhaDeHolerite;
 
 public record LeituraDeHolerite(
+        Long documentoId,
+        Long contaId,
         HoleriteLido holerite,
         List<LinhaDeHolerite> itensParaDecidir,
-        long valorJaLancado) {
+        long valorJaLancado,
+        List<LinhaResolvida> resolvidas) {
 }

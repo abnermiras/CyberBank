@@ -18,6 +18,7 @@ import br.com.cyberbank.lancamento.dominio.Sentido;
 import br.com.cyberbank.lancamento.dominio.Situacao;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,14 +33,16 @@ import org.springframework.web.multipart.MultipartFile;
 public class ImportacaoController {
 
     public record LeituraResponse(
+            Long documentoId,
             TipoDeDocumento tipo,
+            Long contaId,
             String documento,
-            String nossoNumero,
             String competencia,
             LocalDate vencimento,
             long valor,
             long valorJaLancado,
-            List<ItemResponse> itens) {
+            List<ItemResponse> itens,
+            List<LinhaResolvidaResponse> resolvidas) {
     }
 
     public record ItemResponse(int linha, String grupo, String descricao, long valor) {
@@ -72,18 +75,28 @@ public class ImportacaoController {
     @PostMapping("/leituras")
     public LeituraResponse ler(@PathVariable Long ambienteId,
             @RequestParam(required = false) TipoDeDocumento tipo,
+            @RequestParam(required = false) Long contaId,
             @RequestPart(required = false) MultipartFile arquivo) {
+        return paraResposta(lerDocumento.executar(ambienteId, tipo, contaId, bytesDe(arquivo)));
+    }
 
-        LeituraDeDocumento leitura = lerDocumento.executar(ambienteId, tipo, bytesDe(arquivo));
+    @GetMapping("/leituras/{documentoId}")
+    public LeituraResponse reabrir(@PathVariable Long ambienteId,
+            @PathVariable Long documentoId) {
+        return paraResposta(lerDocumento.reabrir(ambienteId, documentoId));
+    }
+
+    private static LeituraResponse paraResposta(LeituraDeDocumento leitura) {
         DocumentoLido lido = leitura.documento();
 
-        return new LeituraResponse(lido.tipo(), lido.identidade(), lido.nossoNumero(),
-                lido.competencia(), lido.vencimento(), lido.valorCentavos(),
+        return new LeituraResponse(leitura.documentoId(), lido.tipo(), leitura.contaId(),
+                lido.identidade(), lido.competencia(), lido.vencimento(), lido.valorCentavos(),
                 leitura.valorJaLancado(),
                 leitura.itensParaDecidir().stream()
                         .map(item -> new ItemResponse(item.linha(), item.grupo(),
                                 item.descricao(), item.valorCentavos()))
-                        .toList());
+                        .toList(),
+                LinhaResolvidaResponse.de(leitura.resolvidas()));
     }
 
     @PostMapping("/lancamentos")

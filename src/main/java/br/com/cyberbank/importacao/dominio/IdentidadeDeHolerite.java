@@ -59,6 +59,10 @@ public record IdentidadeDeHolerite(
         return totalVencimentos - totalDescontos;
     }
 
+    public String mesDeReferencia() {
+        return String.format("%02d/%d", referencia.getMonthValue(), referencia.getYear());
+    }
+
     public String digitos() {
         return String.format("%s%04d%02d%012d%012d",
                 dataPagamento.format(DateTimeFormatter.BASIC_ISO_DATE),

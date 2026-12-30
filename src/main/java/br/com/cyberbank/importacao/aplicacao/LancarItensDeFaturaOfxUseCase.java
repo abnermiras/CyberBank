@@ -183,7 +183,8 @@ public class LancarItensDeFaturaOfxUseCase {
             if (!casaDeVerdade) {
                 throw new RegraDeDominioException(CodigoDeErro.CASAMENTO_INVALIDO);
             }
-            origens.gravarDoOfx(ambienteId, item.chave(), item.compra(), item.casarCom());
+            origens.gravarDoOfx(ambienteId, item.chave(), item.compra(), item.casarCom(),
+                    true);
             return new ItemLancado(item.chave(), item.casarCom(), true, estado.parcelamentoId());
         }
 
@@ -196,14 +197,14 @@ public class LancarItensDeFaturaOfxUseCase {
                         estado.parcelamentoId(), fatura);
                 default -> throw new RegraDeDominioException(CodigoDeErro.CASAMENTO_INVALIDO);
             };
-            origens.gravarDoOfx(ambienteId, item.chave(), item.compra(), parcela.id());
+            origens.gravarDoOfx(ambienteId, item.chave(), item.compra(), parcela.id(), false);
             return new ItemLancado(item.chave(), parcela.id(), false, parcela.parcelamentoId());
         }
 
         Lancamento lancado = lancar.executarNaFatura(ambienteId, autorId, meio.id(),
                 item.categoriaId(), item.valorCentavos() < 0 ? Sentido.SAIDA : Sentido.ENTRADA,
                 Math.abs(item.valorCentavos()), item.data(), item.descricao(), fatura.id());
-        origens.gravarDoOfx(ambienteId, item.chave(), null, lancado.id());
+        origens.gravarDoOfx(ambienteId, item.chave(), null, lancado.id(), false);
         return new ItemLancado(item.chave(), lancado.id(), false, null);
     }
 

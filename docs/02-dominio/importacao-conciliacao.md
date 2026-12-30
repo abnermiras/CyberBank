@@ -26,43 +26,51 @@ holerite, a **fatura de cartão por OFX** e o **extrato de conta por OFX** tamb�
 | Fatura de cartão | OFX, de qualquer banco | cada transação da fatura que o usuário escolher, **menos** o pagamento da fatura anterior, e casando com o que o cartão já tem | `05-integracoes/ofx` | construída |
 | Extrato de conta | OFX, de qualquer banco | cada transação que **ainda não está no sistema** | `05-integracoes/ofx-conta` | construída |
 
-## O que existe, e o que não existe
+## O documento guardado
 
 | Coisa | O que é | Onde vive |
 |---|---|---|
-| **Item importado** | Uma linha lida no arquivo: descrição, valor, data proposta, posição | **Só na resposta da leitura e na tela.** O servidor não o guarda. Exceção: na fatura e no extrato por OFX, a **escolha** do usuário sobre a linha fica no rascunho (*Fatura de cartão: classificar e efetivar*) |
-| **Origem** | O registro de que um lançamento nasceu de uma linha de um documento: identidade do documento + posição da linha | Tabela própria deste pacote — ver *Onde a origem mora* |
+| **Documento importado** | Um arquivo que foi lido por inteiro: a fonte, a conta, a identidade ou o período, e os totais | `documento_importado` |
+| **Linha importada** | Uma linha dele: descrição, data, valor e posição | `linha_importada` |
+| **Origem** | O registro de que um lançamento nasceu de uma linha | Tabela própria — ver *Onde a origem mora* |
 
-**O servidor não guarda arquivo, importação nem item.** Ler devolve os itens; salvar cria
-lançamentos com origem. Entre um e outro, o estado é da tela. A fatura e o extrato por OFX guardam só a
-escolha de cada linha, pela `chave` dela, e nunca a linha lida. *(O arquivo não é guardado —
-`05-integracoes/boleto-condominio`. Sem ele, guardar a importação seria guardar o estado de
-algo que não se pode reabrir.)*
+**O arquivo não é guardado; as linhas, sim** (`ADR-0022`). Ler grava o documento e as linhas, e
+não lança nada. Leitura recusada, ou fatura cuja soma não confere, não grava nada.
 
-Um item **não é lançamento**: não entra em saldo, relatório nem pendência. Não chame item
-ainda não lançado de "pendente" — *pendência* é lançamento sem categoria (glossário).
+**Resolvida** é a linha lançada, casada com o que já existia, ou ignorada. **Pendente** é o resto,
+inclusive a que ficou para depois. Isso é **calculado** da origem e do vínculo, nunca gravado:
+excluir o lançamento devolve a linha a pendente. *(Aqui "pendente" é da linha do arquivo, e não a
+pendência do lançamento sem categoria — glossário.)* A linha que só tem rascunho continua pendente.
+
+**Reenviar atualiza o mesmo documento**, e vale o último arquivo. É o mesmo quando:
+
+| Fonte | É o mesmo documento quando |
+|---|---|
+| Boleto, holerite | Mesma identidade |
+| Fatura | Mesmo cartão e ao menos uma linha em comum. Com mais de um candidato, o que tem mais linhas em comum |
+| Extrato | Mesma conta e mesmo início de período |
+
+**Remover da lista** apaga o documento e as linhas guardadas. Os lançamentos e a origem ficam, e
+por isso reenviar o arquivo traz as linhas já resolvidas.
+
+A linha importada **não é lançamento**: não entra em saldo, relatório nem pendência.
 
 ### O que o usuário faz com cada item
 
 | Ação | Efeito |
 |---|---|
-| **Lançar** | Vira lançamento, com origem. Sai do grid |
-| **Ignorar** | Sai do grid. **Nada é gravado**. Na fatura por OFX, a linha fica no grid riscada e, ao efetivar, é gravada como ignorada |
+| **Lançar** | Vira lançamento, com origem. Passa a resolvida |
+| **Ignorar** | Passa a resolvida, sem lançamento. No boleto e no holerite é gravado na hora, na linha, e **dá para desfazer**. Na fatura e no extrato fica no rascunho até efetivar |
 
 Tudo o que a composição traz vira item — inclusive linha que o leitor nunca viu, desconto e
 valor negativo. Quem decide o que vira lançamento é o usuário, não uma regra por tipo de
 linha.
 
-**Consequência aceita:** no boleto e no holerite, item ignorado **volta** se o mesmo documento
-for lido de novo. Lembrar o ignorado exigiria guardar estado de importação, e reler é raro. Na
-fatura por OFX reler é o caso normal (a fatura em andamento volta com linhas novas), e por isso
-a linha ignorada fica gravada.
-
 ## A leitura é tudo ou nada
 
 | Resultado | Quando | O que a tela recebe |
 |---|---|---|
-| **Lido** | Documento do tipo escolhido, layout reconhecido, toda linha lida inteira e a soma das linhas igual ao valor do documento | Os itens ainda sem origem naquele ambiente |
+| **Lido** | Documento do tipo escolhido, layout reconhecido, toda linha lida inteira e a soma das linhas igual ao valor do documento | As linhas pendentes e as já resolvidas |
 | **Recusado** | Qualquer outra coisa: arquivo inválido, tipo errado, layout desconhecido, linha incompleta, soma que não bate | O motivo. **Nenhum item, nada lançado** |
 
 O "valor do documento" é de cada fonte: no boleto, o da linha digitável; no holerite, a soma dos
@@ -120,11 +128,10 @@ das linhas de entrada não passa do total de vencimentos, e a das de saída não
 descontos (`SENTIDO_NAO_CONFERE`; os totais estão na identidade). Como a soma das linhas é
 vencimentos + descontos, o holerite lançado inteiro só passa com os sentidos certos: é a
 conferência que o documento permite sem dizer a coluna de cada linha. *(O servidor confere o que
-vem no pedido; as linhas lançadas em pedidos anteriores ficam com a tela, que soma o que lançou
-na mesma sessão.)*
+vem no pedido; a tela soma também as linhas já lançadas antes.)*
 
-Como o servidor não guarda a leitura, o salvar recebe de volta da tela a linha, a descrição e o
-valor de cada item. O servidor confia nesses dados: o que eles deixam fazer é só o que o
+O salvar recebe de volta da tela a linha, a descrição e o valor de cada item, e não os confere
+com a linha guardada. O servidor confia nesses dados: o que eles deixam fazer é só o que o
 lançamento manual já deixa, e a origem continua impedindo a mesma linha duas vezes. A
 `dataEvento` é a exceção: o servidor a tira da própria identidade do documento — a linha
 digitável do boleto, a data de pagamento dentro da identidade do holerite.
@@ -172,8 +179,7 @@ linhas ficava com um pagamento de milhares de reais para duas compras de poucos 
 a fatura tem dois passos.
 
 **1. Classificar** não lança nada. O usuário marca linhas e faz uma destas ações. A escolha fica
-no **rascunho**, pela `chave` da linha, e volta em qualquer leitura do mesmo arquivo, de
-qualquer aparelho:
+no **rascunho**, pela `chave` da linha, e volta ao abrir a fatura de novo, de qualquer aparelho:
 
 | Ação | O rascunho passa a dizer |
 |---|---|
@@ -214,12 +220,12 @@ A identidade do documento é de cada fonte — no boleto, a linha digitável
 (`05-integracoes/holerite`). **Na fatura por OFX a identidade é de cada linha**, não do arquivo:
 o `documento` é a `chave` da transação e a `linha` é sempre 1 (`05-integracoes/ofx`), porque a
 fatura em andamento volta reexportada com linhas novas e as posições mudam. A **descrição não entra** na chave: editá-la não fura a
-proteção. Documento com todas as linhas lançadas abre com o grid vazio.
+proteção.
 
 | O que acontece ao lançamento | A origem |
 |---|---|
 | Correção | Fica. A linha continua lançada |
-| Exclusão | Sai junto, pelo `ON DELETE CASCADE`. A linha volta ao grid na próxima leitura |
+| Exclusão | Sai junto, pelo `ON DELETE CASCADE`. A linha volta a pendente |
 | Estorno | Fica no original. O estorno não tem origem |
 
 Subir **boletos passados** é caso normal: cada leitura propõe só as linhas sem origem.
@@ -237,6 +243,7 @@ Numa **tabela própria do pacote de importação**, e não em coluna do lançame
 | `linha` | A posição da linha no documento |
 | `lancamentoId` | O lançamento que nasceu dela. Chave estrangeira com `ON DELETE CASCADE`. Nulo só na linha ignorada |
 | `ignorada` | Só na fatura por OFX: a linha que o usuário ignorou ao efetivar. Não tem lançamento, e não volta ao grid |
+| `casada` | O lançamento já existia e a linha só se ligou a ele. É o que separa *lançada* de *já estava no sistema* |
 
 **Único:** (`ambiente`, `fonte`, `documento`, `linha`), e um lançamento tem no máximo uma
 origem. A tabela não guarda valor nem total.
@@ -258,7 +265,7 @@ O extrato repete fatos que o sistema já tem. Por isso a pergunta de cada linha 
 | **Já está no sistema** | Só grava o **vínculo** da linha com um ou mais lançamentos. Não altera nenhum deles |
 | **Transferência** | Cria os dois lados. A outra conta tem de estar acessível; se for `APLICACAO`, é aporte ou resgate. Não pode ser `CARTAO` |
 | **Ignorar** | Gravada como ignorada, não volta |
-| **Deixar para depois** | Nada é gravado, e a linha volta na próxima leitura |
+| **Deixar para depois** | Fica no rascunho, e a linha continua pendente |
 
 Dinheiro que vai para a conta de outra pessoa, não cadastrada, é gasto ou receita comum.
 
@@ -279,7 +286,7 @@ Vem casado por padrão, mas é sugestão: o usuário pode lançar a linha como n
 muda a data do lançamento.
 
 **Pagamento de fatura sem par fica para depois, e nunca vira gasto.** Quando a fatura for
-importada, a releitura do extrato casa. Pelo mesmo motivo o holerite, o boleto e a fatura do mês
+importada, abrir o extrato de novo casa. Pelo mesmo motivo o holerite, o boleto e a fatura do mês
 devem entrar **antes** do extrato: depois dele, entrariam em dobro.
 
 ### A abertura da conta
@@ -302,8 +309,9 @@ devolve ao grid (`docs/03-dados/catalogo-tabelas-da-importacao.md`).
 - Item importado nunca entra em saldo, relatório ou pendência.
 - Todo lançamento nascido de importação tem autor humano: quem salvou.
 - Uma linha de um documento vira no máximo um lançamento por ambiente.
-- Leitura que não confere não produz item.
-- Nenhum arquivo importado é guardado.
+- Leitura que não confere não produz item nem documento.
+- Nenhum arquivo importado é guardado. Só as linhas lidas.
+- Resolvida ou pendente nunca é gravado: sai da origem, do vínculo e do ignorado.
 - A linha do extrato que casa não gera lançamento, e pagamento de fatura nunca vira gasto.
 - Casar um item com um lançamento que já existe só grava a origem: não move, não reescreve.
 

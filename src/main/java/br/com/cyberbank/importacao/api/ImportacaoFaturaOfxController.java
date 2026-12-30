@@ -21,6 +21,7 @@ import br.com.cyberbank.importacao.dominio.PerfilDeOfx;
 import br.com.cyberbank.importacao.dominio.RascunhoDeFaturaOfx;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -35,10 +36,10 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/ambientes/{ambienteId}/importacoes/faturas-ofx")
 public class ImportacaoFaturaOfxController {
 
-    public record LeituraResponse(Long contaId, PerfilDeOfx perfil, PeriodoResponse periodo,
+    public record LeituraResponse(Long documentoId, Long contaId, PerfilDeOfx perfil, PeriodoResponse periodo,
             ConferenciaResponse conferencia, YearMonth faturaSugerida,
             List<FaturaResponse> faturas, List<PagamentoResponse> pagamentos,
-            List<ItemResponse> itens) {
+            List<ItemResponse> itens, List<LinhaResolvidaResponse> resolvidas) {
     }
 
     public record PeriodoResponse(LocalDate de, LocalDate ate) {
@@ -110,12 +111,21 @@ public class ImportacaoFaturaOfxController {
             @RequestParam(required = false) Long contaId,
             @RequestParam(required = false) String perfil,
             @RequestParam(required = false) Long totalDaFatura) {
+        return paraResposta(ler.executar(ambienteId, contaId, perfilDe(perfil), totalDaFatura,
+                bytesDe(arquivo)));
+    }
 
-        LeituraDeFaturaOfx leitura = ler.executar(ambienteId, contaId, perfilDe(perfil),
-                totalDaFatura, bytesDe(arquivo));
+    @GetMapping("/leituras/{documentoId}")
+    public LeituraResponse reabrir(@PathVariable Long ambienteId,
+            @PathVariable Long documentoId) {
+        return paraResposta(ler.reabrir(ambienteId, documentoId));
+    }
+
+    private static LeituraResponse paraResposta(LeituraDeFaturaOfx leitura) {
         ConferenciaDaFatura conferencia = leitura.lida().conferencia();
 
-        return new LeituraResponse(leitura.contaId(), leitura.lida().perfil(),
+        return new LeituraResponse(leitura.documentoId(), leitura.contaId(),
+                leitura.lida().perfil(),
                 new PeriodoResponse(leitura.lida().de(), leitura.lida().ate()),
                 new ConferenciaResponse(conferencia.situacao(), conferencia.por(),
                         conferencia.somaLidaCentavos(), conferencia.totalCentavos()),
@@ -137,7 +147,8 @@ public class ImportacaoFaturaOfxController {
                                         : null,
                                 paraResposta(leitura.rascunhoDe(item.linha().chave())),
                                 item.categoriaDoParcelamento()))
-                        .toList());
+                        .toList(),
+                LinhaResolvidaResponse.de(leitura.resolvidas()));
     }
 
     @PutMapping("/rascunho")

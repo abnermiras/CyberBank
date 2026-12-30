@@ -1,72 +1,109 @@
 ---
 id: 06-interface/importacao
 titulo: Importação
-dono: a tela de importar arquivo: o tipo, a conta, o envio e o grid em que se escolhe o que vira lançamento
-ler-junto: [02-dominio/importacao-conciliacao, 05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx]
+dono: a tela de importar arquivo: as abas, o envio, os quadrados, a página do documento e o grid em que se escolhe o que vira lançamento
+ler-junto: [02-dominio/importacao-conciliacao, 04-api/endpoints-importacoes-documentos, 05-integracoes/boleto-condominio, 05-integracoes/holerite, 05-integracoes/ofx]
 status: ativo
 ---
 
 # Importação
 
-A tela em que o usuário **sobe um arquivo** (boleto de condomínio, holerite, fatura de cartão ou extrato de conta em OFX) e transforma
-as linhas lidas em lançamentos, até não sobrar nada. O boleto e o holerite aceitam **vários
-arquivos** por envio; os OFX, um.
+A tela em que o usuário **sobe um arquivo** (holerite, boleto de condomínio, fatura de cartão ou
+extrato de conta em OFX), **vê num quadrado o que já foi importado** e resolve o que falta.
 
 Toda regra é de `docs/02-dominio/importacao-conciliacao.md`. Aqui fica só o que é decisão de
-tela.
+tela. Módulos, em `static/assets/js/telas/`: `importacao.js` (rota, abas, envio em fila e o
+boleto), `importacao-quadros.js` (quadrados, topo da página e resolvidas, comum às quatro abas),
+`importacao-holerite.js`, `importacao-fatura-ofx.js` e `importacao-extrato-ofx.js`.
 
-**Existe**, na rota `#/importacao` (`static/assets/js/telas/importacao.js`), sobre os endpoints
-de `docs/04-api/endpoints-importacoes.md`. O holerite tem módulo próprio
-(`importacao-holerite.js`) — ver *O holerite*. Daqui para baixo, até lá, a tela é a do boleto.
+## As abas e a rota
 
-## As quatro etapas, nesta ordem
+**Holerite, Boleto, Fatura e Extrato**, nesta ordem, que é a certa de importar: o extrato casa com
+o que veio antes. O número na aba é o de **linhas pendentes** dela.
 
-| Etapa | O que mostra | Regra |
-|---|---|---|
-| **1. Tipo** | Combo dos tipos de documento | **Boleto Condomínio - Neon**, **Holerite**, **Fatura de cartão (OFX)** ou **Extrato de conta (OFX)** |
-| **2. Conta** | Combo das contas em que o usuário pode lançar **e que têm meio `BOLETO` ativo** | Só aparece depois do tipo. Vazio → diz por quê e aponta onde se cria o meio na conta. Com **uma conta só**, ela já vem escolhida |
-| **3. Envio** | Área de soltar arquivo e botão de escolher, e a lista do que cada arquivo deu | **Um ou vários PDFs.** Só habilita com tipo e conta escolhidos. Escolher o arquivo já envia: não há botão de ler. Arquivo vazio ou acima de 2 MB é recusado antes de sair do navegador |
-| **4. Grid** | Os itens lidos que ainda não viraram lançamento | Classificar ou ignorar, e lançar tudo de uma vez |
-
-Combo de contas vazio sem explicação parece tela quebrada — por isso a frase e o caminho.
-
-Com o grid na tela, **tipo e conta travam**: são do documento lido. Para trocar, *Enviar outro*.
-
-## A fila de arquivos
-
-A tela lê **um arquivo por vez**, um pedido para cada, e mostra o progresso. Um recusado não
-impede os outros. Depois da leitura a lista fica acima do grid, recolhida se nada foi recusado:
-
-| Estado | Quando |
+| Rota | O que abre |
 |---|---|
-| **Lido** | Tem linha para decidir. Mostra vencimento, valor e quantas linhas |
-| **Já lançado por inteiro** | Todas as linhas já têm origem |
-| **Repetido neste envio** | Mesma linha digitável de outro arquivo da lista. Conta uma vez só |
-| **Recusado** | O motivo, em uma frase. Nada dele entra |
+| `#/importacao/<aba>` | O envio e os quadrados |
+| `#/importacao/<aba>?documento=<id>` | A página de um documento. O que não está mais na lista volta aos quadrados e avisa |
+| `#/importacao/<aba>?pendentes=<contaId>` | Só holerite e boleto: os documentos pendentes daquela conta, juntos |
 
-Se todos forem recusados não há grid, e o envio continua aberto.
+## O envio
 
-## O grid
+A conta à esquerda e a área de soltar à direita (no celular, uma embaixo da outra). A área só
+habilita com a conta escolhida, e escolher o arquivo já envia. Arquivo vazio ou acima do limite é
+recusado antes de sair do navegador. Combo de contas vazio diz por quê e aponta o Cadastro: sem a
+frase, parece tela quebrada. Com **uma conta só**, ela já vem escolhida.
+
+O boleto e o holerite aceitam **vários PDFs**; o OFX, um. A tela lê **um arquivo por vez** e mostra
+o progresso. Um recusado não impede os outros.
+
+| Estado do arquivo | Quando |
+|---|---|
+| **Lido** | Tem linha pendente, e diz quantas |
+| **Já resolvido por inteiro** | Nenhuma pendente |
+| **Repetido neste envio** | Mesmo documento de outro arquivo da lista |
+| **Recusado** | O motivo, em uma frase. Não vira quadrado |
+
+**Um arquivo só abre direto na página dele. Vários ficam nos quadrados**, com essa lista acima.
+
+## Os quadrados
+
+Um por documento, do mais recente para o mais antigo. A borda e a barra são verdes com tudo
+resolvido e amarelas com pendência.
+
+| Aba | Título | Abaixo | Valor |
+|---|---|---|---|
+| Holerite | Referência, `DEZ/2026` | Dia do pagamento | Líquido |
+| Boleto | Competência | Vencimento | O do boleto |
+| Fatura | Período, `11/11 – 10/12` | Cartão e fim do período | Total |
+| Extrato | O mês, ou o período se não couber num mês só | Conta e período | Saldo final |
+
+Com mais de uma conta na aba, o holerite e o boleto dizem também a conta. Na base, a barra e a
+conta: `5/6 RESOLVIDOS · 1 PENDENTE`.
+
+- **Só com pendência** filtra. Só aparece quando há dos dois tipos.
+- **Resolver os N pendentes juntos** aparece no holerite e no boleto, por conta, com dois ou mais
+  pendentes. Abre todos no mesmo grid, para classificar doze meses de uma vez.
+
+## A página do documento
+
+De cima para baixo: **Voltar**, o título, a barra e o resumo; **Pendentes**, com o grid e as barras
+da fonte; **Resolvidas**, uma por linha, com o que ela virou e o link para o lançamento.
+
+| Resolvida | O que diz |
+|---|---|
+| Lançada | `LANÇADA → CATEGORIA`, ou `SEM CATEGORIA, EM PENDÊNCIAS` |
+| Casada | `JÁ ESTAVA NO SISTEMA → CATEGORIA` |
+| Transferência | `TRANSFERÊNCIA` |
+| Ignorada | `IGNORADA`, riscada. No holerite e no boleto, com **desfazer** |
+
+**Remover da lista** pede confirmação e diz que os lançamentos ficam. Não aparece quando vários
+estão abertos juntos.
+
+Lançar, efetivar, ignorar e desfazer recarregam a página e os números. Se outra aba já resolveu a
+linha, a recusa diz isso e a lista abaixo já vem atualizada.
+
+## O grid do boleto
 
 As linhas vêm **juntas pelo `grupo`** que a leitura devolve (`02-dominio/importacao-conciliacao`):
 doze boletos viram seis grupos, e não sessenta linhas. Crédito e cobrança nunca dividem um grupo.
 
 | Parte | Conteúdo |
 |---|---|
-| Grupo, recolhido | ☐, nome, quantas linhas, soma e o destino (`→ CATEGORIA`, `SEM CATEGORIA · FICA AQUI`, `IGNORADA`). Com destinos diferentes dentro, conta cada um: `5 × → GÁS` |
+| Grupo, recolhido | ☐, nome, quantas linhas, soma e o destino (`→ CATEGORIA` ou `SEM CATEGORIA`). Com destinos diferentes dentro, conta cada um: `5 × → GÁS` |
 | Linha, com o grupo aberto | ☐, descrição **editável**, vencimento e valor. Serve para tratar um mês diferente dos outros |
 
 Marcar o grupo marca as linhas dele. Valor negativo aparece com sinal e vira **entrada**.
 
-Acima do grid: a conta, quantos boletos e de que competência a que competência. Com um boleto só,
-o vencimento, a competência e o nosso número.
+No resumo: a conta, quantos boletos e de que competência a que competência. Com um boleto só, o
+vencimento, a competência e o valor.
 
-Abaixo da barra, o rodapé, somando todos os boletos do envio:
+Abaixo da barra, o rodapé, somando todos os boletos abertos:
 
 | Total dos boletos | Lançado | Classificado | Ignorado | Falta |
 |---|---|---|---|---|
 
-O **Lançado** começa com o que já tinha origem antes deste envio (`valorJaLancado`). Os números
+O **Lançado** e o **Ignorado** saem das resolvidas. Os números
 levam sinal, e Lançado + Classificado + Ignorado + Falta = Total sempre.
 
 ## Classificar e lançar
@@ -77,41 +114,42 @@ Dois passos, como na fatura. **A barra só classifica:**
 |---|---|
 | Categoria | **Um campo só, com `optgroup`**, como no quick-add (`navegacao.md`). Lista só as categorias do **sentido das linhas marcadas**: de saída por padrão, de entrada quando só há crédito marcado. Saída e entrada marcadas juntas desabilitam o campo, e a dica pede um sentido de cada vez |
 | **Classificar (n)** | Dá a categoria às marcadas, que ficam no grid, desmarcadas |
-| **Ignorar (n)** | Risca as marcadas. Nada é gravado: num novo envio elas voltam |
-| **Desfazer (n)** | Tira a categoria ou o ignorar |
+| **Ignorar (n)** | Grava na hora, e as marcadas descem para Resolvidas. Sem confirmação, porque lá dá para desfazer |
+| **Desfazer (n)** | Tira a categoria das marcadas |
 
 **Lançar (n)** fica no rodapé e pede confirmação dizendo quantos lançamentos nascem, o valor e
 quantas linhas ficam. Cria **um lançamento por linha classificada**, de todos os boletos, numa
-transação só. A linha **sem categoria não é lançada**: fica no grid para o próximo lançar.
+transação só. A linha **sem categoria não é lançada**: continua pendente.
 Descrição vazia numa linha classificada trava o botão.
 
-A classificação vive **só na tela**, ao contrário da fatura: são poucos grupos, e refazer é rápido.
+A classificação do boleto e do holerite vive **só na tela**, ao contrário da fatura: são poucos
+grupos, e refazer é rápido. Por isso **sair com linha classificada ou editada pergunta antes**
+(*Ficar* ou *Sair sem lançar*): vale para Voltar, trocar de aba, o menu e qualquer link. Fechar ou
+recarregar a página usa a pergunta do navegador. O **voltar do navegador** não tem como ser segurado.
+O lançamento rápido e a categoria criada no meio do caminho não perdem a classificação.
 
 ## Estados vazios e de erro
 
 | Situação | O que a tela diz |
 |---|---|
-| Nada enviado | Convite para escolher o tipo e a conta e subir o boleto |
-| Leitura recusada | O motivo, em uma frase (a do código, em `api.js`). Nenhum grid; nada foi lançado |
-| Todas as linhas já lançadas | "Todas as linhas deste boleto já foram lançadas", no plural com vários |
-| Grid vazio depois de lançar | "Tudo resolvido", e dois caminhos: novo envio ou o Extrato |
-| Sair com linhas no grid | Aviso: a classificação se perde, e as linhas não lançadas voltam se os boletos forem enviados de novo. A frase fica fixa no rodapé do grid, e fechar ou recarregar a aba pede confirmação ao navegador. Trocar de tela dentro do app não pergunta: a rota não tem como ser segurada, e a frase já disse o que acontece |
-| Papel só leitura | O botão Importar não aparece no Extrato; a rota aberta direto diz que importar lança, e por isso não está disponível |
+| Nada importado na aba | *"Nenhum boleto importado ainda. Envie o primeiro arquivo acima e ele aparece aqui."* |
+| Leitura recusada | O motivo, em uma frase (a do código, em `api.js`). Nada foi guardado |
+| Nada pendente | *"Nada pendente. Todas as linhas deste boleto estão resolvidas."* A regra longa some |
+| Conta inativa ou sem o meio | O documento abre, **Lançar** fica desabilitado e a dica diz o que ativar |
+| Papel só leitura | Não vê o item no menu. A rota aberta direto diz que importar lança, e por isso não está disponível |
 
 ## O holerite
 
-Escolher **Holerite** no tipo troca as etapas 2 a 4 pelas do holerite (`importacao-holerite.js`);
-o tipo, o aviso e a regra do arquivo descartado são os mesmos. **Ele segue o boleto** — vários
-PDFs, fila de arquivos, grupos, classificar e lançar em dois passos —, com três diferenças: o
-grupo, a barra e a conferência.
+**Ele segue o boleto** — vários PDFs, fila de arquivos, grupos, classificar e lançar em dois
+passos —, com três diferenças: o grupo, a barra e a conferência.
 
-| Etapa | Regra |
+| Parte | Regra |
 |---|---|
-| **2. Conta** | Contas `CORRENTE` ativas com **algum meio ativo**. Vazio → diz por quê e aponta o Cadastro. Com uma só, já vem escolhida |
-| **3. Envio** | **Um ou vários PDFs**, com a mesma fila do boleto. Cada arquivo mostra a data de pagamento e o líquido; o repetido é o de mesma identidade |
-| **4. Grid** | Linhas juntas **pelo código da verba**: o grupo mostra o código e a descrição. Aberto, cada linha tem descrição editável, data de pagamento e valor **sem sinal**. Nenhuma linha vem com sentido sugerido |
+| **Conta** | Contas `CORRENTE` ativas com **algum meio ativo**. Vazio → diz por quê e aponta o Cadastro. Com uma só, já vem escolhida |
+| **Envio** | A mesma fila do boleto. Cada arquivo mostra a data de pagamento e o líquido |
+| **Grid** | Linhas juntas **pelo código da verba**: o grupo mostra o código e a descrição. Aberto, cada linha tem descrição editável, data de pagamento e valor **sem sinal**. Nenhuma linha vem com sentido sugerido |
 
-Acima do grid: a conta, quantos holerites, de que data a que data de pagamento e o líquido somado.
+No resumo: a conta, quantos holerites, de que data a que data de pagamento e o líquido somado.
 Com um holerite só, a referência, a data de pagamento e os três totais.
 
 **A barra classifica com três campos**, nesta ordem:
@@ -125,7 +163,7 @@ Com um holerite só, a referência, a data de pagamento e os três totais.
 **Classificar (n)** exige os três campos. O destino aparece no grupo: `ENTRADA → SALÁRIO · TED`.
 Ignorar e Desfazer são os do boleto. A linha classificada de entrada fica verde.
 
-**A conferência.** Se, em algum holerite, o classificado (mais o lançado nesta tela) de entrada
+**A conferência.** Se, em algum holerite, o classificado (mais o já lançado, de qualquer dia) de entrada
 passa dos vencimentos ou o de saída passa dos descontos, um aviso acima do rodapé lista cada
 holerite que não fecha, com a data de pagamento, a referência e o número que passou, e **Lançar
 fica desabilitado**. É a mesma regra do servidor (`02-dominio/importacao-conciliacao`).
@@ -137,14 +175,13 @@ mesmo. Estados vazios, recusa, sair com linhas no grid e papel só leitura: como
 
 ## A fatura de cartão (OFX)
 
-Escolher **Fatura de cartão (OFX)** no tipo troca as etapas 2 a 4. Ele não reaproveita o grid do
-boleto: cada linha tem um estado diante do que o cartão já tem (`02-dominio/importacao-conciliacao`).
+A fatura não reaproveita o grid do boleto: cada linha tem um estado diante do que o cartão já tem (`02-dominio/importacao-conciliacao`).
 
-| Etapa | Regra |
+| Parte | Regra |
 |---|---|
-| **2. Cartão e banco** | Combo dos meios de **crédito** ativos, com o nome da conta `CARTAO` (`UltraVioleta · Físico ****4242`); com um só, já vem escolhido. Combo do banco: **Nubank** ou **Outro banco** |
-| **3. Envio** | Um `.ofx`, escolher já envia. Vazio ou acima de 1 MB é recusado no navegador. Se a leitura pede o total, aparece o campo **Total da fatura**, com a soma lida ao lado, e um botão **Conferir** que reenvia o mesmo arquivo |
-| **4. Fatura e grid** | O select da fatura de destino, já na sugerida, e o grid agrupado por estado |
+| **Cartão e banco** | Combo dos meios de **crédito** ativos, com o nome da conta `CARTAO` (`UltraVioleta · Físico ****4242`); com um só, já vem escolhido. Combo do banco: **Nubank** ou **Outro banco** |
+| **Envio** | Um `.ofx`. Vazio ou acima de 1 MB é recusado no navegador. Se a leitura pede o total, aparece o campo **Total da fatura**, com a soma lida ao lado, e um botão **Conferir** que reenvia o mesmo arquivo |
+| **Página** | O select da fatura de destino, já na sugerida, e o grid agrupado por estado. Se a conta tem **mais de um cartão** ativo, também o de qual foi usado: vem escolhido logo depois do envio, e em branco ao reabrir, porque o arquivo não diz qual foi |
 
 **O select da fatura** lista as faturas da leitura com competência, status e datas. A opção
 **Criar a fatura de <mês>** abre, logo abaixo, o bloco do **pagamento**: conta (a pagadora padrão
@@ -153,7 +190,7 @@ soma do que vai entrar (`02-dominio/importacao-conciliacao`, *classificar e efet
 uma fatura diferente da sugerida mostra um aviso: *"o banco fechou esta fatura em <DTEND>; o
 ciclo do cartão no sistema está diferente"*.
 
-Acima do grid: o cartão, o banco, o período do arquivo, o total conferido (e se veio do arquivo
+No resumo: o cartão, o banco, o período do arquivo, o total conferido (e se veio do arquivo
 ou do que o usuário digitou) e as linhas de pagamento da fatura anterior, como informação.
 
 **O grid tem grupos**, nesta ordem, cada um com o seu número:
@@ -163,8 +200,6 @@ ou do que o usuário digitou) e as linhas de pagamento da fatura anterior, como 
 | **Novos** | Descrição editável (na parcela, já o texto-base, sem o `k/N`), data, valor e, na parcela, a marca `PARCELA 2/5 · CRIA 2 A 5` (ou `· ESTENDE`) | Classificar, ignorar, desfazer |
 | **Já lançados à mão** | A linha do OFX e, abaixo, o lançamento sugerido (descrição, data, categoria) | Casa por padrão, sem categoria. **Lançar como novo** move a linha para Novos, e lá **voltar a casar** desfaz |
 | **Parcelas já lançadas** | A parcela do OFX e a do parcelamento | Casam |
-| **Já importados** | Recolhido, só o número e o total | Nenhuma |
-| **Ignorados numa importação anterior** | Recolhido, só o número e o total | Nenhuma |
 
 **Abaixo de cada linha, o que vai acontecer com ela:** `→ CATEGORIA › SUBCATEGORIA` (ciano),
 `SEM CLASSIFICAÇÃO · VAI PARA PENDÊNCIAS`, `IGNORADA · NÃO SERÁ LANÇADA` (linha apagada e
@@ -184,7 +219,7 @@ clique em **Classificar (n)**: as linhas ficam no grid, desmarcadas, com a categ
 é lançado ainda. A categoria lista só um sentido: compra e crédito marcados juntos desabilitam o
 **Classificar**, e a dica pede *"classifique cada sentido de uma vez"*. Cada ação, e a descrição
 editada ao sair do campo, vai na hora para o rascunho do servidor: fechar a página não perde nada,
-e por isso a tela não avisa ao sair.
+e por isso a tela não pergunta ao sair. A ignorada só passa a resolvida ao efetivar.
 
 **O rodapé tem cinco números e o botão:**
 
@@ -195,8 +230,8 @@ e por isso a tela não avisa ao sair.
 **Efetivar importação** fica à direita (no celular, na largura toda). Ele pede confirmação numa
 linha só (*"3 linhas entram (1 sem classificação, vão para Pendências) · 1 ignorada · total da
 fatura R$ 210,00. Confirma?"*) e fica desabilitado sem fatura escolhida, com linha nova de
-descrição vazia ou, na fatura a criar, sem conta e dia do pagamento. Depois de efetivar, o grid
-mostra só os recolhidos, e o aviso diz o que entrou, quantas ficaram em Pendências, quantas foram
+descrição vazia, sem o cartão usado ou, na fatura a criar, sem conta e dia do pagamento. Depois de
+efetivar, as linhas descem para Resolvidas, e o aviso diz o que entrou, quantas ficaram em Pendências, quantas foram
 ignoradas e o pagamento feito, com *complementar* quando for o caso.
 
 Estados vazios, recusa e papel só leitura: como no boleto, com "fatura" no texto. A recusa de
@@ -208,14 +243,13 @@ Tem módulo e doc próprios: `docs/06-interface/importacao-extrato.md`.
 
 ## Onde a tela vive
 
-Rota própria, sem item no rail. A porta é o botão **Importar** no Extrato
-(`docs/06-interface/navegacao.md`).
+No menu, logo abaixo do Extrato (`docs/06-interface/navegacao.md`).
 
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
-| Item, regra do salvar, origem, o que impede duplicar | `02-dominio/importacao-conciliacao` |
+| Item, documento guardado, origem, o que impede duplicar | `02-dominio/importacao-conciliacao` |
 | Como o PDF é lido e por que não é guardado | `05-integracoes/boleto-condominio`, `05-integracoes/holerite` |
 | A linguagem visual | `06-interface/direcao-visual` |
 | Onde a tela vive na navegação | `06-interface/navegacao` |

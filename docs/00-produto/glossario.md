@@ -124,7 +124,7 @@ Palavra ambígua vira modelo ambíguo. Não use:
 | "tag" | **categoria** |
 | "débito automático" como meio de pagamento | **débito** + recorrência automática |
 | "importar" para captura automática | **capturar** (importar é só arquivo: OFX, boleto) |
-| "pendente" para item importado não lançado | **a lançar** (pendência é lançamento sem categoria) |
+| "pendência" para linha importada ainda não resolvida | **linha pendente**, e só na tela de Importação (pendência é lançamento sem categoria) |
 | "ambiente" para dev/homologação/produção | **ambiente de execução** |
 | "investimento" como sinônimo solto | **aplicação** (investir é o ato, aplicação é a coisa) |
 | "aplicação" para se referir ao software | **o sistema** (aplicação é dinheiro investido) |

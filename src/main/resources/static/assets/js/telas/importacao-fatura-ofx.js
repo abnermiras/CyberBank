@@ -8,9 +8,9 @@ const ImportacaoFaturaOfx = {
   ],
   MENSAGENS: {
     LINHA_JA_LANCADA:
-      'Alguma linha já foi efetivada, talvez em outra aba. Nada entrou: envie o arquivo de novo para ver o que falta.',
+      'Alguma destas linhas já tinha sido efetivada, talvez em outra aba. Nada entrou. A lista abaixo já mostra só o que falta.',
     CASAMENTO_INVALIDO:
-      'Um lançamento sugerido mudou desde a leitura. Nada entrou: envie o arquivo de novo.',
+      'Um lançamento sugerido mudou desde que você abriu. Nada entrou. A lista abaixo está atualizada: confira e efetive de novo.',
     FATURA_NAO_IMPORTAVEL:
       'Esta fatura não recebe importação. O histórico entra do mais novo para o mais antigo: importe antes a fatura seguinte.',
   },
@@ -36,8 +36,6 @@ const ImportacaoFaturaOfx = {
       ImportacaoFaturaOfx.ligarOuvintes();
       ImportacaoFaturaOfx.ligado = true;
     }
-    ImportacaoFaturaOfx.meioId = '';
-    ImportacaoFaturaOfx.perfil = '';
     ImportacaoFaturaOfx.recomecar();
   },
 
@@ -53,13 +51,11 @@ const ImportacaoFaturaOfx = {
     ImportacaoFaturaOfx.sugeridos = {};
     ImportacaoFaturaOfx.confirmandoEfetivar = false;
     document.getElementById('ofxArquivo').value = '';
-    document.getElementById('ofxLeitura').classList.add('hidden');
     document.getElementById('ofxConferencia').classList.add('hidden');
   },
 
   travado() {
-    return ImportacaoFaturaOfx.leitura !== null || ImportacaoFaturaOfx.ocupado
-      || ImportacaoFaturaOfx.arquivo !== null;
+    return ImportacaoFaturaOfx.ocupado || ImportacaoFaturaOfx.arquivo !== null;
   },
 
   esconder() {
@@ -82,8 +78,15 @@ const ImportacaoFaturaOfx = {
   },
 
   conta() {
+    const { leitura } = ImportacaoFaturaOfx;
     const meio = ImportacaoFaturaOfx.meio();
-    return meio ? Importacao.contas.find((c) => c.id === meio.contaId) : null;
+    const contaId = leitura ? leitura.contaId : meio && meio.contaId;
+    return Importacao.contas.find((c) => c.id === contaId) || null;
+  },
+
+  cartoesDaConta() {
+    return ImportacaoFaturaOfx.cartoes().filter((meio) =>
+      meio.contaId === ImportacaoFaturaOfx.leitura.contaId);
   },
 
   desenharEtapas() {
@@ -109,15 +112,14 @@ const ImportacaoFaturaOfx = {
 
     const pronto = Boolean(ImportacaoFaturaOfx.meioId && ImportacaoFaturaOfx.perfil) && !travado;
     const envio = document.getElementById('ofxEnvio');
-    envio.classList.toggle('hidden', ImportacaoFaturaOfx.leitura !== null
-      || (ImportacaoFaturaOfx.arquivo !== null && !ImportacaoFaturaOfx.ocupado));
+    envio.classList.toggle('hidden', ImportacaoFaturaOfx.arquivo !== null && !ImportacaoFaturaOfx.ocupado);
     envio.classList.toggle('lendo', ImportacaoFaturaOfx.ocupado);
     envio.setAttribute('aria-disabled', String(!pronto));
     document.getElementById('ofxArquivo').disabled = !pronto;
 
     document.getElementById('ofxEnvioTitulo').textContent = ImportacaoFaturaOfx.ocupado
       ? 'Lendo a fatura…'
-      : '3 · Solte o OFX aqui, ou clique para escolher';
+      : '2 · Solte o OFX aqui, ou clique para escolher';
     let dica = 'O OFX DA FATURA, BAIXADO DO APP OU DO SITE DO BANCO';
     if (ImportacaoFaturaOfx.ocupado) dica = 'NADA É LANÇADO NESTE PASSO';
     else if (!ImportacaoFaturaOfx.meioId || !ImportacaoFaturaOfx.perfil) dica = 'ESCOLHA O CARTÃO E O BANCO ANTES';
@@ -141,6 +143,7 @@ const ImportacaoFaturaOfx = {
   },
 
   async ler(total) {
+    const { vez } = Importacao;
     const conta = ImportacaoFaturaOfx.conta();
     ImportacaoFaturaOfx.ocupado = true;
     Importacao.avisar('');
@@ -152,7 +155,14 @@ const ImportacaoFaturaOfx = {
         perfil: ImportacaoFaturaOfx.perfil,
         totalDaFatura: total,
       });
-      await ImportacaoFaturaOfx.receber(leitura);
+      if (vez !== Importacao.vez) {
+        await Importacao.atualizar();
+      } else if (leitura.conferencia.situacao === 'CONFERIDA') {
+        document.getElementById('ofxConferencia').classList.add('hidden');
+        Importacao.abrirDocumento(leitura.documentoId);
+      } else {
+        ImportacaoFaturaOfx.desenharConferencia(leitura.conferencia);
+      }
     } catch (erro) {
       ImportacaoFaturaOfx.arquivo = null;
       if (tratarFalha(erro)) return;
@@ -164,14 +174,17 @@ const ImportacaoFaturaOfx = {
     }
   },
 
-  async receber(leitura) {
-    if (leitura.conferencia.situacao !== 'CONFERIDA') {
-      ImportacaoFaturaOfx.desenharConferencia(leitura.conferencia);
-      return;
-    }
-    document.getElementById('ofxConferencia').classList.add('hidden');
+  async receber([leitura], manter) {
+    const marcadas = new Set(manter ? ImportacaoFaturaOfx.marcados().map((item) => item.chave) : []);
+    const { competencia, pagamento } = ImportacaoFaturaOfx;
     ImportacaoFaturaOfx.leitura = leitura;
-    ImportacaoFaturaOfx.competencia = leitura.faturaSugerida || '';
+    ImportacaoFaturaOfx.perfil = leitura.perfil;
+    const cartoes = ImportacaoFaturaOfx.cartoesDaConta();
+    if (!cartoes.some((meio) => String(meio.id) === ImportacaoFaturaOfx.meioId)) {
+      ImportacaoFaturaOfx.meioId = cartoes.length === 1 ? String(cartoes[0].id) : '';
+    }
+    const mesmaFatura = manter && leitura.faturas.some((f) => f.competencia === competencia);
+    ImportacaoFaturaOfx.competencia = mesmaFatura ? competencia : leitura.faturaSugerida || '';
     ImportacaoFaturaOfx.importado = -Importacao.soma(
       leitura.itens.filter((item) => item.estado === 'JA_IMPORTADO'));
     ImportacaoFaturaOfx.ignoradoAntes = -Importacao.soma(
@@ -182,11 +195,12 @@ const ImportacaoFaturaOfx = {
       .filter((item) => !ImportacaoFaturaOfx.resolvido(item))
       .map((item) => {
         const original = item.parcela && item.parcela.textoBase ? item.parcela.textoBase : item.descricao;
-        const novo = { ...item, descricaoOriginal: original, marcado: false };
+        const novo = { ...item, descricaoOriginal: original, marcado: marcadas.has(item.chave) };
         ImportacaoFaturaOfx.aplicarRascunho(novo, item.rascunho);
         return novo;
       });
-    ImportacaoFaturaOfx.prepararPagamento();
+    if (mesmaFatura) ImportacaoFaturaOfx.pagamento = pagamento;
+    else ImportacaoFaturaOfx.prepararPagamento();
     await ImportacaoFaturaOfx.buscarSugeridos();
     ImportacaoFaturaOfx.desenharLeitura();
   },
@@ -267,14 +281,14 @@ const ImportacaoFaturaOfx = {
 
   desenharLeitura() {
     const leitura = ImportacaoFaturaOfx.leitura;
-    const meio = ImportacaoFaturaOfx.meio();
+    const conta = ImportacaoFaturaOfx.conta();
     document.getElementById('ofxLeitura').classList.remove('hidden');
     const pagamentos = leitura.pagamentos.length
       ? ` · PAGAMENTO DA ANTERIOR ${leitura.pagamentos.map((p) =>
         `<b>${Formato.dinheiro(p.valor)}</b> EM ${Formato.dia(p.data)}`).join(', ')}`
       : '';
-    document.getElementById('ofxResumo').innerHTML = [
-      `CARTÃO <b>${Formato.texto(meio ? Contas.identidadeDoMeio(meio, Importacao.contas) : '—')}</b>`,
+    document.getElementById('pagResumo').innerHTML = [
+      `CARTÃO <b>${Formato.texto(conta ? conta.nome : '—')}</b>`,
       `BANCO <b>${Formato.texto(ImportacaoFaturaOfx.BANCOS[leitura.perfil] || leitura.perfil)}</b>`,
       `PERÍODO <b>${Formato.dia(leitura.periodo.de)} – ${Formato.dia(leitura.periodo.ate)}</b>`,
       `TOTAL <b>${Formato.dinheiro(leitura.conferencia.total)}</b> ${
@@ -300,11 +314,17 @@ const ImportacaoFaturaOfx = {
     const aCriar = fatura && fatura.status === 'CRIAR';
     const correntes = Importacao.contas.filter((c) => c.tipo !== 'CARTAO' && !c.inativa);
     const p = ImportacaoFaturaOfx.pagamento;
+    const cartoes = ImportacaoFaturaOfx.cartoesDaConta();
+
+    if (!ImportacaoFaturaOfx.itens.length) {
+      document.getElementById('ofxFatura').innerHTML = '';
+      return;
+    }
 
     document.getElementById('ofxFatura').innerHTML = `
       <div class="row">
         <div class="field">
-          <label for="ofxCompetencia">4 · Fatura de destino <i>— sugerida pelas datas</i></label>
+          <label for="ofxCompetencia">Fatura de destino <i>— sugerida pelas datas</i></label>
           <select id="ofxCompetencia" data-acao="competencia" ${ImportacaoFaturaOfx.ocupado ? 'disabled' : ''}>
             ${ImportacaoFaturaOfx.competencia ? '' : '<option value="">— escolha a fatura —</option>'}
             ${leitura.faturas.map((f) => `<option value="${f.competencia}">${
@@ -313,6 +333,15 @@ const ImportacaoFaturaOfx = {
           ${outra && fatura ? `<p class="dica mt10">O banco fechou esta fatura em <b>${
             Formato.dia(leitura.periodo.ate)}</b>; o ciclo do cartão no sistema está diferente.</p>` : ''}
         </div>
+        ${cartoes.length > 1 ? `
+        <div class="field">
+          <label for="ofxMeio">Cartão usado <i>— o arquivo não diz qual foi</i></label>
+          <select id="ofxMeio" data-acao="cartao">
+            <option value="">— escolha o cartão —</option>
+            ${cartoes.map((m) => `<option value="${m.id}">${
+    Formato.texto(Contas.identidadeDoMeio(m, Importacao.contas))}</option>`).join('')}
+          </select>
+        </div>` : ''}
       </div>
       ${aCriar ? `
       <div class="row mt10">
@@ -333,6 +362,7 @@ const ImportacaoFaturaOfx = {
         </div>
       </div>` : ''}`;
     document.getElementById('ofxCompetencia').value = ImportacaoFaturaOfx.competencia;
+    if (cartoes.length > 1) document.getElementById('ofxMeio').value = ImportacaoFaturaOfx.meioId;
     if (aCriar) {
       document.getElementById('ofxPagaConta').value = p.contaId;
       ImportacaoFaturaOfx.desenharValorDoPagamento();
@@ -354,26 +384,14 @@ const ImportacaoFaturaOfx = {
   desenharGrid() {
     const alvo = document.getElementById('ofxGrid');
     const itens = ImportacaoFaturaOfx.itens;
-    const lidos = ImportacaoFaturaOfx.leitura.itens;
-    const recolhidoDe = (estado, titulo) => {
-      const doEstado = lidos.filter((item) => item.estado === estado);
-      return doEstado.length
-        ? `<div class="imp-grupo tele">${titulo} · <b>${doEstado.length}</b> · ${
-          Formato.dinheiro(-Importacao.soma(doEstado))}</div>`
-        : '';
-    };
-    const recolhido = recolhidoDe('JA_IMPORTADO', 'JÁ IMPORTADOS')
-      + recolhidoDe('IGNORADO', 'IGNORADOS NUMA IMPORTAÇÃO ANTERIOR');
 
     if (!itens.length) {
       alvo.innerHTML = `
-        <div class="vazio">
-          Todas as linhas desta fatura já foram importadas ou ignoradas.
+        <div class="vazio"><b>Nada pendente.</b> Todas as linhas desta fatura estão resolvidas.
           <div class="hstack gap10 mt18" style="justify-content:center">
-            <button class="btn sm" type="button" data-acao="outro">Enviar outra fatura</button>
-            <a class="btn sm ghost" href="#/fatura/${ImportacaoFaturaOfx.conta().id}">Ver a fatura</a>
+            <a class="btn sm ghost" href="#/fatura/${ImportacaoFaturaOfx.leitura.contaId}">Ver a fatura</a>
           </div>
-        </div>${recolhido}`;
+        </div>`;
       return;
     }
 
@@ -390,8 +408,7 @@ const ImportacaoFaturaOfx = {
     if (!doGrupo.length) return '';
     return `<div class="imp-grupo tele">${grupo.titulo.toUpperCase()} · <b>${doGrupo.length}</b></div>`
           + doGrupo.map((item) => ImportacaoFaturaOfx.linha(item, grupo.chave)).join('');
-  }).join('')}
-      ${recolhido}`;
+  }).join('')}`;
   },
 
   nomeDaCategoria(categoriaId) {
@@ -504,10 +521,13 @@ const ImportacaoFaturaOfx = {
     const precisaPagamento = aCriar && n.entram.length > 0;
     const pagamentoOk = !precisaPagamento || (p.contaId && p.data);
     const semDescricao = n.nascem.some((item) => !item.descricao.trim());
-    const pode = fatura && pagamentoOk && !semDescricao && !ImportacaoFaturaOfx.ocupado;
+    const pode = fatura && pagamentoOk && !semDescricao && ImportacaoFaturaOfx.meioId !== ''
+      && !ImportacaoFaturaOfx.ocupado;
 
     let dica = '';
-    if (!fatura) dica = 'Escolha a fatura de destino.';
+    if (!ImportacaoFaturaOfx.cartoesDaConta().length) dica = 'Este cartão está inativo: ative em Cadastro → Contas e meios.';
+    else if (!ImportacaoFaturaOfx.meioId) dica = 'Escolha qual cartão foi usado.';
+    else if (!fatura) dica = 'Escolha a fatura de destino.';
     else if (semDescricao) dica = 'Toda linha nova precisa de descrição.';
     else if (!pagamentoOk) dica = 'A fatura do passado nasce paga: diga a conta e o dia do pagamento.';
 
@@ -639,6 +659,7 @@ const ImportacaoFaturaOfx = {
     ImportacaoFaturaOfx.ocupado = true;
     Importacao.avisar('');
     ImportacaoFaturaOfx.desenharRodape();
+    let recado;
     try {
       const resposta = await API.lancarItensDeFaturaOfx(Contexto.ambiente.id, {
         contaId: ImportacaoFaturaOfx.conta().id,
@@ -662,28 +683,16 @@ const ImportacaoFaturaOfx = {
         }),
         ignorados: n.ignoradas.map((item) => item.chave),
       });
-      if (resposta.faturaCriada) {
-        fatura.faturaId = resposta.faturaId;
-        fatura.status = 'FECHADA';
-      }
-      const efetivadas = new Set(n.entram.map((item) => item.chave));
-      const ignoradas = new Set(n.ignoradas.map((item) => item.chave));
-      ImportacaoFaturaOfx.leitura.itens.forEach((item) => {
-        if (efetivadas.has(item.chave)) item.estado = 'JA_IMPORTADO';
-        else if (ignoradas.has(item.chave)) item.estado = 'IGNORADO';
-      });
-      ImportacaoFaturaOfx.importado = n.totalDaFatura;
-      ImportacaoFaturaOfx.ignoradoAntes = n.ignorado;
-      ImportacaoFaturaOfx.itens = [];
-      Importacao.avisar(ImportacaoFaturaOfx.relato(fatura, n, resposta), 'ok');
+      recado = [ImportacaoFaturaOfx.relato(fatura, n, resposta), 'ok'];
     } catch (erro) {
       if (tratarFalha(erro)) return;
-      Importacao.avisar(ImportacaoFaturaOfx.falha(erro));
+      recado = [ImportacaoFaturaOfx.falha(erro)];
     } finally {
       ImportacaoFaturaOfx.ocupado = false;
       ImportacaoFaturaOfx.confirmandoEfetivar = false;
-      ImportacaoFaturaOfx.desenharLeitura();
     }
+    await Importacao.atualizar();
+    Importacao.avisar(...recado);
   },
 
   relato(fatura, n, resposta) {
@@ -737,12 +746,6 @@ const ImportacaoFaturaOfx = {
       ImportacaoFaturaOfx.enviar(arquivos[0]);
     });
 
-    const recomecar = () => {
-      ImportacaoFaturaOfx.recomecar();
-      Importacao.avisar('');
-      Importacao.desenharEtapas();
-    };
-    document.getElementById('ofxOutro').addEventListener('click', recomecar);
 
     const conferencia = document.getElementById('ofxConferencia');
     conferencia.addEventListener('input', (evento) => {
@@ -752,7 +755,9 @@ const ImportacaoFaturaOfx = {
       const botao = evento.target.closest('button[data-acao]');
       if (!botao || ImportacaoFaturaOfx.ocupado) return;
       if (botao.dataset.acao === 'desistir') {
-        recomecar();
+        ImportacaoFaturaOfx.recomecar();
+        Importacao.avisar('');
+        Importacao.desenharEtapas();
         return;
       }
       const total = Formato.centavos(ImportacaoFaturaOfx.total);
@@ -786,6 +791,9 @@ const ImportacaoFaturaOfx = {
         ImportacaoFaturaOfx.competencia = evento.target.value;
         ImportacaoFaturaOfx.prepararPagamento();
         ImportacaoFaturaOfx.desenharFatura();
+        ImportacaoFaturaOfx.desenharRodape();
+      } else if (acao === 'cartao') {
+        ImportacaoFaturaOfx.meioId = evento.target.value;
         ImportacaoFaturaOfx.desenharRodape();
       } else if (acao === 'paga-conta') {
         ImportacaoFaturaOfx.pagamento.contaId = evento.target.value;
@@ -832,8 +840,6 @@ const ImportacaoFaturaOfx = {
       } else if (acao === 'cancelar') {
         ImportacaoFaturaOfx.confirmandoEfetivar = false;
         ImportacaoFaturaOfx.desenharRodape();
-      } else if (acao === 'outro') {
-        recomecar();
       }
     });
   },

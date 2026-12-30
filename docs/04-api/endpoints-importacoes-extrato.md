@@ -17,12 +17,13 @@ Quem é só leitor recebe `403` nos três.
 
 ## `POST …/extratos-ofx/leituras`
 
-Lê o arquivo e não grava nada. `multipart/form-data`: `arquivo` (até 1 MB), `contaId` e `perfil`
-(`NUBANK` ou `GENERICO`).
+Lê o arquivo e **guarda as linhas dele**, sem lançar nada. `multipart/form-data`: `arquivo` (até 1 MB), `contaId` e `perfil`
+(`NUBANK` ou `GENERICO`). `documentoId`, `resolvidas` e o reabrir são de
+`docs/04-api/endpoints-importacoes-documentos.md`.
 
 ```json
 200 OK
-{ "contaId": 4, "perfil": "NUBANK",
+{ "documentoId": 15, "contaId": 4, "perfil": "NUBANK",
   "periodo": { "de": "2026-11-01", "ate": "2026-11-30" },
   "saldos": { "inicialDoBanco": 500000, "finalDoBanco": 553073,
               "inicialDoSistema": 500000, "finalDoSistema": 442000 },
@@ -35,7 +36,8 @@ Lê o arquivo e não grava nada. `multipart/form-data`: `arquivo` (até 1 MB), `
       "casamento": { "tipo": "BOLETO", "lancamentoIds": [31, 32], "data": "2026-11-12",
                      "valor": -58000, "lancado": -58000, "descricao": "Agua" },
       "rascunho": { "chave": "9f2c…", "decisao": null, "categoriaId": null,
-                    "outraContaId": null, "descricao": null } } ] }
+                    "outraContaId": null, "descricao": null } } ],
+  "resolvidas": [] }
 ```
 
 | Campo | Nota |

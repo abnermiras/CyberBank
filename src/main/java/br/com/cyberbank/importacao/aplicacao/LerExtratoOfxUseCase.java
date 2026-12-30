@@ -1,5 +1,6 @@
 package br.com.cyberbank.importacao.aplicacao;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -12,6 +13,7 @@ import br.com.cyberbank.conta.dominio.Conta;
 import br.com.cyberbank.conta.dominio.ContaRepository;
 import br.com.cyberbank.conta.dominio.TipoDeConta;
 import br.com.cyberbank.importacao.dominio.CasamentoPossivel;
+import br.com.cyberbank.importacao.dominio.DocumentoImportado;
 import br.com.cyberbank.importacao.dominio.EstadoDaLinhaDeExtrato;
 import br.com.cyberbank.importacao.dominio.ExtratoDeContaLido;
 import br.com.cyberbank.importacao.dominio.ExtratoImportadoRepository;
@@ -21,6 +23,7 @@ import br.com.cyberbank.importacao.dominio.OfxGateway;
 import br.com.cyberbank.importacao.dominio.PerfilDeExtrato;
 import br.com.cyberbank.importacao.dominio.RascunhoDeExtrato;
 import br.com.cyberbank.importacao.dominio.RascunhoDeExtratoRepository;
+import br.com.cyberbank.importacao.dominio.TipoDeDocumento;
 import br.com.cyberbank.lancamento.dominio.LancamentoRepository;
 import br.com.cyberbank.meio.dominio.Meio;
 import br.com.cyberbank.meio.dominio.MeioRepository;
@@ -39,11 +42,15 @@ public class LerExtratoOfxUseCase {
     private final RascunhoDeExtratoRepository rascunhos;
     private final ConciliacaoDoExtrato conciliacao;
     private final AberturaPeloExtrato abertura;
+    private final LeiturasGuardadas leituras;
+    private final LinhasResolvidas resolvidas;
+    private final Clock relogio;
 
     public LerExtratoOfxUseCase(OfxGateway ofx, ContaRepository contas, MeioRepository meios,
             LancamentoRepository lancamentos, ExtratoImportadoRepository extratos,
             RascunhoDeExtratoRepository rascunhos, ConciliacaoDoExtrato conciliacao,
-            AberturaPeloExtrato abertura) {
+            AberturaPeloExtrato abertura, LeiturasGuardadas leituras,
+            LinhasResolvidas resolvidas, Clock relogio) {
         this.ofx = ofx;
         this.contas = contas;
         this.meios = meios;
@@ -52,9 +59,12 @@ public class LerExtratoOfxUseCase {
         this.rascunhos = rascunhos;
         this.conciliacao = conciliacao;
         this.abertura = abertura;
+        this.leituras = leituras;
+        this.resolvidas = resolvidas;
+        this.relogio = relogio;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LeituraDeExtrato executar(Long ambienteId, Long contaId, PerfilDeExtrato perfil,
             byte[] arquivo) {
 
@@ -65,7 +75,21 @@ public class LerExtratoOfxUseCase {
         }
         contaCorrente(contas, ambienteId, contaId);
 
-        ExtratoDeContaLido lido = ExtratoDeContaLido.de(ofx.ler(arquivo), perfil, contaId);
+        return montar(ambienteId, leituras.guardar(ambienteId, DocumentoImportado.de(contaId,
+                ExtratoDeContaLido.de(ofx.ler(arquivo), perfil, contaId), relogio.instant())));
+    }
+
+    @Transactional(readOnly = true)
+    public LeituraDeExtrato reabrir(Long ambienteId, Long documentoId) {
+        DocumentoImportado guardado = leituras.exigir(ambienteId, documentoId,
+                TipoDeDocumento.OFX_CONTA);
+        correnteAcessivel(contas, ambienteId, guardado.contaId());
+        return montar(ambienteId, guardado);
+    }
+
+    private LeituraDeExtrato montar(Long ambienteId, DocumentoImportado guardado) {
+        Long contaId = guardado.contaId();
+        ExtratoDeContaLido lido = guardado.comoExtrato();
         List<String> chaves = lido.linhas().stream().map(LinhaDeExtrato::chave).toList();
         Map<String, EstadoDaLinhaDeExtrato> estados = extratos.estados(ambienteId, chaves);
         List<LinhaDeExtrato> abertas = lido.linhas().stream()
@@ -91,7 +115,7 @@ public class LerExtratoOfxUseCase {
             }
         }
 
-        return new LeituraDeExtrato(contaId, lido, proposta, antes, noFim,
+        return new LeituraDeExtrato(guardado.id(), contaId, lido, proposta, antes, noFim,
                 lido.linhas().stream()
                         .map(linha -> new LinhaDoExtratoLida(linha,
                                 estados.getOrDefault(linha.chave(),
@@ -100,7 +124,9 @@ public class LerExtratoOfxUseCase {
                                 meioDe(linha.meio(), meioPorTipo),
                                 guardados.getOrDefault(linha.chave(),
                                         RascunhoDeExtrato.vazio(linha.chave()))))
-                        .toList());
+                        .toList(),
+                resolvidas.detalhar(ambienteId, guardado,
+                        resolvidas.doExtrato(ambienteId, guardado)));
     }
 
     private static Long meioDe(MeioDoExtrato meio, Map<String, Long> meioPorTipo) {
@@ -108,12 +134,17 @@ public class LerExtratoOfxUseCase {
     }
 
     static Conta contaCorrente(ContaRepository contas, Long ambienteId, Long contaId) {
+        Conta conta = correnteAcessivel(contas, ambienteId, contaId);
+        conta.exigirAtivaParaLancar();
+        return conta;
+    }
+
+    static Conta correnteAcessivel(ContaRepository contas, Long ambienteId, Long contaId) {
         Conta conta = contas.buscarAcessivel(contaId, ambienteId)
                 .orElseThrow(() -> new RegraDeDominioException(CodigoDeErro.NAO_ENCONTRADO));
         if (conta.tipo() != TipoDeConta.CORRENTE) {
             throw new RegraDeDominioException(CodigoDeErro.CONTA_NAO_E_CORRENTE);
         }
-        conta.exigirAtivaParaLancar();
         return conta;
     }
 }

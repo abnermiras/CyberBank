@@ -85,7 +85,6 @@ class ImportacaoIT {
         assertThat(corpo)
                 .containsEntry("tipo", NEON)
                 .containsEntry("documento", DOCUMENTO)
-                .containsEntry("nossoNumero", "09/00000000001-0")
                 .containsEntry("competencia", "12/2025")
                 .containsEntry("vencimento", "2025-12-19")
                 .containsEntry("valor", 58000)
@@ -357,6 +356,7 @@ class ImportacaoIT {
         if (tipo != null) {
             corpo.add("tipo", tipo);
         }
+        corpo.add("contaId", contaDaLeitura(sessao).toString());
         HttpHeaders cabecalhoDoArquivo = new HttpHeaders();
         cabecalhoDoArquivo.setContentType(MediaType.APPLICATION_PDF);
         corpo.add("arquivo", new HttpEntity<>(new ByteArrayResource(arquivo) {
@@ -388,6 +388,15 @@ class ImportacaoIT {
         var itens = (List<Map<String, Object>>) troca(http().get()
                 .uri(caminho(sessao, "/lancamentos")), sessao).getBody().get("itens");
         return itens.stream().filter(lancamento -> meioId.equals(lancamento.get("meioId"))).count();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Integer contaDaLeitura(Sessao sessao) {
+        var contas = (List<Map<String, Object>>) troca(
+                http().get().uri(caminho(sessao, "/contas")), sessao).getBody().get("itens");
+        return contas.stream().filter(conta -> "CORRENTE".equals(conta.get("tipo")))
+                .map(conta -> (Integer) conta.get("id"))
+                .findFirst().orElseGet(() -> criarConta(sessao, "Da leitura", List.of("BOLETO")));
     }
 
     private record Sessao(Integer ambienteId, String cookie) {

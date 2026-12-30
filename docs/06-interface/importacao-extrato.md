@@ -9,14 +9,14 @@ status: ativo
 # Importação do extrato de conta
 
 Parte da tela de importação (`docs/06-interface/importacao.md`), com módulo próprio:
-`static/assets/js/telas/importacao-extrato-ofx.js`. Escolher **Extrato de conta (OFX)** no tipo
-troca as etapas 2 a 4. Toda regra é de `docs/02-dominio/importacao-conciliacao.md`.
+`static/assets/js/telas/importacao-extrato-ofx.js`. Os quadrados, a página e as resolvidas são os
+comuns. Toda regra é de `docs/02-dominio/importacao-conciliacao.md`.
 
-| Etapa | Regra |
+| Parte | Regra |
 |---|---|
-| **2. Conta e banco** | Combo das contas `CORRENTE` ativas, próprias e compartilhadas; com uma só, já vem escolhida. Combo do banco: **Nubank** ou **Outro banco** |
-| **3. Envio** | Um `.ofx`, escolher já envia. A dica lembra de importar **antes** o holerite, o boleto e a fatura do mês |
-| **4. Grid** | O aviso da abertura, as linhas agrupadas pelo que vai acontecer, as barras e o rodapé |
+| **Conta e banco** | Combo das contas `CORRENTE` ativas, próprias e compartilhadas; com uma só, já vem escolhida. Combo do banco: **Nubank** ou **Outro banco** |
+| **Envio** | Um `.ofx`. A dica lembra de importar **antes** o holerite, o boleto e a fatura do mês |
+| **Pendentes** | O aviso da abertura, as linhas agrupadas pelo que vai acontecer, as barras e o rodapé |
 
 ## O aviso da abertura
 
@@ -34,9 +34,8 @@ sistema) e **rendimento de fora** (o período não é um mês fechado).
 | **Novas** | `→ CATEGORIA`, `SEM CLASSIFICAÇÃO · VAI PARA PENDÊNCIAS` ou `→ RENDIMENTO DA CONTA NO MÊS` |
 | **Já estão no sistema** | Com o que casa, o dia e, se houver, `DIFERE EM R$ …`. Link **lançar como novo** na linha comum |
 | **Transferências entre contas** | `VAI PARA` ou `VEM DE` a outra conta |
-| **Para depois** | O motivo. No pagamento de fatura, pede para importar a fatura e enviar o arquivo de novo |
+| **Para depois** | O motivo. No pagamento de fatura, pede para importar a fatura e abrir o extrato de novo |
 | **Ignoradas** | Linha apagada e riscada |
-| **Já importadas** e **ignoradas antes** | Recolhidas, só o número e o total |
 
 A linha com sugestão recusada mostra o link **casar com o que já existe**. Descrição só se edita
 na linha que vai virar lançamento ou transferência.
@@ -54,18 +53,19 @@ O combo da outra conta não oferece `CARTAO` nem `BENEFICIO`.
 
 | Saldo no banco | Saldo no sistema | Diferença | Ficam de fora |
 |---|---|---|---|
-| O do fim do período | Como ficará **depois de efetivar** | Banco menos sistema. Verde em zero | Para depois + ignoradas, inclusive as de antes |
+| O do fim do período | Como ficará **depois de efetivar**, ou com o que já entrou, se não há o que lançar | Banco menos sistema. Verde em zero | Para depois + ignoradas, inclusive as de antes |
 
 Com tudo em dia, **a diferença é igual ao que ficou de fora**. Se não for, falta um mês ou há
 lançamento na conta que o banco não tem.
 
 Se alguma linha nova não tem meio, aparece um combo de meio, que vale para todas elas.
 **Efetivar importação** fica desabilitado até a escolha e pede confirmação numa linha só, com as
-quantidades. Depois, sobram no grid só as que ficaram para depois, e o aviso diz se o saldo fechou.
+quantidades. Depois, só as que ficaram para depois continuam pendentes, e o aviso diz se o saldo
+fechou.
 
 ## Fronteiras com outros docs
 
 | Pergunta | Doc dono |
 |---|---|
-| As outras fontes, a porta da tela e os estados vazios | `06-interface/importacao` |
+| As outras fontes, os quadrados, a página e os estados vazios | `06-interface/importacao` |
 | O que cada saída faz | `02-dominio/importacao-conciliacao` |

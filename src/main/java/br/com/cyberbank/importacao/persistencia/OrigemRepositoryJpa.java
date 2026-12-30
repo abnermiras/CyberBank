@@ -31,10 +31,17 @@ public class OrigemRepositoryJpa implements OrigemRepository {
     }
 
     @Override
+    public List<OrigemDeImportacao> lancadas(Long ambienteId, TipoDeDocumento fonte,
+            Collection<String> documentos) {
+        return documentos.isEmpty() ? List.of() : jpa.lancadas(ambienteId, fonte, documentos);
+    }
+
+    @Override
     public void gravar(OrigemDeImportacao origem) {
         try {
             jpa.saveAndFlush(new OrigemDeImportacaoEntity(origem.ambienteId(), origem.fonte(),
-                    origem.documento(), (short) origem.linha(), origem.lancamentoId()));
+                    origem.documento(), (short) origem.linha(), null, origem.lancamentoId(),
+                    origem.casada()));
         } catch (DataIntegrityViolationException linhaRepetida) {
             throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
         }
@@ -69,10 +76,11 @@ public class OrigemRepositoryJpa implements OrigemRepository {
     }
 
     @Override
-    public void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId) {
+    public void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId,
+            boolean casada) {
         try {
             jpa.saveAndFlush(new OrigemDeImportacaoEntity(ambienteId, TipoDeDocumento.OFX_CARTAO,
-                    chave, (short) 1, compra, lancamentoId));
+                    chave, (short) 1, compra, lancamentoId, casada));
         } catch (DataIntegrityViolationException linhaRepetida) {
             throw new RegraDeDominioException(CodigoDeErro.LINHA_JA_LANCADA);
         }

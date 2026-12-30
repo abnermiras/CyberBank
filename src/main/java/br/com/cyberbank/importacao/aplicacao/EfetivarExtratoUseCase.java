@@ -85,7 +85,8 @@ public class EfetivarExtratoUseCase {
         List<LinhaEfetivada> efetivadas = new ArrayList<>(lote.itens().size());
         for (LoteDeExtrato.Item item : lote.itens()) {
             List<Long> ids = efetivar(ambienteId, autorId, contaId, item, possiveis);
-            extratos.gravar(ambienteId, contaId, item.chave(), ids);
+            extratos.gravar(ambienteId, contaId, item.chave(),
+                    item.decisao() == DecisaoDoExtrato.CASAR, ids);
             efetivadas.add(new LinhaEfetivada(item.chave(), item.decisao(), ids));
         }
         lote.ignoradas().forEach(chave -> extratos.gravarIgnorada(ambienteId, contaId, chave));

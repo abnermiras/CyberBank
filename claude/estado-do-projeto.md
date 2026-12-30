@@ -7,13 +7,21 @@
 > **Ele está fora do roteador de propósito** (`ADR-0008`): é doc de passagem entre sessões, não
 > de tarefa, e não deve entrar no custo de rota nenhuma.
 
-Situação em **2026-12-30**: **o saldo de abertura tem dia**. Pedido do Abner: abrir a conta hoje
+Situação em **2026-12-30**: **a Importação virou tela do menu, com abas e um quadrado por arquivo**.
+Pedido do Abner: ver o que já importou e o que falta resolver. O servidor passou a guardar **as
+linhas lidas**, nunca o arquivo (`ADR-0022`, `V024`), e resolvida ou pendente é sempre calculado.
+Ignorar no boleto e no holerite agora fica gravado, com desfazer. Como cada arquivo é lido, casado e
+lançado não mudou. Entrada: `docs/06-interface/importacao.md`. Dirigido no navegador com arquivos
+fictícios; **falta o Abner testar com os reais**. A lista começa vazia: não houve migração do que foi
+importado antes.
+
+Na mesma data: **o saldo de abertura tem dia**. Pedido do Abner: abrir a conta hoje
 dizendo quanto ela tinha em 01/12, para lançar o mês sem descontar duas vezes. O saldo é o do
 **começo do dia**, e o que se lança nele já desconta; lançamento anterior à abertura **não avisa nem
 bloqueia**. Valor e dia se corrigem depois, também nas contas antigas (`docs/02-dominio/conta.md`).
 Sem migration.
 
-Na mesma data, **excluir ambiente foi conversado e adiado pelo Abner**: as regras de
+Ainda em 30/12, **excluir ambiente foi conversado e adiado pelo Abner**: as regras de
 compartilhamento entre usuário, ambiente, conta e cartão ainda estão conflitantes, e ficam como
 estão até ele retomar.
 

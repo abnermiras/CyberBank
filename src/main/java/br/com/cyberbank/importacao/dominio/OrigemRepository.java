@@ -8,6 +8,9 @@ public interface OrigemRepository {
 
     Set<Integer> linhasLancadas(Long ambienteId, TipoDeDocumento fonte, String documento);
 
+    List<OrigemDeImportacao> lancadas(Long ambienteId, TipoDeDocumento fonte,
+            Collection<String> documentos);
+
     void gravar(OrigemDeImportacao origem);
 
     Set<String> documentosLancados(Long ambienteId, TipoDeDocumento fonte,
@@ -20,7 +23,8 @@ public interface OrigemRepository {
     List<OrigemDeImportacao> documentosDosLancamentos(Long ambienteId,
             Collection<Long> lancamentoIds);
 
-    void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId);
+    void gravarDoOfx(Long ambienteId, String chave, String compra, Long lancamentoId,
+            boolean casada);
 
     void gravarIgnoradaDoOfx(Long ambienteId, String chave);
 

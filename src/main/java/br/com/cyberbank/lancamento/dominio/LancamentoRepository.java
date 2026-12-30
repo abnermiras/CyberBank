@@ -14,6 +14,8 @@ public interface LancamentoRepository {
 
     Optional<Lancamento> buscarDoAmbiente(Long id, Long ambienteId);
 
+    List<Lancamento> listarPorIds(Collection<Long> ids, Long ambienteId);
+
     Optional<Lancamento> buscarVisivel(Long id);
 
     List<Lancamento> listarDaTransferencia(Long transferenciaId, Long ambienteId);
