@@ -307,14 +307,15 @@ button.amb:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
 .swatch:hover{opacity:.85}
 .swatch.on{opacity:1;box-shadow:0 0 0 1px var(--void),0 0 0 2px var(--sw),0 0 14px var(--sw)}
 
-.arvores{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+.arvores{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;align-items:start}
 .arv{background:var(--panel-2);border:1px solid var(--line);border-top:2px solid var(--k);
   padding:14px 15px;display:flex;flex-direction:column}
 .arv.ina{opacity:.55;border-top-color:var(--dim)}
 .arv.ina .arv-nome{color:var(--muted)}
 
 .arv-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.arv-nome{font:700 15px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--k)}
+.arv-nome{font:700 15px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--k);
+  min-width:0;overflow-wrap:anywhere}
 .arv-sent{font:9px var(--mono);letter-spacing:.14em;color:var(--muted);white-space:nowrap}
 
 .arv-corpo{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0;min-height:24px}
@@ -333,7 +334,7 @@ button.amb:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
   border-top:1px solid var(--line)}
 .dica{font:9px/1.5 var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
 
-.arv-add{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:11px}
+.arv-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:11px}
 .arv-add input{padding:8px 10px;background:#03060b;border:1px solid var(--line);color:var(--ink);
   font:11px var(--mono);letter-spacing:.06em;outline:none;min-width:0}
 .arv-add input::placeholder{color:var(--dim)}
