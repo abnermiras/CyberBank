@@ -255,6 +255,7 @@ const ImportacaoExtratoOfx = {
 
     alvo.innerHTML = `
       <div class="imp-linha cabeca">
+        <span></span>
         <input type="checkbox" data-acao="todas" aria-label="Marcar todas as linhas" ${
   itens.every((item) => item.marcado) ? 'checked' : ''}>
         <span class="tele">DESCRIÇÃO</span>
@@ -268,6 +269,14 @@ const ImportacaoExtratoOfx = {
         Formato.dinheiro(Importacao.soma(doGrupo))}</div>${doGrupo.map(ImportacaoExtratoOfx.linha).join('')}`
       : '';
   }).join('')}`;
+  },
+
+  situacao(item) {
+    if (item.decisao === 'IGNORAR') return 'IGNORADA';
+    if (item.decisao === 'ADIAR') return 'PENDENTE';
+    const decidida = item.decisao === 'TRANSFERIR' || item.decisao === 'CASAR'
+      || item.tipo === 'RENDIMENTO' || item.categoriaId;
+    return decidida ? 'CLASSIFICADA' : 'PENDENTE';
   },
 
   destino(item) {
@@ -314,6 +323,7 @@ const ImportacaoExtratoOfx = {
     return `
       <div class="imp-linha${item.marcado ? ' marcada' : ''}${entrada ? ' credito' : ''}${
         item.decisao === 'IGNORAR' ? ' ignorada' : ''}" data-chave="${item.chave}">
+        ${Importacao.bolinha(ImportacaoExtratoOfx.situacao(item))}
         <input type="checkbox" data-acao="marcar" aria-label="Marcar ${texto}" ${item.marcado ? 'checked' : ''}>
         <span>
           ${editavel

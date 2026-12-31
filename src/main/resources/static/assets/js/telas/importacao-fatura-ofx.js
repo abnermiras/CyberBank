@@ -398,6 +398,7 @@ const ImportacaoFaturaOfx = {
     const todas = ImportacaoFaturaOfx.marcaveis().every((item) => item.marcado);
     alvo.innerHTML = `
       <div class="imp-linha cabeca">
+        <span></span>
         <input type="checkbox" data-acao="todas" aria-label="Marcar todas as linhas" ${todas ? 'checked' : ''}>
         <span class="tele">DESCRIÇÃO <i>— EDITÁVEL NOS NOVOS</i></span>
         <span class="tele col-data">DATA</span>
@@ -427,6 +428,11 @@ const ImportacaoFaturaOfx = {
     if (item.estado === 'PARCELA_NOVA') complemento = numero === de ? ' · ÚLTIMA' : ` · CRIA ${numero} A ${de}`;
     else if (item.estado === 'PARCELA_ANTERIOR') complemento = ' · ESTENDE';
     return `<span class="tele imp-sub">PARCELA ${numero}/${de}${complemento}</span>`;
+  },
+
+  situacao(item) {
+    if (item.ignorada) return 'IGNORADA';
+    return ImportacaoFaturaOfx.casa(item) || item.categoriaId ? 'CLASSIFICADA' : 'PENDENTE';
   },
 
   classificacao(item, grupo) {
@@ -461,6 +467,7 @@ const ImportacaoFaturaOfx = {
       item.ignorada ? ' ignorada' : ''}${travado ? ' travada' : ''}`;
     return `
       <div class="imp-linha${classes}" data-chave="${item.chave}">
+        ${Importacao.bolinha(ImportacaoFaturaOfx.situacao(item))}
         <input type="checkbox" data-acao="marcar" aria-label="Marcar ${Formato.texto(item.descricao)}"
                ${travado ? 'checked disabled title="Já classificada pelo parcelamento"' : (item.marcado ? 'checked' : '')}>
         <span>

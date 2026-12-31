@@ -154,6 +154,7 @@ const ImportacaoQuadros = {
     document.getElementById('pagRemover').classList.toggle('hidden', pagina.juntos);
     document.getElementById('pagProgresso').innerHTML = ImportacaoQuadros.medida(
       ImportacaoQuadros.somar(documentos, 'resolvidas'), ImportacaoQuadros.somar(documentos, 'linhas'));
+    document.getElementById('pagLegenda').innerHTML = Importacao.legendaDasBolinhas();
     document.querySelectorAll('.imp-quantas').forEach((alvo) => {
       alvo.innerHTML = pendentes ? `<span class="escondidas">${pendentes} LINHA${pendentes > 1 ? 'S' : ''}</span>` : 'NENHUMA';
     });
@@ -181,9 +182,17 @@ const ImportacaoQuadros = {
     }[Importacao.aba]();
   },
 
+  situacaoDa(linha) {
+    if (linha.destino === 'IGNORADA') return 'IGNORADA';
+    const semCategoria = linha.destino === 'LANCADA'
+      && !linha.lancamentos.some((feito) => feito.categoria);
+    return semCategoria ? 'PENDENTE' : 'LANCADA';
+  },
+
   destinoDa(linha) {
     const feitos = linha.lancamentos;
-    const categorias = [...new Set(feitos.map((feito) => feito.categoria).filter(Boolean))];
+    const categorias = [...new Set(feitos.map((feito) =>
+      Importacao.nomeDaCategoria(String(feito.categoriaId)) || feito.categoria).filter(Boolean))];
     let frase = ImportacaoQuadros.DESTINOS[linha.destino];
     if (categorias.length && linha.destino !== 'TRANSFERENCIA') frase += ` → ${categorias.join(', ')}`;
     else if (linha.destino === 'LANCADA') frase += ' · SEM CATEGORIA, EM PENDÊNCIAS';
@@ -211,6 +220,7 @@ const ImportacaoQuadros = {
       return `
       <div class="imp-linha resolvida${entrada ? ' credito' : ''}${linha.destino === 'IGNORADA' ? ' ignorada' : ''}"
            data-documento="${linha.documentoId}" data-posicao="${linha.linha}">
+        ${Importacao.bolinha(ImportacaoQuadros.situacaoDa(linha))}
         <div>
           <span class="imp-desc">${Formato.texto(linha.descricao)}</span>
           <span class="tele imp-sub so-celular">${Formato.dia(linha.data)}</span>

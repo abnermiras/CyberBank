@@ -464,6 +464,7 @@ const Importacao = {
 
     alvo.innerHTML = `
       <div class="imp-linha cabeca">
+        <span></span>
         <input type="checkbox" data-acao="todas" aria-label="Marcar todas as linhas">
         <span class="tele">GRUPO <i>— ABRA PARA VER E EDITAR CADA LINHA</i></span>
         <span class="tele col-data">LINHAS</span>
@@ -481,6 +482,7 @@ const Importacao = {
     return `
       <div class="imp-linha imp-cabeca-grupo${credito ? ' credito' : ''}"
            data-grupo="${Formato.texto(grupo.chave)}">
+        ${Importacao.bolinha(Importacao.situacaoDoGrupo(itens))}
         <input type="checkbox" data-acao="marcar-grupo" aria-label="Marcar o grupo ${Formato.texto(grupo.nome)}">
         <div>
           <button class="imp-abre" type="button" data-acao="abrir" aria-expanded="${aberto}">
@@ -514,6 +516,27 @@ const Importacao = {
       Importacao.classe(item, destinos.size > 1 ? `${n} × ${destino}` : destino)).join('');
   },
 
+  SITUACOES: {
+    LANCADA: 'Lançada',
+    CLASSIFICADA: 'Classificada, falta lançar',
+    PENDENTE: 'Pendente',
+    IGNORADA: 'Ignorada',
+  },
+
+  bolinha(situacao) {
+    const nome = Importacao.SITUACOES[situacao];
+    return `<span class="bolinha ${situacao.toLowerCase()}" role="img" title="${nome}" aria-label="${nome}"></span>`;
+  },
+
+  legendaDasBolinhas() {
+    return Object.entries(Importacao.SITUACOES).map(([situacao, nome]) =>
+      `<span><i class="bolinha ${situacao.toLowerCase()}" aria-hidden="true"></i> ${nome.toUpperCase()}</span>`).join('');
+  },
+
+  situacaoDoGrupo(itens) {
+    return itens.every((item) => item.categoriaId) ? 'CLASSIFICADA' : 'PENDENTE';
+  },
+
   classe(item, frase) {
     return `<span class="tele imp-sub${item.categoria ? ' imp-classe' : ''}">${Formato.texto(frase)}</span>`;
   },
@@ -523,6 +546,7 @@ const Importacao = {
     const rotulo = `${Formato.texto(item.grupo)} de ${Formato.texto(item.competencia)}`;
     return `
       <div class="imp-linha${credito ? ' credito' : ''}" data-linha="${item.id}">
+        ${Importacao.bolinha(Importacao.situacaoDoGrupo([item]))}
         <input type="checkbox" data-acao="marcar" aria-label="Marcar ${rotulo}">
         <div>
           <input type="text" maxlength="200" data-acao="descrever" value="${Formato.texto(item.descricao)}"

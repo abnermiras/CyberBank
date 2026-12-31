@@ -72,10 +72,22 @@ da fonte; **Resolvidas**, uma por linha, com o que ela virou e o link para o lan
 
 | Resolvida | O que diz |
 |---|---|
-| Lançada | `LANÇADA → CATEGORIA`, ou `SEM CATEGORIA, EM PENDÊNCIAS` |
-| Casada | `JÁ ESTAVA NO SISTEMA → CATEGORIA` |
+| Lançada | `LANÇADA → CATEGORIA › SUBCATEGORIA`, ou `SEM CATEGORIA, EM PENDÊNCIAS` |
+| Casada | `JÁ ESTAVA NO SISTEMA → CATEGORIA › SUBCATEGORIA` |
 | Transferência | `TRANSFERÊNCIA` |
 | Ignorada | `IGNORADA`, riscada. No holerite e no boleto, com **desfazer** |
+
+**Toda linha, pendente ou resolvida, abre com uma bolinha** que diz a situação, com o nome dela no
+`title` e a legenda no topo da página. O traço da borda esquerda é outra coisa: verde é entrada.
+
+| Bolinha | Situação |
+|---|---|
+| Verde | Lançada, casada ou transferência |
+| Azul | Classificada na tela, ainda não lançada. Na fatura e no extrato, também a que vai casar, transferir ou entrar como rendimento |
+| Amarela | Pendente: sem classificação, adiada, ou lançada sem categoria |
+| Cinza, vazada | Ignorada |
+
+O grupo do boleto e do holerite é amarelo enquanto houver nele uma linha sem classificação.
 
 **Remover da lista** pede confirmação e diz que os lançamentos ficam. Não aparece quando vários
 estão abertos juntos.

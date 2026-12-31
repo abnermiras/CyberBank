@@ -208,6 +208,7 @@ const ImportacaoHolerite = {
 
     alvo.innerHTML = `
       <div class="imp-linha cabeca">
+        <span></span>
         <input type="checkbox" data-acao="todas" aria-label="Marcar todas as linhas">
         <span class="tele">VERBA <i>— ABRA PARA VER E EDITAR CADA LINHA</i></span>
         <span class="tele col-data">LINHAS</span>
@@ -225,6 +226,7 @@ const ImportacaoHolerite = {
     return `
       <div class="imp-linha imp-cabeca-grupo${entrada ? ' credito' : ''}"
            data-grupo="${Formato.texto(grupo.chave)}">
+        ${Importacao.bolinha(Importacao.situacaoDoGrupo(itens))}
         <input type="checkbox" data-acao="marcar-grupo" aria-label="Marcar a verba ${Formato.texto(grupo.chave)} ${Formato.texto(grupo.nome)}">
         <div>
           <button class="imp-abre" type="button" data-acao="abrir" aria-expanded="${aberto}">
@@ -259,6 +261,7 @@ const ImportacaoHolerite = {
     const rotulo = `${Formato.texto(item.descricao)} pago em ${Formato.dia(item.dataPagamento)}`;
     return `
       <div class="imp-linha${item.sentido === 'ENTRADA' ? ' credito' : ''}" data-linha="${item.id}">
+        ${Importacao.bolinha(Importacao.situacaoDoGrupo([item]))}
         <input type="checkbox" data-acao="marcar" aria-label="Marcar ${rotulo}">
         <div>
           <input type="text" maxlength="200" data-acao="descrever" value="${Formato.texto(item.descricao)}"
