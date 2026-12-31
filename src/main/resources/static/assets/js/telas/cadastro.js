@@ -15,6 +15,7 @@ const Cadastro = {
     if (!Cadastro.ligado) {
       Cadastro.montarSwatches();
       Cadastro.ligarOuvintes();
+      CategoriasEmArquivo.ligarOuvintes();
       Cadastro.ligado = true;
       Cadastro.carregarSistema();
     }

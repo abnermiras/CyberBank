@@ -763,6 +763,12 @@
               <button class="interruptor" id="btnInativas" type="button" aria-pressed="false">
                 <span class="luz"></span> Mostrar inativas
               </button>
+              <button class="btn ghost sm" id="btnExportarCategorias" type="button"
+                      title="Baixar as suas categorias em JSON, sem as de sistema">Exportar</button>
+              <button class="btn ghost sm" id="btnImportarCategorias" type="button"
+                      title="Criar as categorias de um arquivo exportado aqui">Importar</button>
+              <input class="hidden" id="arquivoCategorias" type="file" accept=".json,application/json"
+                     aria-label="Arquivo de categorias">
             </div>
           </div>
           <div id="arvore"></div>
@@ -1111,6 +1117,7 @@
 <script src="assets/js/telas/home.js"></script>
 <script src="assets/js/telas/painel.js"></script>
 <script src="assets/js/telas/cadastro.js"></script>
+<script src="assets/js/telas/categorias-em-arquivo.js"></script>
 <script src="assets/js/telas/contas.js"></script>
 <script src="assets/js/lancar.js"></script>
 <script src="assets/js/categoria-rapida.js"></script>

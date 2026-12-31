@@ -144,6 +144,13 @@ esperando, senão ensina que o app está quebrado.
 | **Diário** | O que aconteceu num dia: o que o sistema fez sozinho e o que a pessoa fez |
 | **Perfil** | Quem eu sou no sistema: avatar, nome, senha, Telegram e os convites |
 
+**As categorias saem e voltam por arquivo.** Em *Suas árvores*, **Exportar** baixa um JSON com
+nome, sentido, cor e inativa de cada raiz e subcategoria do usuário; as de sistema ficam de fora,
+porque todo ambiente nasce com as dele. **Importar** cria o que falta no ambiente ativo: a que já
+existe (raiz pelo nome e sentido, subcategoria pelo nome dentro da raiz) é mantida como está, então
+repetir o arquivo não duplica, e uma importação interrompida se completa enviando-o de novo.
+Arquivo fora do formato é recusado inteiro.
+
 **O Perfil não entra no rail, e a porta dele é o avatar no canto superior direito** — ele é a
 única tela que não é sobre dinheiro. Como ele se organiza por dentro é de
 `docs/06-interface/perfil.md`.
